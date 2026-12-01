@@ -1,14 +1,631 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
-  <style>
-    p {
-    font-size:30px
-    }
-  </style>
-  <meta charset="UTF-8">
-  <meta name="viewort" content="width=device-width, initial-scale=1.0">
-  <title>日记</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>MXSday 日记管理器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', system-ui, sans-serif;
+            background: #f9f7f3;
+            display: flex;
+            justify-content: center;
+            padding: 1.5rem 1rem;
+            color: #1e1e1e;
+        }
+
+        .app {
+            max-width: 1400px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        /* ---------- 侧边栏：更紧凑 ---------- */
+        .sidebar {
+            background: #fffcf7;
+            border-radius: 24px;
+            padding: 1rem 0.75rem;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.03);
+            border: 1px solid #f0e7db;
+            position: sticky;
+            top: 1.5rem;
+            max-height: calc(100vh - 3rem);
+            overflow-y: auto;
+            font-size: 0.82rem;
+        }
+
+        .sidebar h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #4f463c;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid #e8dfd1;
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            letter-spacing: -0.2px;
+        }
+
+        .daylist-container {
+            font-size: 0.78rem;
+        }
+
+        .year-group {
+            margin-bottom: 0.7rem;
+            border-left: 2px solid #d9cfc0;
+            padding-left: 0.6rem;
+        }
+
+        .year-label {
+            font-weight: 700;
+            color: #6b5e4e;
+            font-size: 0.85rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .month-group {
+            margin-left: 0.3rem;
+            margin-bottom: 0.5rem;
+            border-left: 1px solid #e8dfd1;
+            padding-left: 0.5rem;
+        }
+
+        .month-label {
+            font-weight: 600;
+            color: #7e7161;
+            font-size: 0.75rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .diary-item {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.25rem 0.4rem 0.25rem 0.5rem;
+            margin: 0.1rem 0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            color: #3a332b;
+            background: transparent;
+        }
+
+        .diary-item:hover {
+            background: #f3efe8;
+        }
+
+        .diary-item.active {
+            background: #e8dfd1;
+            font-weight: 600;
+            color: #1f1a14;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
+        }
+
+        .diary-index {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: #a09585;
+            background: #f0e7db;
+            padding: 0.05rem 0.35rem;
+            border-radius: 12px;
+            min-width: 1.6rem;
+            text-align: center;
+        }
+
+        .diary-name {
+            font-size: 0.75rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .error-msg {
+            color: #b34e4e;
+            background: #fef0f0;
+            padding: 0.4rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin: 0.4rem 0;
+        }
+
+        /* ---------- 主内容区：更大、更舒适 ---------- */
+        .main-content {
+            background: #fffcf7;
+            border-radius: 28px;
+            padding: 1.5rem 1.75rem 1.25rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+            border: 1px solid #f0e7db;
+            min-height: 500px;
+            font-size: 0.92rem;
+        }
+
+        /* ---------- other 信息框：缩小尺寸 ---------- */
+        .other-box {
+            background: #f3efe8;
+            border-radius: 14px;
+            padding: 0.6rem 1rem;
+            margin-bottom: 1.25rem;
+            border: 1px solid #e3d9cc;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 1.2rem;
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        .other-item {
+            display: flex;
+            align-items: baseline;
+            gap: 0.35rem;
+            background: #fffcf9;
+            padding: 0.2rem 0.7rem;
+            border-radius: 20px;
+            border: 1px solid #e6ddd0;
+        }
+
+        .other-key {
+            font-weight: 600;
+            color: #7a6a58;
+            letter-spacing: 0.2px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+        .other-value {
+            color: #2b2b2b;
+            font-weight: 500;
+            font-size: 0.8rem;
+        }
+
+        /* 标题 */
+        .main-title {
+            font-size: 1.8rem;
+            font-weight: 650;
+            color: #2f2b26;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+            border-left: 5px solid #c6b39c;
+            padding-left: 0.9rem;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 1.5rem 0 0.6rem 0;
+            color: #4f463c;
+            padding-bottom: 0.25rem;
+            border-bottom: 1px dashed #d9cfc0;
+            letter-spacing: -0.01em;
+        }
+
+        /* 段落 —— PC 端字号略小 */
+        .paragraph {
+            font-size: 0.95rem;
+            line-height: 1.65;
+            margin-bottom: 0.75rem;
+            color: #1e1e1e;
+            padding-left: 0.2rem;
+            word-break: break-word;
+        }
+
+        .bold-text {
+            font-weight: 700;
+        }
+
+        .empty-note {
+            color: #a09585;
+            font-style: italic;
+            padding: 1rem 0;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .footer-note {
+            margin-top: 2rem;
+            font-size: 0.65rem;
+            color: #b9ab99;
+            text-align: right;
+            border-top: 1px solid #ece2d6;
+            padding-top: 0.75rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* ---------- 移动端适配 ---------- */
+        @media (max-width: 700px) {
+            body {
+                padding: 1rem 0.6rem;
+            }
+
+            .app {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .sidebar {
+                position: relative;
+                top: 0;
+                max-height: none;
+                border-radius: 20px;
+                padding: 0.8rem 0.7rem;
+            }
+
+            .sidebar h2 {
+                font-size: 0.95rem;
+            }
+
+            .daylist-container {
+                font-size: 0.75rem;
+            }
+
+            .main-content {
+                padding: 1.25rem 1rem 1rem;
+                border-radius: 24px;
+                font-size: 0.88rem;
+            }
+
+            /* 移动端 other 框稍微加大一点方便点击 */
+            .other-box {
+                padding: 0.5rem 0.8rem;
+                gap: 0.4rem 0.8rem;
+            }
+
+            .other-item {
+                padding: 0.15rem 0.6rem;
+            }
+
+            .main-title {
+                font-size: 1.5rem;
+                padding-left: 0.7rem;
+            }
+
+            .section-title {
+                font-size: 1.1rem;
+                margin: 1.2rem 0 0.5rem;
+            }
+
+            .paragraph {
+                font-size: 0.92rem;
+                line-height: 1.6;
+                margin-bottom: 0.65rem;
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .app {
+                grid-template-columns: 220px 1fr;
+            }
+            .sidebar {
+                font-size: 0.75rem;
+                padding: 0.9rem 0.6rem;
+            }
+            .diary-name {
+                font-size: 0.7rem;
+            }
+        }
+    </style>
 </head>
 <body>
-  <p>正在制作中!尽请期待!</p>
+<div class="app">
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+        <h2>日记列表</h2>
+        <div class="daylist-container" id="daylistContainer">
+            <div class="empty-note">加载 daylist.txt ...</div>
+        </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main-content" id="diaryApp">
+        <div class="other-box" id="otherBox"></div>
+        <div class="main-title" id="mainTitle"></div>
+        <div id="contentArea">
+            <div class="empty-note">请从左侧选择一篇日记</div>
+        </div>
+        <div class="footer-note">mxsday · 自定义日记</div>
+    </main>
+</div>
+
+<script>
+    (function() {
+        const BASE_PATH = './';
+        const EXT = '.mxsday';
+        let currentDaylist = [];
+        let currentActiveItem = null;
+        function parseDaylist(text) {
+            const lines = text.split('\n').map(l => l.trimEnd());
+            const result = [];
+            let currentYear = null;
+            let currentMonth = null;
+
+            for (let line of lines) {
+                if (line.trim() === '') continue;
+                const indent = line.match(/^\s*/)[0].length;
+                const content = line.trim();
+
+                if (indent === 0) {
+                    currentYear = { year: content, months: [] };
+                    result.push(currentYear);
+                    currentMonth = null;
+                } else if (indent >= 2 && indent < 4) {
+                    if (!currentYear) continue;
+                    currentMonth = { month: content, items: [] };
+                    currentYear.months.push(currentMonth);
+                } else if (indent >= 4 && content.includes(':')) {
+                    if (!currentMonth) continue;
+                    const parts = content.split(':');
+                    if (parts.length < 2) continue;
+                    const index = parts[0].trim();
+                    const fileName = parts.slice(1).join(':').trim();
+                    currentMonth.items.push({ index, fileName });
+                }
+            }
+            return result;
+        }
+
+        function renderDaylist(daylistData) {
+            const container = document.getElementById('daylistContainer');
+            if (!daylistData || daylistData.length === 0) {
+                container.innerHTML = '<div class="empty-note">暂无日记</div>';
+                return;
+            }
+
+            let html = '';
+            for (const yearGroup of daylistData) {
+                html += `<div class="year-group">`;
+                html += `<div class="year-label">${escapeHtml(yearGroup.year)}</div>`;
+                for (const monthGroup of yearGroup.months) {
+                    html += `<div class="month-group">`;
+                    html += `<div class="month-label">${escapeHtml(monthGroup.month)} 月</div>`;
+                    for (const item of monthGroup.items) {
+                        const path = `${yearGroup.year}/${monthGroup.month}/${item.fileName}`;
+                        html += `<div class="diary-item" 
+                                      data-path="${escapeHtml(path)}" 
+                                      data-filename="${escapeHtml(item.fileName)}"
+                                      data-index="${escapeHtml(item.index)}">
+                                    <span class="diary-index">${escapeHtml(item.index)}</span>
+                                    <span class="diary-name">${escapeHtml(item.fileName)}</span>
+                                 </div>`;
+                    }
+                    html += `</div>`;
+                }
+                html += `</div>`;
+            }
+            container.innerHTML = html;
+
+            container.querySelectorAll('.diary-item').forEach(el => {
+                el.addEventListener('click', function() {
+                    if (currentActiveItem) currentActiveItem.classList.remove('active');
+                    this.classList.add('active');
+                    currentActiveItem = this;
+                    const path = this.getAttribute('data-path');
+                    const fileName = this.getAttribute('data-filename');
+                    loadAndShowDiary(path, fileName);
+                });
+            });
+        }
+
+        async function loadAndShowDiary(relativePath, fileName) {
+            const fullPath = BASE_PATH + relativePath;
+            try {
+                const response = await fetch(fullPath);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const text = await response.text();
+                const parseResult = parseMXSdayWithOrder(text);
+                renderDiaryOrdered(parseResult, fileName);
+            } catch (err) {
+                console.error('加载日记失败:', err);
+                renderError(`无法加载 ${relativePath}`);
+            }
+        }
+        function parseMXSdayWithOrder(text) {
+            const lines = text.split('\n').filter(line => line.trim() !== '');
+            const ordered = [];
+            const paragraphsMap = new Map();
+            const colorOverrides = [];
+            const boldOverrides = [];
+            const othersMap = new Map();
+
+            const titleRegex = /^\\t\((\d)\[([^\]]*)\]\);\s*$/;
+            const paragraphRegex = /^\\w\((\d+)\[([^\]]*)\]\);\s*$/;
+            const colorRegex = /^\\!\((\d+)\[\.\.\.([^\.]*?)\.\.\.\]\{([^}]+)\}~(\d+)\);\s*$/;
+            const boldRegex = /^\\cb\((\d+)\[\.\.\.([^\.]*?)\.\.\.\]~(\d+)\);\s*$/;
+            const otherRegex = /^\\o\(([^\[\]]+)\[([^\]]*)\]\);\s*$/;
+
+            for (let line of lines) {
+                line = line.trim();
+                let match;
+
+                if ((match = line.match(titleRegex))) {
+                    ordered.push({ type: 'title', level: parseInt(match[1], 10), text: match[2] });
+                } else if ((match = line.match(paragraphRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    paragraphsMap.set(paraId, match[2]);
+                    ordered.push({ type: 'paragraph', paraId });
+                } else if ((match = line.match(colorRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    const target = match[2];
+                    const color = match[3].trim();
+                    let occurrence = parseInt(match[4], 10);
+                    if (occurrence === 0) occurrence = 1;
+                    colorOverrides.push({ paraId, target, color, occurrence });
+                } else if ((match = line.match(boldRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    const target = match[2];
+                    let occurrence = parseInt(match[3], 10);
+                    if (occurrence === 0) occurrence = 1;
+                    boldOverrides.push({ paraId, target, occurrence });
+                } else if ((match = line.match(otherRegex))) {
+                    othersMap.set(match[1], match[2]);
+                    ordered.push({ type: 'other', key: match[1], value: match[2] });
+                }
+            }
+            return { ordered, paragraphsMap, colorOverrides, boldOverrides, othersMap };
+        }
+        function renderDiaryOrdered(parseResult, fileName) {
+            const { ordered, paragraphsMap, colorOverrides, boldOverrides, othersMap } = parseResult;
+
+            // other
+            const otherBox = document.getElementById('otherBox');
+            if (othersMap.size === 0) {
+                otherBox.classList.add('hidden');
+            } else {
+                otherBox.classList.remove('hidden');
+                let otherHtml = '';
+                for (const [key, value] of othersMap) {
+                    let displayValue = value;
+                    if (key.toLowerCase() === 'createtime') displayValue = formatCreatetime(value);
+                    otherHtml += `<div class="other-item">
+                                    <span class="other-key">${escapeHtml(key)}</span>
+                                    <span class="other-value">${escapeHtml(displayValue)}</span>
+                                 </div>`;
+                }
+                otherBox.innerHTML = otherHtml;
+            }
+
+            // 主标题
+            const mainTitleEl = document.getElementById('mainTitle');
+            const level0 = ordered.filter(t => t.type === 'title' && t.level === 0);
+            if (level0.length > 0) {
+                mainTitleEl.textContent = level0[0].text;
+                mainTitleEl.classList.remove('hidden');
+            } else {
+                mainTitleEl.textContent = '';
+                mainTitleEl.classList.add('hidden');
+            }
+
+            // 内容区
+            const contentArea = document.getElementById('contentArea');
+            contentArea.innerHTML = '';
+
+            // 核心：应用颜色与加粗（修复生效问题）
+            function applyStyles(text, paraId) {
+                // 先处理加粗（从后往前替换，避免位置偏移）
+                let result = text;
+                const bolds = boldOverrides.filter(o => o.paraId === paraId);
+                // 按 occurrence 从大到小排序，从后往前替换，保证位置稳定
+                bolds.sort((a, b) => b.occurrence - a.occurrence);
+                for (const o of bolds) {
+                    result = replaceOccurrence(result, o.target, (m) => `<span class="bold-text">${m}</span>`, o.occurrence);
+                }
+
+                const colors = colorOverrides.filter(o => o.paraId === paraId);
+                colors.sort((a, b) => b.occurrence - a.occurrence);
+                for (const o of colors) {
+                    // 使用内联颜色样式，确保覆盖默认黑色
+                    result = replaceOccurrence(result, o.target, (m) => `<span style="color:${o.color};">${m}</span>`, o.occurrence);
+                }
+
+                return result;
+            }
+
+            function replaceOccurrence(str, target, replacementFn, occurrence) {
+                if (!target || target.length === 0) return str;
+                let count = 0;
+                // 使用 split/join 方式避免正则特殊字符问题
+                const parts = str.split(target);
+                if (parts.length <= occurrence) return str; // 出现次数不足
+                // 重新构建
+                let newStr = '';
+                for (let i = 0; i < parts.length; i++) {
+                    newStr += parts[i];
+                    if (i < parts.length - 1) {
+                        count++;
+                        if (count === occurrence) {
+                            newStr += replacementFn(target);
+                        } else {
+                            newStr += target;
+                        }
+                    }
+                }
+                return newStr;
+            }
+
+            // 遍历 ordered 渲染
+            for (const token of ordered) {
+                if (token.type === 'title') {
+                    if (token.level === 0) continue; // 已显示
+                    if (token.level === 1) {
+                        const h2 = document.createElement('div');
+                        h2.className = 'section-title';
+                        h2.textContent = token.text;
+                        contentArea.appendChild(h2);
+                    }
+                } else if (token.type === 'paragraph') {
+                    const paraId = token.paraId;
+                    const rawText = paragraphsMap.get(paraId);
+                    if (rawText === undefined) continue;
+                    const p = document.createElement('div');
+                    p.className = 'paragraph';
+                    p.innerHTML = applyStyles(rawText, paraId);
+                    contentArea.appendChild(p);
+                }
+            }
+
+            if (contentArea.children.length === 0) {
+                contentArea.innerHTML = '<div class="empty-note">这篇日记没有正文内容</div>';
+            }
+        }
+
+        // 格式化 createtime
+        function formatCreatetime(str) {
+            const match = str.match(/^(\d{4})y(\d{1,2})m(\d{1,2})d$/);
+            if (match) {
+                const year = match[1];
+                const month = match[2].padStart(2, '0');
+                const day = match[3].padStart(2, '0');
+                return `${year}年${month}月${day}日`;
+            }
+            return str;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/[&<>"]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                if (m === '"') return '&quot;';
+                return m;
+            });
+        }
+
+        function renderError(message) {
+            document.getElementById('otherBox').classList.add('hidden');
+            document.getElementById('mainTitle').classList.add('hidden');
+            const contentArea = document.getElementById('contentArea');
+            contentArea.innerHTML = `<div class="error-msg">${escapeHtml(message)}</div>`;
+        }
+        async function init() {
+            try {
+                const response = await fetch(BASE_PATH + 'daylist.txt');
+                if (!response.ok) throw new Error('daylist.txt 不存在或无法访问');
+                const text = await response.text();
+                const daylistData = parseDaylist(text);
+                currentDaylist = daylistData;
+                renderDaylist(daylistData);
+            } catch (err) {
+                console.error('加载 daylist 失败:', err);
+                document.getElementById('daylistContainer').innerHTML =
+                    `<div class="error-msg">无法加载 daylist.txt<br>${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    })();
+</script>
+<script src="mxsdaymain.js"></script>
+</body>
+</html>
