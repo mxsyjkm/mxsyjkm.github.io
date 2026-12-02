@@ -4,6 +4,8 @@
 \!(2[...文本...]{red}~1);
 \w(3[加粗文本的测试]);
 \cb(3[...文本...]~1);
-\w(1[若所以文字都渲染那么网页全部js正常!]);
-\t(1[请输入标题1]);
-\o(META[{version:1,createtime:2026.11.28.20.50.245,updatetime:none,way:python,scriptversion:1.0.0}
+\w(4[若所以文字都渲染那么网页全部js正常!]);
+\t(1[重要说明]);
+\w(5[由于早期日记为纯txt格式而非.mxsday所以不会放在这里!]);
+
+\o(META[{version:1,createtime:2026.11.28]);
