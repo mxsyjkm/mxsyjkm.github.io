@@ -222,6 +222,10 @@
             font-weight: 700;
         }
 
+        .strike-text {
+            text-decoration: line-through;
+        }
+
         .empty-note {
             color: #a09585;
             font-style: italic;
@@ -436,12 +440,14 @@
             const paragraphsMap = new Map();
             const colorOverrides = [];
             const boldOverrides = [];
+            const strikeOverrides = [];
             const othersMap = new Map();
 
             const titleRegex = /^\\t\((\d)\[([^\]]*)\]\);\s*$/;
             const paragraphRegex = /^\\w\((\d+)\[([^\]]*)\]\);\s*$/;
             const colorRegex = /^\\!\((\d+)\[\.\.\.([^\.]*?)\.\.\.\]\{([^}]+)\}~(\d+)\);\s*$/;
             const boldRegex = /^\\cb\((\d+)\[\.\.\.([^\.]*?)\.\.\.\]~(\d+)\);\s*$/;
+            const strikeRegex = /^\\el\((\d+)\[\.\.\.([^\.]*?)\.\.\.\]~(\d+)\);\s*$/;
             const otherRegex = /^\\o\(([^\[\]]+)\[([^\]]*)\]\);\s*$/;
 
             for (let line of lines) {
@@ -467,15 +473,21 @@
                     let occurrence = parseInt(match[3], 10);
                     if (occurrence === 0) occurrence = 1;
                     boldOverrides.push({ paraId, target, occurrence });
+                } else if ((match = line.match(strikeRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    const target = match[2];
+                    let occurrence = parseInt(match[3], 10);
+                    if (occurrence === 0) occurrence = 1;
+                    strikeOverrides.push({ paraId, target, occurrence });
                 } else if ((match = line.match(otherRegex))) {
                     othersMap.set(match[1], match[2]);
                     ordered.push({ type: 'other', key: match[1], value: match[2] });
                 }
             }
-            return { ordered, paragraphsMap, colorOverrides, boldOverrides, othersMap };
+            return { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap };
         }
         function renderDiaryOrdered(parseResult, fileName) {
-            const { ordered, paragraphsMap, colorOverrides, boldOverrides, othersMap } = parseResult;
+            const { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap } = parseResult;
 
             // other
             const otherBox = document.getElementById('otherBox');
@@ -510,47 +522,59 @@
             const contentArea = document.getElementById('contentArea');
             contentArea.innerHTML = '';
 
-            // 核心：应用颜色与加粗（修复生效问题）
+            // 核心：颜色、加粗、中划线基于原始文本的字符区间叠加，互不干扰
             function applyStyles(text, paraId) {
-                // 先处理加粗（从后往前替换，避免位置偏移）
-                let result = text;
-                const bolds = boldOverrides.filter(o => o.paraId === paraId);
-                // 按 occurrence 从大到小排序，从后往前替换，保证位置稳定
-                bolds.sort((a, b) => b.occurrence - a.occurrence);
-                for (const o of bolds) {
-                    result = replaceOccurrence(result, o.target, (m) => `<span class="bold-text">${m}</span>`, o.occurrence);
+                const states = [];
+                for (let i = 0; i < text.length; i++) {
+                    states.push({ bold: false, strike: false, color: null });
                 }
 
-                const colors = colorOverrides.filter(o => o.paraId === paraId);
-                colors.sort((a, b) => b.occurrence - a.occurrence);
-                for (const o of colors) {
-                    // 使用内联颜色样式，确保覆盖默认黑色
-                    result = replaceOccurrence(result, o.target, (m) => `<span style="color:${o.color};">${m}</span>`, o.occurrence);
+                function markRange(override, apply) {
+                    const start = findOccurrenceIndex(text, override.target, override.occurrence);
+                    if (start === -1) return;
+                    const end = start + override.target.length;
+                    for (let i = start; i < end; i++) apply(states[i], override);
                 }
 
-                return result;
+                boldOverrides.filter(o => o.paraId === paraId)
+                    .forEach(o => markRange(o, s => { s.bold = true; }));
+                strikeOverrides.filter(o => o.paraId === paraId)
+                    .forEach(o => markRange(o, s => { s.strike = true; }));
+                // 颜色按声明顺序叠加，后声明的优先
+                colorOverrides.filter(o => o.paraId === paraId)
+                    .forEach(o => markRange(o, (s, ov) => { s.color = ov.color; }));
+
+                // 相邻同状态字符合并输出
+                let html = '';
+                let i = 0;
+                while (i < text.length) {
+                    let j = i + 1;
+                    while (j < text.length &&
+                           states[j].bold === states[i].bold &&
+                           states[j].strike === states[i].strike &&
+                           states[j].color === states[i].color) {
+                        j++;
+                    }
+                    let chunk = text.slice(i, j);
+                    if (states[i].color) chunk = `<span style="color:${states[i].color};">${chunk}</span>`;
+                    if (states[i].strike) chunk = `<span class="strike-text">${chunk}</span>`;
+                    if (states[i].bold) chunk = `<span class="bold-text">${chunk}</span>`;
+                    html += chunk;
+                    i = j;
+                }
+                return html;
             }
 
-            function replaceOccurrence(str, target, replacementFn, occurrence) {
-                if (!target || target.length === 0) return str;
-                let count = 0;
-                // 使用 split/join 方式避免正则特殊字符问题
-                const parts = str.split(target);
-                if (parts.length <= occurrence) return str; // 出现次数不足
-                // 重新构建
-                let newStr = '';
-                for (let i = 0; i < parts.length; i++) {
-                    newStr += parts[i];
-                    if (i < parts.length - 1) {
-                        count++;
-                        if (count === occurrence) {
-                            newStr += replacementFn(target);
-                        } else {
-                            newStr += target;
-                        }
-                    }
+            function findOccurrenceIndex(str, target, occurrence) {
+                if (!target) return -1;
+                let index = -1;
+                let from = 0;
+                for (let count = 0; count < occurrence; count++) {
+                    index = str.indexOf(target, from);
+                    if (index === -1) return -1;
+                    from = index + target.length;
                 }
-                return newStr;
+                return index;
             }
 
             // 遍历 ordered 渲染
