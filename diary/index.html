@@ -319,6 +319,162 @@
                 font-size: 0.7rem;
             }
         }
+
+        /* ---------- 调试模式 ---------- */
+        .dbg-paragraph {
+            position: relative;
+            border: 1.5px dashed #c6b39c;
+            border-radius: 12px;
+            padding: 1rem 0.9rem 0.7rem;
+            margin-bottom: 1rem;
+            background: #fffdf8;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .dbg-paragraph:hover {
+            background: #fff7e9;
+            border-color: #a8916f;
+        }
+
+        .dbg-para-badge {
+            position: absolute;
+            top: -0.65rem;
+            right: 0.6rem;
+            background: #6b5e4e;
+            color: #fff;
+            font-size: 0.65rem;
+            line-height: 1;
+            padding: 0.24rem 0.5rem;
+            border-radius: 10px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+        }
+
+        .dbg-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(30, 26, 20, 0.38);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 1rem;
+        }
+
+        .dbg-modal {
+            background: #fffcf7;
+            border-radius: 18px;
+            max-width: 620px;
+            width: 100%;
+            max-height: 82vh;
+            overflow-y: auto;
+            box-shadow: 0 14px 44px rgba(0, 0, 0, 0.2);
+            border: 1px solid #e8dfd1;
+            padding: 1.2rem 1.4rem 1rem;
+        }
+
+        .dbg-modal h3 {
+            font-size: 1.02rem;
+            color: #4f463c;
+            margin-bottom: 0.6rem;
+        }
+
+        .dbg-para-text {
+            background: #f3efe8;
+            border-radius: 10px;
+            padding: 0.55rem 0.8rem;
+            font-size: 0.82rem;
+            color: #5a5147;
+            line-height: 1.5;
+            margin-bottom: 0.9rem;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+
+        .dbg-empty {
+            color: #a09585;
+            font-size: 0.85rem;
+            font-style: italic;
+            padding: 0.5rem 0;
+            text-align: center;
+        }
+
+        .dbg-cmd-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .dbg-cmd-item {
+            border-left: 4px solid #b9ab99;
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.82rem;
+        }
+
+        .dbg-cmd-item.effective {
+            border-left-color: #2e9e5b;
+            background: #eefaf1;
+        }
+
+        .dbg-cmd-item.ineffective {
+            border-left-color: #c0392b;
+            background: #fdeeec;
+        }
+
+        .dbg-cmd-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.25rem;
+        }
+
+        .dbg-cmd-type {
+            font-weight: 700;
+            color: #4f463c;
+        }
+
+        .dbg-cmd-status {
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .dbg-cmd-item.effective .dbg-cmd-status { color: #2e9e5b; }
+        .dbg-cmd-item.ineffective .dbg-cmd-status { color: #c0392b; }
+
+        .dbg-cmd-detail {
+            color: #6b6157;
+            font-size: 0.76rem;
+            line-height: 1.5;
+        }
+
+        .dbg-cmd-detail code {
+            background: #ece4d7;
+            padding: 0.02rem 0.3rem;
+            border-radius: 5px;
+            font-size: 0.75rem;
+            color: #4f463c;
+        }
+
+        .dbg-modal-close {
+            margin-top: 1rem;
+            display: block;
+            width: 100%;
+            padding: 0.55rem;
+            border: none;
+            border-radius: 10px;
+            background: #6b5e4e;
+            color: #fff;
+            font-size: 0.85rem;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .dbg-modal-close:hover {
+            background: #4f463c;
+        }
     </style>
 </head>
 <body>
@@ -348,6 +504,11 @@
         const EXT = '.mxsday';
         let currentDaylist = [];
         let currentActiveItem = null;
+        // 调试模式相关：对 “示例文件.mxsday” 连点七次触发
+        const DEBUG_TRIGGER_NAME = '示例文件.mxsday';
+        let sampleClickCount = 0;
+        let debugMode = false;
+
         function parseDaylist(text) {
             const lines = text.split('\n').map(l => l.trimEnd());
             const result = [];
@@ -416,6 +577,13 @@
                     currentActiveItem = this;
                     const path = this.getAttribute('data-path');
                     const fileName = this.getAttribute('data-filename');
+                    // 调试模式触发：点击 “示例文件.mxsday” 累计七次切换调试模式
+                    if (fileName === DEBUG_TRIGGER_NAME) {
+                        sampleClickCount++;
+                        if (sampleClickCount % 7 === 0) {
+                            debugMode = !debugMode;
+                        }
+                    }
                     loadAndShowDiary(path, fileName);
                 });
             });
@@ -445,9 +613,11 @@
 
             const titleRegex = /^\\t\((\d)\[([^\]]*)\]\);\s*$/;
             const paragraphRegex = /^\\w\((\d+)\[([^\]]*)\]\);\s*$/;
-            const colorRegex = /^\\!\((\d+)\[\.\.\.([^\.]*?)\.\.\.\]\{([^}]+)\}~(\d+)\);\s*$/;
-            const boldRegex = /^\\cb\((\d+)\[\.\.\.([^\.]*?)\.\.\.\]~(\d+)\);\s*$/;
-            const strikeRegex = /^\\el\((\d+)\[\.\.\.([^\.]*?)\.\.\.\]~(\d+)\);\s*$/;
+            // 目标文本改用 (.*?) 捕获（允许文本本身含 “.”，包括开头/结尾是点的情况），
+            // 由末尾的 \] 锚定收尾，避免与分隔符 … 冲突
+            const colorRegex = /^\\!\((\d+)\[\.\.\.(.*?)\.\.\.\]\{([^}]+)\}~(\d+)\);\s*$/;
+            const boldRegex = /^\\cb\((\d+)\[\.\.\.(.*?)\.\.\.\]~(\d+)\);\s*$/;
+            const strikeRegex = /^\\el\((\d+)\[\.\.\.(.*?)\.\.\.\]~(\d+)\);\s*$/;
             const otherRegex = /^\\o\(([^\[\]]+)\[([^\]]*)\]\);\s*$/;
 
             for (let line of lines) {
@@ -577,6 +747,61 @@
                 return index;
             }
 
+            // 调试模式弹窗：列出指向该段落的所有 \! / \cb / \el 指令并标注是否生效
+            function showDebugModal(paraId, rawText) {
+                const cmds = [];
+                colorOverrides.filter(o => o.paraId === paraId).forEach(o => {
+                    cmds.push({ label: '颜色 \\!', target: o.target, occurrence: o.occurrence, color: o.color });
+                });
+                boldOverrides.filter(o => o.paraId === paraId).forEach(o => {
+                    cmds.push({ label: '加粗 \\cb', target: o.target, occurrence: o.occurrence });
+                });
+                strikeOverrides.filter(o => o.paraId === paraId).forEach(o => {
+                    cmds.push({ label: '中划线 \\el', target: o.target, occurrence: o.occurrence });
+                });
+
+                let bodyHtml = '';
+                bodyHtml += `<h3>段落 ${paraId} · 控制指令（${cmds.length} 条）</h3>`;
+                bodyHtml += `<div class="dbg-para-text">${escapeHtml(rawText)}</div>`;
+                if (cmds.length === 0) {
+                    bodyHtml += `<div class="dbg-empty">该段落没有任何 \\! / \\cb / \\el 控制指令</div>`;
+                } else {
+                    bodyHtml += `<div class="dbg-cmd-list">`;
+                    cmds.forEach(c => {
+                        const effective = findOccurrenceIndex(rawText, c.target, c.occurrence) !== -1;
+                        bodyHtml += `<div class="dbg-cmd-item ${effective ? 'effective' : 'ineffective'}">
+                            <div class="dbg-cmd-head">
+                                <span class="dbg-cmd-type">${c.label}</span>
+                                <span class="dbg-cmd-status">● ${effective ? '生效' : '未生效'}</span>
+                            </div>
+                            <div class="dbg-cmd-detail">
+                                目标：<code>${escapeHtml(c.target)}</code> · 第 ${c.occurrence} 次出现${c.color !== undefined ? ` · 颜色：<code>${escapeHtml(c.color)}</code>` : ''}
+                            </div>
+                        </div>`;
+                    });
+                    bodyHtml += `</div>`;
+                }
+
+                const overlay = document.createElement('div');
+                overlay.className = 'dbg-modal-overlay';
+                const modal = document.createElement('div');
+                modal.className = 'dbg-modal';
+                modal.innerHTML = bodyHtml;
+
+                const closeBtn = document.createElement('button');
+                closeBtn.className = 'dbg-modal-close';
+                closeBtn.textContent = '关闭';
+                closeBtn.addEventListener('click', () => overlay.remove());
+                modal.appendChild(closeBtn);
+
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay) overlay.remove();
+                });
+
+                overlay.appendChild(modal);
+                document.body.appendChild(overlay);
+            }
+
             // 遍历 ordered 渲染
             for (const token of ordered) {
                 if (token.type === 'title') {
@@ -591,10 +816,32 @@
                     const paraId = token.paraId;
                     const rawText = paragraphsMap.get(paraId);
                     if (rawText === undefined) continue;
-                    const p = document.createElement('div');
-                    p.className = 'paragraph';
-                    p.innerHTML = applyStyles(rawText, paraId);
-                    contentArea.appendChild(p);
+                    if (debugMode) {
+                        // 调试模式：方框圈起，右上角显示段落号，点击弹出指令详情
+                        const wrap = document.createElement('div');
+                        wrap.className = 'dbg-paragraph';
+
+                        const badge = document.createElement('span');
+                        badge.className = 'dbg-para-badge';
+                        badge.textContent = '段落 ' + paraId;
+
+                        const inner = document.createElement('div');
+                        inner.className = 'paragraph';
+                        inner.style.marginBottom = '0';
+                        inner.innerHTML = applyStyles(rawText, paraId);
+
+                        wrap.appendChild(inner);
+                        wrap.appendChild(badge);
+                        wrap.addEventListener('click', function() {
+                            showDebugModal(paraId, rawText);
+                        });
+                        contentArea.appendChild(wrap);
+                    } else {
+                        const p = document.createElement('div');
+                        p.className = 'paragraph';
+                        p.innerHTML = applyStyles(rawText, paraId);
+                        contentArea.appendChild(p);
+                    }
                 }
             }
 
