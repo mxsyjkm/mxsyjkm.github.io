@@ -610,6 +610,8 @@
             const boldOverrides = [];
             const strikeOverrides = [];
             const othersMap = new Map();
+            // 调试用：按 “\控制指令(段落号” 前缀检测到的全部控制指令（含解析失败、未生效的）
+            const commandLog = [];
 
             const titleRegex = /^\\t\((\d)\[([^\]]*)\]\);\s*$/;
             const paragraphRegex = /^\\w\((\d+)\[([^\]]*)\]\);\s*$/;
@@ -619,6 +621,9 @@
             const boldRegex = /^\\cb\((\d+)\[\.\.\.(.*?)\.\.\.\]~(\d+)\);\s*$/;
             const strikeRegex = /^\\el\((\d+)\[\.\.\.(.*?)\.\.\.\]~(\d+)\);\s*$/;
             const otherRegex = /^\\o\(([^\[\]]+)\[([^\]]*)\]\);\s*$/;
+            // 宽松检测：只要出现 “\命令(段落号” 即认为指向该段落（! / cb / el 三种控制指令）
+            const looseCmdRegex = /^\\(!|cb|el)\((\d+)/;
+            const looseTypeMap = { '!': 'color', 'cb': 'bold', 'el': 'strike' };
 
             for (let line of lines) {
                 line = line.trim();
@@ -637,27 +642,43 @@
                     let occurrence = parseInt(match[4], 10);
                     if (occurrence === 0) occurrence = 1;
                     colorOverrides.push({ paraId, target, color, occurrence });
+                    commandLog.push({ type: 'color', paraId, rawLine: line, parsed: true, target, occurrence, color });
                 } else if ((match = line.match(boldRegex))) {
                     const paraId = parseInt(match[1], 10);
                     const target = match[2];
                     let occurrence = parseInt(match[3], 10);
                     if (occurrence === 0) occurrence = 1;
                     boldOverrides.push({ paraId, target, occurrence });
+                    commandLog.push({ type: 'bold', paraId, rawLine: line, parsed: true, target, occurrence });
                 } else if ((match = line.match(strikeRegex))) {
                     const paraId = parseInt(match[1], 10);
                     const target = match[2];
                     let occurrence = parseInt(match[3], 10);
                     if (occurrence === 0) occurrence = 1;
                     strikeOverrides.push({ paraId, target, occurrence });
+                    commandLog.push({ type: 'strike', paraId, rawLine: line, parsed: true, target, occurrence });
                 } else if ((match = line.match(otherRegex))) {
                     othersMap.set(match[1], match[2]);
                     ordered.push({ type: 'other', key: match[1], value: match[2] });
+                } else {
+                    // 完整格式解析失败，但以 “\命令(段落号” 开头时，仍记录它指向该段落，供调试筛查
+                    const loose = line.match(looseCmdRegex);
+                    if (loose) {
+                        commandLog.push({
+                            type: looseTypeMap[loose[1]],
+                            paraId: parseInt(loose[2], 10),
+                            rawLine: line,
+                            parsed: false,
+                            target: null,
+                            occurrence: 1
+                        });
+                    }
                 }
             }
-            return { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap };
+            return { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, commandLog };
         }
         function renderDiaryOrdered(parseResult, fileName) {
-            const { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap } = parseResult;
+            const { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, commandLog } = parseResult;
 
             // other
             const otherBox = document.getElementById('otherBox');
@@ -747,36 +768,36 @@
                 return index;
             }
 
-            // 调试模式弹窗：列出指向该段落的所有 \! / \cb / \el 指令并标注是否生效
+            // 调试模式弹窗：列出 “\控制指令(段落号” 检测到的、指向该段落的全部 \! / \cb / \el 指令并标注是否生效
             function showDebugModal(paraId, rawText) {
-                const cmds = [];
-                colorOverrides.filter(o => o.paraId === paraId).forEach(o => {
-                    cmds.push({ label: '颜色 \\!', target: o.target, occurrence: o.occurrence, color: o.color });
-                });
-                boldOverrides.filter(o => o.paraId === paraId).forEach(o => {
-                    cmds.push({ label: '加粗 \\cb', target: o.target, occurrence: o.occurrence });
-                });
-                strikeOverrides.filter(o => o.paraId === paraId).forEach(o => {
-                    cmds.push({ label: '中划线 \\el', target: o.target, occurrence: o.occurrence });
-                });
+                const typeLabel = { color: '颜色 \\!', bold: '加粗 \\cb', strike: '中划线 \\el' };
+                // 检测机制：直接按 “\命令(段落号” 归组，凡指向本段落编号的指令全部列出（含格式错误未解析的）
+                const entries = commandLog.filter(e => e.paraId === paraId);
 
                 let bodyHtml = '';
-                bodyHtml += `<h3>段落 ${paraId} · 控制指令（${cmds.length} 条）</h3>`;
+                bodyHtml += `<h3>段落 ${paraId} · 控制指令（${entries.length} 条）</h3>`;
                 bodyHtml += `<div class="dbg-para-text">${escapeHtml(rawText)}</div>`;
-                if (cmds.length === 0) {
-                    bodyHtml += `<div class="dbg-empty">该段落没有任何 \\! / \\cb / \\el 控制指令</div>`;
+                if (entries.length === 0) {
+                    bodyHtml += `<div class="dbg-empty">未检测到指向段落 ${paraId} 的 \\! / \\cb / \\el 控制指令</div>`;
                 } else {
                     bodyHtml += `<div class="dbg-cmd-list">`;
-                    cmds.forEach(c => {
-                        const effective = findOccurrenceIndex(rawText, c.target, c.occurrence) !== -1;
+                    entries.forEach(e => {
+                        // 生效判断：指令成功解析且其目标文本能在本段落中定位到
+                        const effective = e.parsed && e.target !== null &&
+                            findOccurrenceIndex(rawText, e.target, e.occurrence) !== -1;
+                        let detail = `指令：<code>${escapeHtml(e.rawLine)}</code>`;
+                        if (e.parsed) {
+                            detail += `<br>目标：<code>${escapeHtml(e.target)}</code> · 第 ${e.occurrence} 次出现` +
+                                (e.type === 'color' ? ` · 颜色：<code>${escapeHtml(e.color)}</code>` : '');
+                        } else {
+                            detail += `<br>（指令格式未能解析，未生效）`;
+                        }
                         bodyHtml += `<div class="dbg-cmd-item ${effective ? 'effective' : 'ineffective'}">
                             <div class="dbg-cmd-head">
-                                <span class="dbg-cmd-type">${c.label}</span>
+                                <span class="dbg-cmd-type">${typeLabel[e.type]}</span>
                                 <span class="dbg-cmd-status">● ${effective ? '生效' : '未生效'}</span>
                             </div>
-                            <div class="dbg-cmd-detail">
-                                目标：<code>${escapeHtml(c.target)}</code> · 第 ${c.occurrence} 次出现${c.color !== undefined ? ` · 颜色：<code>${escapeHtml(c.color)}</code>` : ''}
-                            </div>
+                            <div class="dbg-cmd-detail">${detail}</div>
                         </div>`;
                     });
                     bodyHtml += `</div>`;

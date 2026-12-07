@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>许可证与版权</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f7f9fc;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    color: #1e293b;
+    min-height: 100vh;
+    padding: 3rem 1.5rem 5.5rem;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page { max-width: 1000px; margin: 0 auto; }
+
+  .back {
+    display: inline-flex; align-items: center; gap: .35rem;
+    font-size: .85rem; color: #475569; text-decoration: none;
+    background: rgba(255, 255, 255, .75);
+    border: 1px solid #e8eef7;
+    padding: .4rem .85rem; border-radius: 100px;
+    transition: color .2s, border-color .2s, transform .2s;
+  }
+  .back:hover { color: #3b82f6; border-color: #cfe0fb; transform: translateX(-2px); }
+  .back:focus-visible { outline: 3px solid #3b82f6; outline-offset: 3px; }
+
+  .page-head { margin: 1.5rem 0 2rem; }
+  h1 {
+    font-size: 2rem; font-weight: 600; letter-spacing: -.02em;
+    color: #0f172a; margin-bottom: .6rem;
+  }
+  .lede { font-size: 1rem; line-height: 1.65; color: #475569; max-width: 660px; }
+  .lede strong { color: #0f172a; font-weight: 600; }
+  .meta-line { margin-top: .9rem; font-size: .8rem; color: #94a3b8; }
+
+  .license-grid {
+    display: grid; gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+
+  .license-card {
+    display: flex; flex-direction: column; gap: .55rem; align-items: flex-start;
+    background: #ffffff;
+    border: 1px solid rgba(255, 255, 255, .5);
+    border-radius: 2rem;
+    padding: 1.5rem 1.5rem 1.5rem;
+    font: inherit; color: #1e293b; text-align: left; cursor: pointer;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .08), 0 4px 8px rgba(0, 0, 0, .02);
+    transition: transform .2s ease, box-shadow .25s ease, border-color .2s ease;
+  }
+  .license-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 24px 40px rgba(0, 0, 0, .12), 0 8px 16px rgba(0, 0, 0, .04);
+  }
+  .license-card:focus-visible { outline: 3px solid #3b82f6; outline-offset: 4px; }
+  .license-card[aria-pressed="true"] {
+    border-color: rgba(59, 130, 246, .45);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, .12), 0 18px 34px rgba(0, 0, 0, .10);
+  }
+  .license-card[aria-pressed="true"] .card-badge { background: #eff6ff; color: #2563eb; }
+
+  .card-top { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+  .card-badge {
+    width: 46px; height: 46px; border-radius: 15px; background: #f1f5f9;
+    display: grid; place-items: center;
+    font-size: 1.25rem; font-weight: 600; color: #3b82f6;
+    transition: background .2s, color .2s;
+  }
+  .card-badge.small { font-size: .7rem; letter-spacing: .02em; }
+  .card-spdx {
+    font-size: .68rem; letter-spacing: .01em; color: #64748b;
+    background: #f1f5f9; padding: .2rem .55rem; border-radius: 100px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .card-title { font-size: 1.12rem; font-weight: 600; color: #0f172a; margin-top: .35rem; }
+  .card-desc { font-size: .86rem; line-height: 1.55; color: #64748b; }
+
+  .reader {
+    margin-top: 2.5rem;
+    background: #ffffff;
+    border: 1px solid rgba(255, 255, 255, .5);
+    border-radius: 2rem;
+    padding: 1.9rem 1.9rem 1.6rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .08), 0 4px 8px rgba(0, 0, 0, .02);
+  }
+  .reader-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .reader-title { font-size: 1.35rem; font-weight: 600; letter-spacing: -.01em; color: #0f172a; }
+  .tag {
+    font-size: .72rem; font-weight: 500; color: #475569;
+    background: #f1f5f9; padding: .22rem .62rem; border-radius: 100px;
+  }
+  .tag.spdx {
+    color: #2563eb; background: #eff6ff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .reader-hash {
+    margin-top: .6rem;
+    font-size: .75rem; color: #94a3b8; word-break: break-all;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    line-height: 1.5;
+  }
+  .reader-links { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .7rem; }
+  .reader-links a {
+    font-size: .76rem; color: #2563eb; text-decoration: none;
+    background: #eff6ff; padding: .2rem .6rem; border-radius: 100px;
+    border: 1px solid rgba(37, 99, 235, .12);
+  }
+  .reader-links a:hover { background: #dbeafe; }
+
+  .license-body {
+    margin-top: 1.2rem;
+    background: #f8fafc;
+    border: 1px solid #eef2f7;
+    border-radius: 1.1rem;
+    padding: 1.25rem 1.35rem;
+    max-height: 460px; overflow: auto;
+    font-size: .9rem; line-height: 1.78; color: #334155;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .license-body a { color: #2563eb; text-decoration: none; border-bottom: 1px solid rgba(37, 99, 235, .25); }
+  .license-body::-webkit-scrollbar { width: 10px; }
+  .license-body::-webkit-scrollbar-thumb { background: #dde5f0; border-radius: 100px; border: 3px solid #f8fafc; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.3rem; }
+  .btn {
+    font: inherit; font-size: .9rem; font-weight: 500;
+    padding: .62rem 1.15rem; border-radius: 100px;
+    border: 1px solid #e2e8f0; background: #fff; color: #334155;
+    cursor: pointer; transition: all .2s ease;
+  }
+  .btn:hover { border-color: #cfe0fb; color: #2563eb; transform: translateY(-1px); }
+  .btn.primary {
+    background: #3b82f6; border-color: #3b82f6; color: #fff;
+    box-shadow: 0 8px 18px rgba(59, 130, 246, .25);
+  }
+  .btn.primary:hover { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn:focus-visible { outline: 3px solid #3b82f6; outline-offset: 3px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 2.6rem; transform: translate(-50%, 12px);
+    background: #0f172a; color: #fff; font-size: .85rem;
+    padding: .62rem 1.15rem; border-radius: 100px;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+    z-index: 50; max-width: calc(100vw - 2rem); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* 与首页一致的页脚胶囊 */
+  .footer-note-f {
+    position: fixed; bottom: 26px; right: 16px;
+    font-size: .75rem; color: #94a3b8;
+    background: rgba(255, 255, 255, .6);
+    padding: .2rem .8rem; border-radius: 100px;
+    backdrop-filter: blur(4px); pointer-events: none;
+  }
+  .footer-note-s {
+    position: fixed; bottom: 2px; right: 16px;
+    font-size: .75rem; color: #94a3b8;
+    background: rgba(255, 255, 255, .6);
+    padding: .2rem .8rem; border-radius: 100px;
+    backdrop-filter: blur(4px); pointer-events: none;
+  }
+  .footer-note-version {
+    position: fixed; bottom: 2px; left: 16px;
+    font-size: .75rem; color: #94a3b8;
+    background: rgba(255, 255, 255, .6);
+    padding: .2rem .8rem; border-radius: 100px;
+    backdrop-filter: blur(4px); pointer-events: none;
+  }
+
+  @media (max-width: 700px) {
+    body { padding: 2rem 1.1rem 6rem; }
+    h1 { font-size: 1.7rem; }
+    .reader { padding: 1.5rem 1.25rem 1.35rem; border-radius: 1.6rem; }
+    .license-body { max-height: 380px; font-size: .86rem; }
+    .license-card { border-radius: 1.6rem; }
+  }
+  @media (max-width: 420px) {
+    .license-grid { grid-template-columns: 1fr; }
+    .btn { flex: 1 1 auto; text-align: center; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="../">← 返回索引</a>
+
+    <header class="page-head">
+      <h1>许可证与版权</h1>
+      <p class="lede">
+        本站的<strong>内容与源代码均为版权所有</strong>（All Rights Reserved），未以任何开源许可证授权。
+        随本站分发的第三方开源库（CryptoJS、JSZip）遵循其各自的许可证。
+      </p>
+      <div class="meta-line">
+        <span id="license-count">4</span> 个条目 · 指纹与打包均在浏览器本地完成，不会上传任何内容
+      </div>
+    </header>
+
+    <div class="license-grid" id="license-grid"></div>
+
+    <section class="reader" id="reader">
+      <div class="reader-head">
+        <h2 class="reader-title" id="reader-title">—</h2>
+        <span class="tag" id="reader-kind">—</span>
+        <span class="tag spdx" id="reader-spdx">—</span>
+      </div>
+      <div class="reader-hash" id="reader-hash">SHA-256 计算中…</div>
+      <div class="reader-links" id="reader-links"></div>
+      <pre class="license-body" id="license-body"></pre>
+      <div class="actions">
+        <button class="btn" id="btn-copy" type="button">复制全文</button>
+        <button class="btn" id="btn-save" type="button">下载 .txt</button>
+        <button class="btn primary" id="btn-zip" type="button" disabled>打包 ZIP</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="footer-note-f">hi别来无恙啊!</div>
+  <div class="footer-note-s">欢迎你来mxsyjkm的网站</div>
+  <div class="footer-note-version">version:<span id="main_version"></span></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const SITE_VERSION = '1.2.0';
+
+  /* ---------------- 许可证正文 ---------------- */
+
+  const SITE_TEXT = `本站内容 · 版权声明
+
+版权所有 © 2026 mxsyjkm。保留所有权利。
+Copyright (c) 2026 mxsyjkm. All rights reserved.
+`;
+
+  const CODE_TEXT = `本站源代码 · 版权声明
+
+版权所有 © 2026 mxsyjkm。保留所有权利。
+Copyright (c) 2026 mxsyjkm. All rights reserved.
+`;
+
+  const MIT_TERMS = `Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`;
+
+  const CRYPTOJS_TEXT = `CryptoJS 采用 MIT 许可证发布。
+
+MIT License
+
+Copyright (c) 2009-2013 Jeff Mott
+Copyright (c) 2013-2016 Evan Vosberg
+
+${MIT_TERMS}
+
+项目主页：https://github.com/brix/crypto-js`;
+
+  const JSZIP_TEXT = `JSZip 采用双许可证发布：你可以选择 MIT 许可证，或 GNU General Public License v3.0。
+本站选择 MIT 许可证。
+
+MIT License
+
+Copyright (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger, António Afonso
+
+${MIT_TERMS}
+
+GPL-3.0 全文：https://www.gnu.org/licenses/gpl-3.0.html
+项目主页：https://github.com/Stuk/jszip`;
+
+  /* ---------------- 数据 ---------------- */
+
+  const LICENSES = [
+    {
+      id: 'content',
+      title: '本站内容',
+      kind: '本站 · 版权所有',
+      spdx: 'LicenseRef-Proprietary',
+      badge: '©',
+      badgeSmall: false,
+      summary: '文字、图片与页面内容的版权声明，保留所有权利。',
+      body: SITE_TEXT,
+      links: []
+    },
+    {
+      id: 'code',
+      title: '本站源代码',
+      kind: '本站 · 版权所有',
+      spdx: 'LicenseRef-Proprietary',
+      badge: '©',
+      badgeSmall: false,
+      summary: 'HTML / CSS / JavaScript 不开源，未授予使用许可。',
+      body: CODE_TEXT,
+      links: []
+    },
+    {
+      id: 'cryptojs',
+      title: 'CryptoJS',
+      kind: '第三方库',
+      spdx: 'MIT',
+      badge: 'MIT',
+      badgeSmall: true,
+      summary: '哈希计算库，用于生成许可证文本的 SHA-256 指纹。',
+      body: CRYPTOJS_TEXT,
+      links: [{ label: 'GitHub', url: 'https://github.com/brix/crypto-js' }]
+    },
+    {
+      id: 'jszip',
+      title: 'JSZip',
+      kind: '第三方库',
+      spdx: 'MIT / GPL-3.0',
+      badge: 'MIT',
+      badgeSmall: true,
+      summary: '浏览器端 ZIP 打包库，本站按 MIT 条款使用。',
+      body: JSZIP_TEXT,
+      links: [
+        { label: 'GPL-3.0 全文', url: 'https://www.gnu.org/licenses/gpl-3.0.html' },
+        { label: 'GitHub', url: 'https://github.com/Stuk/jszip' }
+      ]
+    }
+  ];
+
+  /* ---------------- 元素 ---------------- */
+
+  const grid       = document.getElementById('license-grid');
+  const readerKind = document.getElementById('reader-kind');
+  const readerSpdx = document.getElementById('reader-spdx');
+  const readerHash = document.getElementById('reader-hash');
+  const readerTitle= document.getElementById('reader-title');
+  const readerLinks= document.getElementById('reader-links');
+  const bodyEl     = document.getElementById('license-body');
+  const btnCopy    = document.getElementById('btn-copy');
+  const btnSave    = document.getElementById('btn-save');
+  const btnZip     = document.getElementById('btn-zip');
+  const toastEl    = document.getElementById('toast');
+
+  const libState = { crypto: false, zip: false };
+  const hashCache = new Map();
+  let current = null;
+  let toastTimer = null;
+
+  /* ---------------- 工具 ---------------- */
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function linkify(text) {
+    return escapeHtml(text).replace(
+      /https?:\/\/[^\s<>)）】。"']+/g,
+      m => '<a href="' + m + '" target="_blank" rel="noopener noreferrer">' + m + '</a>'
+    );
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error('failed: ' + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  function sha256(text) {
+    if (!libState.crypto) return null;
+    if (hashCache.has(text)) return hashCache.get(text);
+    const hex = CryptoJS.SHA256(text).toString(CryptoJS.enc.Hex);
+    hashCache.set(text, hex);
+    return hex;
+  }
+
+  function saveBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  /* ---------------- 渲染 ---------------- */
+
+  function buildCards() {
+    LICENSES.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'license-card';
+      btn.dataset.id = item.id;
+      btn.setAttribute('aria-pressed', 'false');
+
+      const top = document.createElement('span');
+      top.className = 'card-top';
+
+      const badge = document.createElement('span');
+      badge.className = 'card-badge' + (item.badgeSmall ? ' small' : '');
+      badge.textContent = item.badge;
+      badge.setAttribute('aria-hidden', 'true');
+
+      const spdx = document.createElement('span');
+      spdx.className = 'card-spdx';
+      spdx.textContent = item.spdx;
+
+      top.appendChild(badge);
+      top.appendChild(spdx);
+
+      const title = document.createElement('span');
+      title.className = 'card-title';
+      title.textContent = item.title;
+
+      const desc = document.createElement('span');
+      desc.className = 'card-desc';
+      desc.textContent = item.summary;
+
+      btn.appendChild(top);
+      btn.appendChild(title);
+      btn.appendChild(desc);
+
+      btn.addEventListener('click', () => select(item.id));
+      grid.appendChild(btn);
+    });
+
+    document.getElementById('license-count').textContent = String(LICENSES.length);
+  }
+
+  function updateHash() {
+    if (!current) return;
+    if (!libState.crypto) {
+      readerHash.textContent = 'SHA-256 不可用（CryptoJS 未加载）';
+      return;
+    }
+    readerHash.textContent = 'SHA-256 ' + sha256(current.body);
+  }
+
+  function select(id, skipScroll) {
+    const item = LICENSES.find(l => l.id === id) || LICENSES[0];
+    current = item;
+
+    document.querySelectorAll('.license-card').forEach(c => {
+      c.setAttribute('aria-pressed', String(c.dataset.id === item.id));
+    });
+
+    readerTitle.textContent = item.title;
+    readerKind.textContent = item.kind;
+    readerSpdx.textContent = item.spdx;
+
+    bodyEl.innerHTML = linkify(item.body);
+
+    readerLinks.textContent = '';
+    (item.links || []).forEach(l => {
+      const a = document.createElement('a');
+      a.href = l.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = l.label;
+      readerLinks.appendChild(a);
+    });
+
+    updateHash();
+
+    if (history.replaceState) {
+      history.replaceState(null, '', '#' + item.id);
+    }
+
+    if (!skipScroll && window.innerWidth <= 700) {
+      document.getElementById('reader').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  /* ---------------- 操作 ---------------- */
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* 继续走回退方案 */ }
+
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function readmeText(stamp) {
+    return [
+      'mxsyjkm 网站许可证包',
+      '生成时间：' + stamp,
+      '站点版本：' + SITE_VERSION,
+      '',
+      '文件说明',
+      '01-content.txt   本站内容版权声明（版权所有，保留所有权利）',
+      '02-code.txt      本站源代码版权声明（版权所有，保留所有权利）',
+      '03-cryptojs.txt  CryptoJS 许可证（MIT）',
+      '04-jszip.txt     JSZip 许可证（MIT / GPL-3.0，本站选择 MIT）',
+      'manifest.json    文件清单与 SHA-256 校验值',
+      '',
+      '说明：本站内容与源代码为 mxsyjkm 的版权所有作品，未以开源许可证授权。',
+      '      第三方库遵循其各自的许可证，其许可证不适用于本站自有代码。'
+    ].join('\n');
+  }
+
+  async function makeZip() {
+    if (!libState.zip) { toast('JSZip 未加载，无法打包'); return; }
+
+    const original = btnZip.textContent;
+    btnZip.disabled = true;
+    btnZip.textContent = '打包中…';
+
+    try {
+      const zip = new JSZip();
+      const stamp = new Date().toISOString();
+      const manifest = {
+        site: 'mxsyjkm',
+        version: SITE_VERSION,
+        generated: stamp,
+        files: []
+      };
+
+      LICENSES.forEach((item, i) => {
+        const name = String(i + 1).padStart(2, '0') + '-' + item.id + '.txt';
+        zip.file('licenses/' + name, item.body);
+        manifest.files.push({
+          id: item.id,
+          title: item.title,
+          spdx: item.spdx,
+          file: 'licenses/' + name,
+          sha256: sha256(item.body)
+        });
+      });
+
+      zip.file('licenses/README.txt', readmeText(stamp));
+      zip.file('licenses/manifest.json', JSON.stringify(manifest, null, 2));
+
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      saveBlob(blob, 'mxsyjkm-licenses.zip');
+      toast('已打包 ' + LICENSES.length + ' 个许可证文件');
+    } catch (e) {
+      toast('打包失败：' + e.message);
+    } finally {
+      btnZip.disabled = false;
+      btnZip.textContent = original;
+    }
+  }
+
+  /* ---------------- 事件 ---------------- */
+
+  btnCopy.addEventListener('click', async () => {
+    if (!current) return;
+    const ok = await copyText(current.body);
+    toast(ok ? '已复制「' + current.title + '」全文' : '复制失败，请手动选择文本');
+  });
+
+  btnSave.addEventListener('click', () => {
+    if (!current) return;
+    const name = current.id + '.txt';
+    saveBlob(new Blob([current.body], { type: 'text/plain;charset=utf-8' }), name);
+    toast('已下载 ' + name);
+  });
+
+  btnZip.addEventListener('click', makeZip);
+
+  window.addEventListener('hashchange', () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id) select(id, true);
+  });
+
+  /* ---------------- 启动 ---------------- */
+
+  async function initLibs() {
+    if (typeof CryptoJS === 'undefined') {
+      try { await loadScript('../crypto-js.min.js'); }
+      catch (e) { try { await loadScript('crypto-js.min.js'); } catch (e2) { /* 放弃 */ } }
+    }
+    if (typeof JSZip === 'undefined') {
+      try { await loadScript('../jszip.min.js'); }
+      catch (e) { try { await loadScript('jszip.min.js'); } catch (e2) { /* 放弃 */ } }
+    }
+
+    libState.crypto = typeof CryptoJS !== 'undefined';
+    libState.zip = typeof JSZip !== 'undefined';
+
+    btnZip.disabled = !libState.zip;
+    updateHash();
+  }
+
+  document.getElementById('main_version').textContent = SITE_VERSION;
+
+  buildCards();
+
+  const initialId = decodeURIComponent(location.hash.slice(1));
+  select(initialId || LICENSES[0].id, true);
+
+  initLibs();
+})();
+</script>
+</body>
+</html>
