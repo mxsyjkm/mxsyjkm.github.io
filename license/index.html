@@ -12,7 +12,7 @@
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
     color: #1e293b;
     min-height: 100vh;
-    padding: 3rem 1.5rem 5.5rem;
+    padding: 3rem 1.5rem 3.5rem;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -152,31 +152,8 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-  /* 与首页一致的页脚胶囊 */
-  .footer-note-f {
-    position: fixed; bottom: 26px; right: 16px;
-    font-size: .75rem; color: #94a3b8;
-    background: rgba(255, 255, 255, .6);
-    padding: .2rem .8rem; border-radius: 100px;
-    backdrop-filter: blur(4px); pointer-events: none;
-  }
-  .footer-note-s {
-    position: fixed; bottom: 2px; right: 16px;
-    font-size: .75rem; color: #94a3b8;
-    background: rgba(255, 255, 255, .6);
-    padding: .2rem .8rem; border-radius: 100px;
-    backdrop-filter: blur(4px); pointer-events: none;
-  }
-  .footer-note-version {
-    position: fixed; bottom: 2px; left: 16px;
-    font-size: .75rem; color: #94a3b8;
-    background: rgba(255, 255, 255, .6);
-    padding: .2rem .8rem; border-radius: 100px;
-    backdrop-filter: blur(4px); pointer-events: none;
-  }
-
   @media (max-width: 700px) {
-    body { padding: 2rem 1.1rem 6rem; }
+    body { padding: 2rem 1.1rem 3rem; }
     h1 { font-size: 1.7rem; }
     .reader { padding: 1.5rem 1.25rem 1.35rem; border-radius: 1.6rem; }
     .license-body { max-height: 380px; font-size: .86rem; }
@@ -190,12 +167,13 @@
 </head>
 <body>
   <div class="page">
-    <a class="back" href="../">← 返回索引</a>
+    <a class="back" href="#" onclick="history.back();return false;">← 返回索引</a>
 
     <header class="page-head">
       <h1>许可证与版权</h1>
       <p class="lede">
-        本站的<strong>内容与源代码均为版权所有</strong>（All Rights Reserved），未以任何开源许可证授权。
+        本人<strong>仅对 diary 分区的内容享有版权</strong>（All Rights Reserved），该分区内容未以任何开源许可证授权；
+        diary 分区以外的页面内容与本站源代码不在版权主张范围内。
         随本站分发的第三方开源库（CryptoJS、JSZip）遵循其各自的许可证。
       </p>
       <div class="meta-line">
@@ -222,9 +200,6 @@
     </section>
   </div>
 
-  <div class="footer-note-f">hi别来无恙啊!</div>
-  <div class="footer-note-s">欢迎你来mxsyjkm的网站</div>
-  <div class="footer-note-version">version:<span id="main_version"></span></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -235,16 +210,35 @@
 
   /* ---------------- 许可证正文 ---------------- */
 
-  const SITE_TEXT = `本站内容 · 版权声明
+  const DIARY_TEXT = `diary 分区内容 · 版权声明
 
 版权所有 © 2026 mxsyjkm。保留所有权利。
 Copyright (c) 2026 mxsyjkm. All rights reserved.
+
+版权范围
+本人的版权主张仅限于本站 diary 分区（/diary/ 及其全部子页面）中的文字、
+图片与页面内容。除 diary 分区以外的任何分区、页面及本站源代码，
+均不在本人的版权主张范围内。
+
+如需转载、引用或以其他方式使用 diary 分区的内容，请事先取得本人的许可。
+
+Scope of copyright
+The copyright claim above applies only to the content of the "diary" section
+(/diary/ and all of its subpages). No copyright is claimed over any other
+section, page, or the source code of this site.
 `;
 
-  const CODE_TEXT = `本站源代码 · 版权声明
+  const OTHER_TEXT = `diary 分区以外的内容 · 版权说明
 
-版权所有 © 2026 mxsyjkm。保留所有权利。
-Copyright (c) 2026 mxsyjkm. All rights reserved.
+本人仅对 diary 分区的内容享有版权。
+diary 分区以外的页面内容（如首页、索引页、本许可证页等）以及本站源代码，
+均不在本人的版权主张范围内，本人也未就此授予任何许可证。
+
+你可以自行取用 diary 分区以外的内容，但请勿声称这些内容由本人授权或背书；
+如需使用 diary 分区的内容，请另行取得许可。
+
+No copyright is claimed over any part of this site other than the content of
+the "diary" section.
 `;
 
   const MIT_TERMS = `Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -292,25 +286,25 @@ GPL-3.0 全文：https://www.gnu.org/licenses/gpl-3.0.html
 
   const LICENSES = [
     {
-      id: 'content',
-      title: '本站内容',
+      id: 'diary',
+      title: 'diary 分区内容',
       kind: '本站 · 版权所有',
       spdx: 'LicenseRef-Proprietary',
       badge: '©',
       badgeSmall: false,
-      summary: '文字、图片与页面内容的版权声明，保留所有权利。',
-      body: SITE_TEXT,
+      summary: 'diary 分区中的文字与页面内容，保留所有权利，是本站唯一主张版权的部分。',
+      body: DIARY_TEXT,
       links: []
     },
     {
-      id: 'code',
-      title: '本站源代码',
-      kind: '本站 · 版权所有',
-      spdx: 'LicenseRef-Proprietary',
-      badge: '©',
+      id: 'other',
+      title: 'diary 分区以外的内容',
+      kind: '本站 · 不在版权主张范围',
+      spdx: 'NONE',
+      badge: '无',
       badgeSmall: false,
-      summary: 'HTML / CSS / JavaScript 不开源，未授予使用许可。',
-      body: CODE_TEXT,
+      summary: '其余分区的内容与本站源代码，不主张版权，也未授予许可证。',
+      body: OTHER_TEXT,
       links: []
     },
     {
@@ -531,14 +525,14 @@ GPL-3.0 全文：https://www.gnu.org/licenses/gpl-3.0.html
       '站点版本：' + SITE_VERSION,
       '',
       '文件说明',
-      '01-content.txt   本站内容版权声明（版权所有，保留所有权利）',
-      '02-code.txt      本站源代码版权声明（版权所有，保留所有权利）',
+      '01-diary.txt     diary 分区内容版权声明（版权所有，保留所有权利）',
+      '02-other.txt     diary 分区以外的内容与源代码（不在版权主张范围）',
       '03-cryptojs.txt  CryptoJS 许可证（MIT）',
       '04-jszip.txt     JSZip 许可证（MIT / GPL-3.0，本站选择 MIT）',
       'manifest.json    文件清单与 SHA-256 校验值',
       '',
-      '说明：本站内容与源代码为 mxsyjkm 的版权所有作品，未以开源许可证授权。',
-      '      第三方库遵循其各自的许可证，其许可证不适用于本站自有代码。'
+      '说明：本人的版权主张仅限于 diary 分区的内容，其余分区与本站源代码不在主张范围内。',
+      '      第三方库遵循其各自的许可证，其许可证不适用于本站自有内容。'
     ].join('\n');
   }
 
@@ -625,8 +619,6 @@ GPL-3.0 全文：https://www.gnu.org/licenses/gpl-3.0.html
     btnZip.disabled = !libState.zip;
     updateHash();
   }
-
-  document.getElementById('main_version').textContent = SITE_VERSION;
 
   buildCards();
 
