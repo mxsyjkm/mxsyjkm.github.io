@@ -247,6 +247,34 @@
             display: none;
         }
 
+        /* ---------- 图片 ---------- */
+        .pic-block {
+            margin: 0.6rem 0 0.2rem;
+            line-height: 0;
+        }
+
+        .pic-img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            border: 1px solid #e8dfd1;
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .pic-missing {
+            display: inline-block;
+            font-size: 0.75rem;
+            line-height: 1.4;
+            color: #b34e4e;
+            background: #fef0f0;
+            border: 1px dashed #e0a6a6;
+            border-radius: 10px;
+            padding: 0.35rem 0.7rem;
+            word-break: break-all;
+        }
+
         /* ---------- 移动端适配 ---------- */
         @media (max-width: 700px) {
             body {
@@ -502,6 +530,8 @@
     (function() {
         const BASE_PATH = './';
         const EXT = '.mxsday';
+        // \pic! 未指定大小时使用的默认渲染宽度（可改成 '100%'、'18rem' 等）
+        const DEFAULT_PIC_WIDTH = '320px';
         let currentDaylist = [];
         let currentActiveItem = null;
         // 调试模式相关：对 “示例文件.mxsday” 连点七次触发
@@ -610,6 +640,9 @@
             const boldOverrides = [];
             const strikeOverrides = [];
             const othersMap = new Map();
+            // 图片：段落号 -> 图片路径；段落号 -> 渲染大小
+            const picsMap = new Map();
+            const picSizesMap = new Map();
             // 调试用：按 “\控制指令(段落号” 前缀检测到的全部控制指令（含解析失败、未生效的）
             const commandLog = [];
 
@@ -621,9 +654,20 @@
             const boldRegex = /^\\cb\((\d+)\[\.\.\.(.*?)\.\.\.\]~(\d+)\);\s*$/;
             const strikeRegex = /^\\el\((\d+)\[\.\.\.(.*?)\.\.\.\]~(\d+)\);\s*$/;
             const otherRegex = /^\\o\(([^\[\]]+)\[([^\]]*)\]\);\s*$/;
-            // 宽松检测：只要出现 “\命令(段落号” 即认为指向该段落（! / cb / el 三种控制指令）
-            const looseCmdRegex = /^\\(!|cb|el)\((\d+)/;
-            const looseTypeMap = { '!': 'color', 'cb': 'bold', 'el': 'strike' };
+            // 图片：\pic(段落号[路径]);
+            // 图片大小：\pic!(段落号[大小]);
+            // 注意 pic! 必须在 pic 之前判断（前缀相同）
+            const picSizeRegex = /^\\pic!\((\d+)\[([^\]]*)\]\);\s*$/;
+            const picRegex = /^\\pic\((\d+)\[([^\]]*)\]\);\s*$/;
+            // 宽松检测：只要出现 “\命令(段落号” 即认为指向该段落（! / cb / el / pic / pic!）
+            const looseCmdRegex = /^\\(pic!|pic|cb|el|!)\((\d+)/;
+            const looseTypeMap = {
+                '!': 'color',
+                'cb': 'bold',
+                'el': 'strike',
+                'pic': 'pic',
+                'pic!': 'picSize'
+            };
 
             for (let line of lines) {
                 line = line.trim();
@@ -657,6 +701,16 @@
                     if (occurrence === 0) occurrence = 1;
                     strikeOverrides.push({ paraId, target, occurrence });
                     commandLog.push({ type: 'strike', paraId, rawLine: line, parsed: true, target, occurrence });
+                } else if ((match = line.match(picSizeRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    const size = match[2].trim();
+                    picSizesMap.set(paraId, size);
+                    commandLog.push({ type: 'picSize', paraId, rawLine: line, parsed: true, size });
+                } else if ((match = line.match(picRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    const src = match[2].trim();
+                    picsMap.set(paraId, src);
+                    commandLog.push({ type: 'pic', paraId, rawLine: line, parsed: true, src });
                 } else if ((match = line.match(otherRegex))) {
                     othersMap.set(match[1], match[2]);
                     ordered.push({ type: 'other', key: match[1], value: match[2] });
@@ -675,10 +729,10 @@
                     }
                 }
             }
-            return { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, commandLog };
+            return { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, picsMap, picSizesMap, commandLog };
         }
         function renderDiaryOrdered(parseResult, fileName) {
-            const { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, commandLog } = parseResult;
+            const { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, picsMap, picSizesMap, commandLog } = parseResult;
 
             // other
             const otherBox = document.getElementById('otherBox');
@@ -768,29 +822,127 @@
                 return index;
             }
 
-            // 调试模式弹窗：列出 “\控制指令(段落号” 检测到的、指向该段落的全部 \! / \cb / \el 指令并标注是否生效
+            // ---------- 图片相关 ----------
+
+            // 解析图片地址：以「当前 HTML 文件所在目录」为基准
+            // 带 / 开头的绝对路径也按 HTML 所在目录算（去掉前导 /）
+            function resolvePicPath(src) {
+                const s = (src || '').trim();
+                if (!s) return '';
+                if (/^(https?:|data:|blob:|file:)/i.test(s)) return s;
+                // Windows 盘符绝对路径（本地打开时可用）
+                if (/^[a-zA-Z]:[\\/]/.test(s)) return 'file:///' + s.replace(/\\/g, '/');
+                const rel = s.replace(/^[\\/]+/, '');
+                try {
+                    return new URL(rel, document.baseURI).href;
+                } catch (err) {
+                    return rel;
+                }
+            }
+
+            // 解析大小：300 → 300px；75% / 12rem / 40vw 原样；300x200 → 宽 + 高；空 → 默认
+            function parsePicSize(raw) {
+                const fallback = { width: DEFAULT_PIC_WIDTH, height: null };
+                const s = (raw || '').trim();
+                if (!s) return fallback;
+
+                const pair = s.match(/^(\d+(?:\.\d+)?)([a-z%]*)\s*[x×*]\s*(\d+(?:\.\d+)?)([a-z%]*)$/i);
+                if (pair) {
+                    return {
+                        width: pair[1] + (pair[2] || 'px'),
+                        height: pair[3] + (pair[4] || 'px')
+                    };
+                }
+
+                const single = s.match(/^(\d+(?:\.\d+)?)([a-z%]*)$/i);
+                if (single) {
+                    const unit = single[2] || 'px';
+                    if (!/^(px|%|rem|em|vw|vh|vmin|vmax)$/i.test(unit)) return fallback;
+                    return { width: single[1] + unit, height: null };
+                }
+                return fallback;
+            }
+
+            // 生成图片块；加载失败时给出带地址的红框提示，方便排查路径
+            function createPicBox(src, sizeRaw) {
+                const url = resolvePicPath(src);
+                if (!url) return null;
+
+                const box = document.createElement('div');
+                box.className = 'pic-block';
+
+                const img = document.createElement('img');
+                img.className = 'pic-img';
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.alt = src;
+                img.src = url;
+
+                const size = parsePicSize(sizeRaw);
+                img.style.width = size.width;
+                if (size.height) img.style.height = size.height;
+
+                img.addEventListener('error', function() {
+                    box.innerHTML = '';
+                    const tip = document.createElement('div');
+                    tip.className = 'pic-missing';
+                    tip.textContent = '图片加载失败：' + url;
+                    box.appendChild(tip);
+                });
+
+                box.appendChild(img);
+                return box;
+            }
+
+            // 调试模式弹窗：列出指向该段落的全部 \! / \cb / \el / \pic / \pic! 指令并标注是否生效
             function showDebugModal(paraId, rawText) {
-                const typeLabel = { color: '颜色 \\!', bold: '加粗 \\cb', strike: '中划线 \\el' };
+                const typeLabel = {
+                    color: '颜色 \\!',
+                    bold: '加粗 \\cb',
+                    strike: '中划线 \\el',
+                    pic: '图片 \\pic',
+                    picSize: '图片大小 \\pic!'
+                };
                 // 检测机制：直接按 “\命令(段落号” 归组，凡指向本段落编号的指令全部列出（含格式错误未解析的）
                 const entries = commandLog.filter(e => e.paraId === paraId);
+
+                // 生效判断：解析成功且确实作用到了本段落
+                function isEffective(e) {
+                    if (!e.parsed) return false;
+                    if (e.type === 'pic') return !!e.src && paragraphsMap.has(e.paraId);
+                    if (e.type === 'picSize') return picsMap.has(e.paraId);
+                    return e.target !== null &&
+                        findOccurrenceIndex(rawText, e.target, e.occurrence) !== -1;
+                }
 
                 let bodyHtml = '';
                 bodyHtml += `<h3>段落 ${paraId} · 控制指令（${entries.length} 条）</h3>`;
                 bodyHtml += `<div class="dbg-para-text">${escapeHtml(rawText)}</div>`;
                 if (entries.length === 0) {
-                    bodyHtml += `<div class="dbg-empty">未检测到指向段落 ${paraId} 的 \\! / \\cb / \\el 控制指令</div>`;
+                    bodyHtml += `<div class="dbg-empty">未检测到指向段落 ${paraId} 的 \\! / \\cb / \\el / \\pic / \\pic! 控制指令</div>`;
                 } else {
                     bodyHtml += `<div class="dbg-cmd-list">`;
                     entries.forEach(e => {
-                        // 生效判断：指令成功解析且其目标文本能在本段落中定位到
-                        const effective = e.parsed && e.target !== null &&
-                            findOccurrenceIndex(rawText, e.target, e.occurrence) !== -1;
+                        const effective = isEffective(e);
                         let detail = `指令：<code>${escapeHtml(e.rawLine)}</code>`;
-                        if (e.parsed) {
+                        if (!e.parsed) {
+                            detail += `<br>（指令格式未能解析，未生效）`;
+                        } else if (e.type === 'pic') {
+                            detail += `<br>路径：<code>${escapeHtml(e.src || '')}</code>`;
+                            detail += `<br>实际地址：<code>${escapeHtml(resolvePicPath(e.src || ''))}</code>`;
+                            const size = picSizesMap.get(e.paraId);
+                            detail += `<br>渲染大小：<code>${escapeHtml(size ? size : DEFAULT_PIC_WIDTH + '（默认）')}</code>`;
+                            if (!paragraphsMap.has(e.paraId)) {
+                                detail += `<br>段落 ${e.paraId} 未用 \\w 定义，图片无处挂载`;
+                            }
+                        } else if (e.type === 'picSize') {
+                            detail += `<br>大小：<code>${escapeHtml(e.size || '')}</code>`;
+                            if (!picsMap.has(e.paraId)) {
+                                detail += `<br>段落 ${e.paraId} 没有 \\pic 图片，大小指令被忽略`;
+                            }
+                        } else {
                             detail += `<br>目标：<code>${escapeHtml(e.target)}</code> · 第 ${e.occurrence} 次出现` +
                                 (e.type === 'color' ? ` · 颜色：<code>${escapeHtml(e.color)}</code>` : '');
-                        } else {
-                            detail += `<br>（指令格式未能解析，未生效）`;
                         }
                         bodyHtml += `<div class="dbg-cmd-item ${effective ? 'effective' : 'ineffective'}">
                             <div class="dbg-cmd-head">
@@ -837,6 +989,10 @@
                     const paraId = token.paraId;
                     const rawText = paragraphsMap.get(paraId);
                     if (rawText === undefined) continue;
+
+                    let paraEl;   // 承载正文（和图片）的元素
+                    let outerEl;  // 真正插入内容区的元素
+
                     if (debugMode) {
                         // 调试模式：方框圈起，右上角显示段落号，点击弹出指令详情
                         const wrap = document.createElement('div');
@@ -844,25 +1000,37 @@
 
                         const badge = document.createElement('span');
                         badge.className = 'dbg-para-badge';
-                        badge.textContent = '段落 ' + paraId;
+                        badge.textContent = '段落 ' + paraId + (picsMap.has(paraId) ? ' · 图' : '');
 
                         const inner = document.createElement('div');
                         inner.className = 'paragraph';
                         inner.style.marginBottom = '0';
-                        inner.innerHTML = applyStyles(rawText, paraId);
 
                         wrap.appendChild(inner);
                         wrap.appendChild(badge);
                         wrap.addEventListener('click', function() {
                             showDebugModal(paraId, rawText);
                         });
-                        contentArea.appendChild(wrap);
+
+                        paraEl = inner;
+                        outerEl = wrap;
                     } else {
                         const p = document.createElement('div');
                         p.className = 'paragraph';
-                        p.innerHTML = applyStyles(rawText, paraId);
-                        contentArea.appendChild(p);
+                        paraEl = p;
+                        outerEl = p;
                     }
+
+                    paraEl.innerHTML = applyStyles(rawText, paraId);
+
+                    // \pic 图片：挂在段落后
+                    const picSrc = picsMap.get(paraId);
+                    if (picSrc) {
+                        const picBox = createPicBox(picSrc, picSizesMap.get(paraId));
+                        if (picBox) paraEl.appendChild(picBox);
+                    }
+
+                    contentArea.appendChild(outerEl);
                 }
             }
 
