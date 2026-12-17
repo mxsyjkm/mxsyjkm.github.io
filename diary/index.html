@@ -66,6 +66,23 @@
             padding-left: 0.6rem;
         }
 
+        .year-label,
+        .month-label {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            cursor: pointer;
+            user-select: none;
+            border-radius: 8px;
+            padding: 0.1rem 0.25rem;
+            transition: background 0.15s ease;
+        }
+
+        .year-label:hover,
+        .month-label:hover {
+            background: #f3efe8;
+        }
+
         .year-label {
             font-weight: 700;
             color: #6b5e4e;
@@ -86,6 +103,36 @@
             font-size: 0.75rem;
             margin-bottom: 0.2rem;
         }
+
+        .fold-arrow {
+            display: inline-block;
+            width: 0.7rem;
+            font-size: 0.6rem;
+            color: #a09585;
+            transition: transform 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .fold-arrow.open {
+            transform: rotate(90deg);
+        }
+
+        .year-group.collapsed > .year-body,
+        .month-group.collapsed > .month-body {
+            display: none;
+        }
+
+        .fold-count {
+            margin-left: auto;
+            font-size: 0.62rem;
+            font-weight: 500;
+            color: #b0a494;
+            background: #f0e7db;
+            border-radius: 10px;
+            padding: 0 0.35rem;
+            line-height: 1.5;
+        }
+
 
         .diary-item {
             display: flex;
@@ -273,6 +320,77 @@
             border-radius: 10px;
             padding: 0.35rem 0.7rem;
             word-break: break-all;
+        }
+
+        /* ---------- 音频 ---------- */
+        .audio-block {
+            margin: 0.6rem 0 0.2rem;
+        }
+
+        .audio-el {
+            display: block;
+            width: 100%;
+            max-width: 360px;
+            outline: none;
+            border-radius: 12px;
+        }
+
+        /* ---------- 关联气泡（尽量小巧，不占太多地方） ---------- */
+        .gl-bubble {
+            display: inline-flex;
+            flex-direction: column;
+            gap: 0.16rem;
+            margin: 0.2rem 0 0.4rem;
+            padding: 0.28rem 0.55rem;
+            background: #f6f2ec;
+            border: 1px solid #e6ddd0;
+            border-radius: 10px;
+            font-size: 0.68rem;
+            line-height: 1.35;
+            max-width: 240px;
+            vertical-align: top;
+        }
+
+        .gl-bubble-title {
+            font-weight: 600;
+            color: #8a7c6a;
+            font-size: 0.65rem;
+            letter-spacing: 0.2px;
+        }
+
+        .gl-bubble-content {
+            color: #9a938a;
+            font-size: 0.68rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: break-word;
+        }
+
+        .gl-bubble-btn {
+            align-self: flex-start;
+            border: none;
+            background: #c6b39c;
+            color: #fff;
+            font-size: 0.63rem;
+            padding: 0.14rem 0.55rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            line-height: 1.3;
+        }
+
+        .gl-bubble-btn:hover {
+            background: #a8916f;
+        }
+
+        /* ---------- 关联跳转高亮 ---------- */
+        .para-highlight {
+            border-radius: 12px;
+            box-shadow: 0 0 0 2px #c6b39c, 0 0 14px rgba(198, 179, 156, 0.55);
+            background: #fff7e9;
+            transition: background 0.3s ease;
         }
 
         /* ---------- 移动端适配 ---------- */
@@ -538,6 +656,8 @@
         const DEBUG_TRIGGER_NAME = '示例文件.mxsday';
         let sampleClickCount = 0;
         let debugMode = false;
+        // 关联预览缓存：文件完整地址 -> Promise<parseResult>
+        const targetFileCache = new Map();
 
         function parseDaylist(text) {
             const lines = text.split('\n').map(l => l.trimEnd());
@@ -577,13 +697,33 @@
                 return;
             }
 
+            // 默认只展开最新的一组：最后一个年份 + 该年份下最后一个月
+            const lastYearIdx = daylistData.length - 1;
+            const lastYear = daylistData[lastYearIdx];
+            const lastMonthIdx = lastYear.months.length - 1;
+
             let html = '';
-            for (const yearGroup of daylistData) {
-                html += `<div class="year-group">`;
-                html += `<div class="year-label">${escapeHtml(yearGroup.year)}</div>`;
-                for (const monthGroup of yearGroup.months) {
-                    html += `<div class="month-group">`;
-                    html += `<div class="month-label">${escapeHtml(monthGroup.month)} 月</div>`;
+            daylistData.forEach((yearGroup, yi) => {
+                const yearOpen = yi === lastYearIdx;
+                const yearCount = yearGroup.months.reduce((s, m) => s + m.items.length, 0);
+
+                html += `<div class="year-group ${yearOpen ? '' : 'collapsed'}" data-year="${escapeHtml(yearGroup.year)}">`;
+                html += `<div class="year-label">
+                            <span class="fold-arrow ${yearOpen ? 'open' : ''}">▶</span>
+                            <span>${escapeHtml(yearGroup.year)}</span>
+                            <span class="fold-count">${yearCount}</span>
+                         </div>`;
+                html += `<div class="year-body">`;
+
+                yearGroup.months.forEach((monthGroup, mi) => {
+                    const monthOpen = yearOpen && mi === lastMonthIdx;
+                    html += `<div class="month-group ${monthOpen ? '' : 'collapsed'}" data-month="${escapeHtml(monthGroup.month)}">`;
+                    html += `<div class="month-label">
+                                <span class="fold-arrow ${monthOpen ? 'open' : ''}">▶</span>
+                                <span>${escapeHtml(monthGroup.month)} 月</span>
+                                <span class="fold-count">${monthGroup.items.length}</span>
+                             </div>`;
+                    html += `<div class="month-body">`;
                     for (const item of monthGroup.items) {
                         const path = `${yearGroup.year}/${monthGroup.month}/${item.fileName}`;
                         html += `<div class="diary-item" 
@@ -594,11 +734,28 @@
                                     <span class="diary-name">${escapeHtml(item.fileName)}</span>
                                  </div>`;
                     }
-                    html += `</div>`;
-                }
-                html += `</div>`;
-            }
+                    html += `</div></div>`;
+                });
+
+                html += `</div></div>`;
+            });
             container.innerHTML = html;
+
+            // 折叠开关
+            container.querySelectorAll('.year-label').forEach(label => {
+                label.addEventListener('click', function() {
+                    const group = this.parentElement;
+                    const collapsed = group.classList.toggle('collapsed');
+                    this.querySelector('.fold-arrow').classList.toggle('open', !collapsed);
+                });
+            });
+            container.querySelectorAll('.month-label').forEach(label => {
+                label.addEventListener('click', function() {
+                    const group = this.parentElement;
+                    const collapsed = group.classList.toggle('collapsed');
+                    this.querySelector('.fold-arrow').classList.toggle('open', !collapsed);
+                });
+            });
 
             container.querySelectorAll('.diary-item').forEach(el => {
                 el.addEventListener('click', function() {
@@ -619,6 +776,7 @@
             });
         }
 
+
         async function loadAndShowDiary(relativePath, fileName) {
             const fullPath = BASE_PATH + relativePath;
             try {
@@ -632,6 +790,79 @@
                 renderError(`无法加载 ${relativePath}`);
             }
         }
+
+        // 依据 daylist 把文件名解析成相对路径（找不到则原样返回，按 BASE_PATH 相对处理）
+        function resolveDiaryPath(fileName) {
+            const target = (fileName || '').trim();
+            if (!target) return '';
+            for (const yg of currentDaylist) {
+                for (const mg of yg.months) {
+                    for (const it of mg.items) {
+                        if (it.fileName === target ||
+                            it.fileName.endsWith('/' + target) ||
+                            target.endsWith('/' + it.fileName)) {
+                            return `${yg.year}/${mg.month}/${it.fileName}`;
+                        }
+                    }
+                }
+            }
+            return target;
+        }
+
+        // 读取目标文件，找“包含指定文本”的段落，返回 { paraId, text } 或 null，带缓存
+        function findParaByContentFromFile(relPath, content) {
+            const full = BASE_PATH + relPath;
+            let p = targetFileCache.get(full);
+            if (!p) {
+                p = fetch(full)
+                    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+                    .then(t => parseMXSdayWithOrder(t));
+                targetFileCache.set(full, p);
+            }
+            return p.then(res => {
+                const needle = (content || '').trim();
+                for (const [pid, txt] of res.paragraphsMap) {
+                    if (needle === '' || txt.includes(needle)) {
+                        return { paraId: pid, text: txt };
+                    }
+                }
+                return null;
+            });
+        }
+
+        // 框选（高亮）指定段落并滚动到可视区域
+        function highlightParagraph(paraNo) {
+            const area = document.getElementById('contentArea');
+            const el = area.querySelector('[data-para-id="' + paraNo + '"]');
+            if (!el) return;
+            el.classList.add('para-highlight');
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => el.classList.remove('para-highlight'), 2200);
+        }
+
+        // 关联按钮：从 daylist 取对应文件 -> 渲染 -> 找到含锚点文本的段落并框选
+        async function navigateToLinked(fileName, content) {
+            const rel = resolveDiaryPath(fileName);
+            if (!rel) return;
+            const container = document.getElementById('daylistContainer');
+            let matched = null;
+            container.querySelectorAll('.diary-item').forEach(el => {
+                if (el.getAttribute('data-path') === rel) matched = el;
+            });
+            if (matched) {
+                if (currentActiveItem) currentActiveItem.classList.remove('active');
+                matched.classList.add('active');
+                currentActiveItem = matched;
+            }
+            await loadAndShowDiary(rel, fileName);
+            try {
+                const found = await findParaByContentFromFile(rel, content);
+                if (found) highlightParagraph(found.paraId);
+            } catch (err) {
+                console.error('关联定位失败:', err);
+            }
+        }
+
         function parseMXSdayWithOrder(text) {
             const lines = text.split('\n').filter(line => line.trim() !== '');
             const ordered = [];
@@ -643,6 +874,12 @@
             // 图片：段落号 -> 图片路径；段落号 -> 渲染大小
             const picsMap = new Map();
             const picSizesMap = new Map();
+            // 新增：字号 / 左右偏移 / 居中 / 音频 / 关联链接
+            const fontSizeOverrides = [];
+            const paraOffsets = new Map();
+            const centeredParas = new Set();
+            const audioMap = new Map();
+            const glLinks = [];
             // 调试用：按 “\控制指令(段落号” 前缀检测到的全部控制指令（含解析失败、未生效的）
             const commandLog = [];
 
@@ -659,14 +896,29 @@
             // 注意 pic! 必须在 pic 之前判断（前缀相同）
             const picSizeRegex = /^\\pic!\((\d+)\[([^\]]*)\]\);\s*$/;
             const picRegex = /^\\pic\((\d+)\[([^\]]*)\]\);\s*$/;
-            // 宽松检测：只要出现 “\命令(段落号” 即认为指向该段落（! / cb / el / pic / pic!）
-            const looseCmdRegex = /^\\(pic!|pic|cb|el|!)\((\d+)/;
+            // 字号：\px(段落号[...目标...]{字号}~occurrence);
+            const fontSizeRegex = /^\\px\((\d+)\[\.\.\.(.*?)\.\.\.\]\{([^}]+)\}~(\d+)\);\s*$/;
+            // 左右偏移：\x(段落号[左偏移,右偏移]); 或 \x(段落号[偏移]);
+            const offsetRegex = /^\\x\((\d+)\[([^\]]*)\]\);\s*$/;
+            // 居中：\ex(段落号);
+            const centerRegex = /^\\ex\((\d+)\);\s*$/;
+            // 音频：\au(段落号[路径]);
+            const audioRegex = /^\\au\((\d+)\[([^\]]*)\]\);\s*$/;
+            // 关联：\gl(要控制的段落号[目标文件里定位的文本]{目标文件名});
+            const glRegex = /^\\gl\((\d+)\[(.*?)\]\{([^}]+)\}\);\s*$/;
+            // 宽松检测：只要出现 “\命令(段落号” 即认为指向该段落
+            const looseCmdRegex = /^\\(pic!|pic|cb|el|px|ex|x|au|gl|!)\((\d+)/;
             const looseTypeMap = {
                 '!': 'color',
                 'cb': 'bold',
                 'el': 'strike',
                 'pic': 'pic',
-                'pic!': 'picSize'
+                'pic!': 'picSize',
+                'px': 'fontSize',
+                'x': 'offset',
+                'ex': 'center',
+                'au': 'audio',
+                'gl': 'gl'
             };
 
             for (let line of lines) {
@@ -711,6 +963,35 @@
                     const src = match[2].trim();
                     picsMap.set(paraId, src);
                     commandLog.push({ type: 'pic', paraId, rawLine: line, parsed: true, src });
+                } else if ((match = line.match(fontSizeRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    const target = match[2];
+                    const size = match[3].trim();
+                    let occurrence = parseInt(match[4], 10);
+                    if (occurrence === 0) occurrence = 1;
+                    fontSizeOverrides.push({ paraId, target, size, occurrence });
+                    commandLog.push({ type: 'fontSize', paraId, rawLine: line, parsed: true, target, occurrence, size });
+                } else if ((match = line.match(centerRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    centeredParas.add(paraId);
+                    commandLog.push({ type: 'center', paraId, rawLine: line, parsed: true });
+                } else if ((match = line.match(offsetRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    const offset = match[2].trim();
+                    paraOffsets.set(paraId, offset);
+                    commandLog.push({ type: 'offset', paraId, rawLine: line, parsed: true, offset });
+                } else if ((match = line.match(audioRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    const src = match[2].trim();
+                    audioMap.set(paraId, src);
+                    commandLog.push({ type: 'audio', paraId, rawLine: line, parsed: true, src });
+                } else if ((match = line.match(glRegex))) {
+                    // 第一个参数是本文档中要挂气泡的段落；[文本] 是目标文件里要定位的文本；{文件名} 是目标文件
+                    const paraId = parseInt(match[1], 10);
+                    const content = match[2];
+                    const fileName = match[3].trim();
+                    glLinks.push({ controlledParaId: paraId, content, fileName, targetPara: null });
+                    commandLog.push({ type: 'gl', paraId, rawLine: line, parsed: true, fileName, content });
                 } else if ((match = line.match(otherRegex))) {
                     othersMap.set(match[1], match[2]);
                     ordered.push({ type: 'other', key: match[1], value: match[2] });
@@ -729,10 +1010,21 @@
                     }
                 }
             }
-            return { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, picsMap, picSizesMap, commandLog };
+
+            // \gl 的“要控制的段落”就是第一个参数本身，气泡直接挂在该段落下
+            const glByPara = new Map();
+            for (const gl of glLinks) {
+                const cid = gl.controlledParaId;
+                if (cid === null || cid === undefined) continue;
+                if (!glByPara.has(cid)) glByPara.set(cid, []);
+                glByPara.get(cid).push(gl);
+            }
+
+            return { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, picsMap, picSizesMap, fontSizeOverrides, paraOffsets, centeredParas, audioMap, glLinks, glByPara, commandLog };
         }
+
         function renderDiaryOrdered(parseResult, fileName) {
-            const { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, picsMap, picSizesMap, commandLog } = parseResult;
+            const { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, picsMap, picSizesMap, fontSizeOverrides, paraOffsets, centeredParas, audioMap, glByPara, commandLog } = parseResult;
 
             // other
             const otherBox = document.getElementById('otherBox');
@@ -767,11 +1059,35 @@
             const contentArea = document.getElementById('contentArea');
             contentArea.innerHTML = '';
 
-            // 核心：颜色、加粗、中划线基于原始文本的字符区间叠加，互不干扰
+            // 字号归一化：纯数字补 px，其余原样（如 1.2rem / 120%）
+            function normalizeFontSize(raw) {
+                const s = (raw || '').trim();
+                if (!s) return '';
+                if (/^\d+(\.\d+)?$/.test(s)) return s + 'px';
+                return s;
+            }
+
+            // 段落左右偏移：L,R 两值 -> margin-left/right；单值 -> margin-left
+            function applyOffsetStyles(el, raw) {
+                const s = (raw || '').trim();
+                if (!s) return;
+                const norm = v => /^-?\d+(\.\d+)?$/.test(v.trim()) ? v.trim() + 'px' : v.trim();
+                if (s.includes(',')) {
+                    const parts = s.split(',');
+                    const left = norm(parts[0] || '0');
+                    const right = norm(parts[1] !== undefined ? parts[1] : '0');
+                    el.style.marginLeft = left;
+                    el.style.marginRight = right;
+                } else {
+                    el.style.marginLeft = norm(s);
+                }
+            }
+
+            // 核心：颜色、加粗、中划线、字号基于原始文本的字符区间叠加，互不干扰
             function applyStyles(text, paraId) {
                 const states = [];
                 for (let i = 0; i < text.length; i++) {
-                    states.push({ bold: false, strike: false, color: null });
+                    states.push({ bold: false, strike: false, color: null, fontSize: null });
                 }
 
                 function markRange(override, apply) {
@@ -788,6 +1104,9 @@
                 // 颜色按声明顺序叠加，后声明的优先
                 colorOverrides.filter(o => o.paraId === paraId)
                     .forEach(o => markRange(o, (s, ov) => { s.color = ov.color; }));
+                // 字号
+                fontSizeOverrides.filter(o => o.paraId === paraId)
+                    .forEach(o => markRange(o, (s, ov) => { s.fontSize = normalizeFontSize(ov.size); }));
 
                 // 相邻同状态字符合并输出
                 let html = '';
@@ -797,13 +1116,15 @@
                     while (j < text.length &&
                            states[j].bold === states[i].bold &&
                            states[j].strike === states[i].strike &&
-                           states[j].color === states[i].color) {
+                           states[j].color === states[i].color &&
+                           states[j].fontSize === states[i].fontSize) {
                         j++;
                     }
                     let chunk = text.slice(i, j);
                     if (states[i].color) chunk = `<span style="color:${states[i].color};">${chunk}</span>`;
                     if (states[i].strike) chunk = `<span class="strike-text">${chunk}</span>`;
                     if (states[i].bold) chunk = `<span class="bold-text">${chunk}</span>`;
+                    if (states[i].fontSize) chunk = `<span style="font-size:${states[i].fontSize};">${chunk}</span>`;
                     html += chunk;
                     i = j;
                 }
@@ -894,14 +1215,87 @@
                 return box;
             }
 
-            // 调试模式弹窗：列出指向该段落的全部 \! / \cb / \el / \pic / \pic! 指令并标注是否生效
+            // 生成音频块（同 \pic，只是放音频）
+            function createAudioBox(src) {
+                const url = resolvePicPath(src);
+                if (!url) return null;
+
+                const box = document.createElement('div');
+                box.className = 'audio-block';
+
+                const audio = document.createElement('audio');
+                audio.className = 'audio-el';
+                audio.controls = true;
+                audio.preload = 'metadata';
+                audio.src = url;
+
+                audio.addEventListener('error', function() {
+                    box.innerHTML = '';
+                    const tip = document.createElement('div');
+                    tip.className = 'pic-missing';
+                    tip.textContent = '音频加载失败：' + url;
+                    box.appendChild(tip);
+                });
+
+                box.appendChild(audio);
+                return box;
+            }
+
+            // 生成关联小气泡（体积小、不占地方）
+            // gl: { controlledParaId, content, fileName }
+            function createGlBubble(gl) {
+                const bubble = document.createElement('div');
+                bubble.className = 'gl-bubble';
+
+                const title = document.createElement('div');
+                title.className = 'gl-bubble-title';
+                title.textContent = '关联:' + gl.fileName;
+
+                const content = document.createElement('div');
+                content.className = 'gl-bubble-content';
+                content.textContent = '加载中…';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'gl-bubble-btn';
+                btn.textContent = '打开';
+                btn.addEventListener('click', function(ev) {
+                    ev.stopPropagation();
+                    navigateToLinked(gl.fileName, gl.content);
+                });
+
+                bubble.appendChild(title);
+                bubble.appendChild(content);
+                bubble.appendChild(btn);
+
+                // 异步抓取“目标文件中包含该文本的段落”，灰色显示其被框选内容
+                const rel = resolveDiaryPath(gl.fileName);
+                if (rel) {
+                    findParaByContentFromFile(rel, gl.content).then(found => {
+                        content.textContent = found
+                            ? (found.text === '' ? '（空段落）' : found.text)
+                            : ('（未找到含「' + gl.content + '」的段落）');
+                    }).catch(() => { content.textContent = '（无法预览）'; });
+                } else {
+                    content.textContent = '（不在列表中）';
+                }
+
+                return bubble;
+            }
+
+            // 调试模式弹窗：列出指向该段落的全部控制指令并标注是否生效
             function showDebugModal(paraId, rawText) {
                 const typeLabel = {
                     color: '颜色 \\!',
                     bold: '加粗 \\cb',
                     strike: '中划线 \\el',
                     pic: '图片 \\pic',
-                    picSize: '图片大小 \\pic!'
+                    picSize: '图片大小 \\pic!',
+                    fontSize: '字号 \\px',
+                    offset: '偏移 \\x',
+                    center: '居中 \\ex',
+                    audio: '音频 \\au',
+                    gl: '关联 \\gl'
                 };
                 // 检测机制：直接按 “\命令(段落号” 归组，凡指向本段落编号的指令全部列出（含格式错误未解析的）
                 const entries = commandLog.filter(e => e.paraId === paraId);
@@ -911,6 +1305,10 @@
                     if (!e.parsed) return false;
                     if (e.type === 'pic') return !!e.src && paragraphsMap.has(e.paraId);
                     if (e.type === 'picSize') return picsMap.has(e.paraId);
+                    if (e.type === 'audio') return !!e.src && paragraphsMap.has(e.paraId);
+                    if (e.type === 'center') return centeredParas.has(e.paraId);
+                    if (e.type === 'offset') return paraOffsets.has(e.paraId);
+                    if (e.type === 'gl') return e.paraId != null && paragraphsMap.has(e.paraId);
                     return e.target !== null &&
                         findOccurrenceIndex(rawText, e.target, e.occurrence) !== -1;
                 }
@@ -919,7 +1317,7 @@
                 bodyHtml += `<h3>段落 ${paraId} · 控制指令（${entries.length} 条）</h3>`;
                 bodyHtml += `<div class="dbg-para-text">${escapeHtml(rawText)}</div>`;
                 if (entries.length === 0) {
-                    bodyHtml += `<div class="dbg-empty">未检测到指向段落 ${paraId} 的 \\! / \\cb / \\el / \\pic / \\pic! 控制指令</div>`;
+                    bodyHtml += `<div class="dbg-empty">未检测到指向段落 ${paraId} 的控制指令</div>`;
                 } else {
                     bodyHtml += `<div class="dbg-cmd-list">`;
                     entries.forEach(e => {
@@ -939,6 +1337,26 @@
                             detail += `<br>大小：<code>${escapeHtml(e.size || '')}</code>`;
                             if (!picsMap.has(e.paraId)) {
                                 detail += `<br>段落 ${e.paraId} 没有 \\pic 图片，大小指令被忽略`;
+                            }
+                        } else if (e.type === 'audio') {
+                            detail += `<br>路径：<code>${escapeHtml(e.src || '')}</code>`;
+                            detail += `<br>实际地址：<code>${escapeHtml(resolvePicPath(e.src || ''))}</code>`;
+                            if (!paragraphsMap.has(e.paraId)) {
+                                detail += `<br>段落 ${e.paraId} 未用 \\w 定义，音频无处挂载`;
+                            }
+                        } else if (e.type === 'fontSize') {
+                            detail += `<br>目标：<code>${escapeHtml(e.target)}</code> · 第 ${e.occurrence} 次出现`;
+                            detail += `<br>字号：<code>${escapeHtml(e.size || '')}</code>`;
+                        } else if (e.type === 'offset') {
+                            detail += `<br>偏移：<code>${escapeHtml(e.offset || '')}</code>`;
+                        } else if (e.type === 'center') {
+                            detail += `<br>整段文字居中对齐`;
+                        } else if (e.type === 'gl') {
+                            detail += `<br>关联文件：<code>${escapeHtml(e.fileName || '')}</code>`;
+                            detail += `<br>定位文本：<code>${escapeHtml(e.content || '')}</code>`;
+                            detail += `<br>气泡挂载段落：${e.paraId != null ? ('段落 ' + e.paraId) : '（无）'}`;
+                            if (e.paraId != null && !paragraphsMap.has(e.paraId)) {
+                                detail += `<br>段落 ${e.paraId} 未用 \\w 定义，气泡无处挂载`;
                             }
                         } else {
                             detail += `<br>目标：<code>${escapeHtml(e.target)}</code> · 第 ${e.occurrence} 次出现` +
@@ -990,7 +1408,7 @@
                     const rawText = paragraphsMap.get(paraId);
                     if (rawText === undefined) continue;
 
-                    let paraEl;   // 承载正文（和图片）的元素
+                    let paraEl;   // 承载正文（和图片/音频）的元素
                     let outerEl;  // 真正插入内容区的元素
 
                     if (debugMode) {
@@ -1000,7 +1418,7 @@
 
                         const badge = document.createElement('span');
                         badge.className = 'dbg-para-badge';
-                        badge.textContent = '段落 ' + paraId + (picsMap.has(paraId) ? ' · 图' : '');
+                        badge.textContent = '段落 ' + paraId + (picsMap.has(paraId) ? ' · 图' : '') + (audioMap.has(paraId) ? ' · 音' : '');
 
                         const inner = document.createElement('div');
                         inner.className = 'paragraph';
@@ -1021,7 +1439,20 @@
                         outerEl = p;
                     }
 
+                    // 供关联跳转框选定位
+                    outerEl.dataset.paraId = String(paraId);
+
                     paraEl.innerHTML = applyStyles(rawText, paraId);
+
+                    // \x 段落文字左右坐标偏移
+                    if (paraOffsets.has(paraId)) {
+                        applyOffsetStyles(paraEl, paraOffsets.get(paraId));
+                    }
+
+                    // \ex 当前段落文字居中
+                    if (centeredParas.has(paraId)) {
+                        paraEl.style.textAlign = 'center';
+                    }
 
                     // \pic 图片：挂在段落后
                     const picSrc = picsMap.get(paraId);
@@ -1030,7 +1461,22 @@
                         if (picBox) paraEl.appendChild(picBox);
                     }
 
+                    // \au 音频：挂在段落后
+                    const audioSrc = audioMap.get(paraId);
+                    if (audioSrc) {
+                        const audioBox = createAudioBox(audioSrc);
+                        if (audioBox) paraEl.appendChild(audioBox);
+                    }
+
                     contentArea.appendChild(outerEl);
+
+                    // \gl 关联气泡：挂在“要控制的段落”下方
+                    const gls = glByPara.get(paraId);
+                    if (gls && gls.length) {
+                        for (const gl of gls) {
+                            contentArea.appendChild(createGlBubble(gl));
+                        }
+                    }
                 }
             }
 
