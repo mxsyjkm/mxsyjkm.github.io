@@ -321,6 +321,84 @@
             padding: 0.35rem 0.7rem;
             word-break: break-all;
         }
+        /* ---------- 图片灯箱 ---------- */
+        .pic-img {
+            cursor: zoom-in;
+        }
+
+        .lb-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(20, 17, 13, 0.9);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.18s ease;
+            padding: 2vh 2vw;
+        }
+
+        .lb-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .lb-img {
+            max-width: 100%;
+            max-height: 96vh;
+            border-radius: 8px;
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
+            user-select: none;
+            -webkit-user-drag: none;
+            cursor: zoom-out;
+        }
+
+        .lb-btn {
+            position: fixed;
+            border: none;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            font-family: inherit;
+            border-radius: 50%;
+            width: 2.6rem;
+            height: 2.6rem;
+            font-size: 1.3rem;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease;
+        }
+
+        .lb-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+        .lb-close { top: 1rem; right: 1rem; }
+        .lb-prev  { left: 1rem;  top: 50%; transform: translateY(-50%); }
+        .lb-next  { right: 1rem; top: 50%; transform: translateY(-50%); }
+
+        .lb-count {
+            position: fixed;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            font-variant-numeric: tabular-nums;
+            pointer-events: none;
+        }
+
+        .lb-overlay.single .lb-prev,
+        .lb-overlay.single .lb-next { display: none; }
+
+        @media (max-width: 700px) {
+            .lb-btn { width: 2.3rem; height: 2.3rem; }
+            .lb-prev { left: 0.4rem; }
+            .lb-next { right: 0.4rem; }
+        }
 
         /* ---------- 音频 ---------- */
         .audio-block {
@@ -333,6 +411,57 @@
             max-width: 360px;
             outline: none;
             border-radius: 12px;
+        }
+        /* ---------- 表格 \tb ---------- */
+        .tb-block {
+            display: inline-block;
+            vertical-align: middle;
+            max-width: 100%;
+            margin: 0.65rem 0 0.35rem;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            border: 1px solid #e8dfd1;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .tb-table {
+            border-collapse: collapse;
+            border-spacing: 0;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            color: #1e1e1e;
+            background: #fff;
+        }
+
+        .tb-table th,
+        .tb-table td {
+            padding: 0.4rem 0.75rem;
+            border-bottom: 1px solid #efe6d9;
+            text-align: left;
+            vertical-align: top;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .tb-table thead th {
+            background: #f3efe8;
+            color: #7a6a58;
+            font-weight: 600;
+            font-size: 0.76rem;
+            letter-spacing: 0.2px;
+            border-bottom: 1px solid #e0d5c4;
+        }
+
+        .tb-table tbody tr:last-child td { border-bottom: none; }
+        .tb-table tbody tr:nth-child(even) td { background: #fdfbf7; }
+
+        @media (max-width: 700px) {
+            .tb-table { font-size: 0.78rem; }
+            .tb-table th,
+            .tb-table td { padding: 0.34rem 0.55rem; }
         }
 
         /* ---------- 关联气泡（尽量小巧，不占太多地方） ---------- */
@@ -658,6 +787,95 @@
         let debugMode = false;
         // 关联预览缓存：文件完整地址 -> Promise<parseResult>
         const targetFileCache = new Map();
+        /* ================= 路由：hash 深链接 ================= */
+        // #/2024/05/日记.mxsday?p=3   (p = 可选，定位到第几段)
+        let renderToken = 0;   // 防止快速连点导致旧请求覆盖新内容
+
+        function buildHash(relPath, paraNo) {
+            const p = String(relPath || '').replace(/^\.?\//, '');
+            let h = '#/' + encodeURI(p);
+            if (paraNo != null) h += '?p=' + encodeURIComponent(paraNo);
+            return h;
+        }
+
+        function readRoute() {
+            const raw = location.hash.replace(/^#\/?/, '');
+            if (!raw) return null;
+            const qi = raw.indexOf('?');
+            const pathPart = qi === -1 ? raw : raw.slice(0, qi);
+            const query = qi === -1 ? '' : raw.slice(qi + 1);
+            let path;
+            try { path = decodeURI(pathPart); } catch (e) { path = pathPart; }
+            const p = new URLSearchParams(query).get('p');
+            const paraNo = p && /^\d+$/.test(p) ? Number(p) : null;
+            return path ? { path: path, paraNo: paraNo } : null;
+        }
+
+        function findDiaryItem(path) {
+            const items = document.querySelectorAll('.diary-item');
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].getAttribute('data-path') === path) return items[i];
+            }
+            return null;
+        }
+
+        // 展开目标项所在的年份 / 月份折叠层
+        function openAncestors(el) {
+            const container = document.getElementById('daylistContainer');
+            let node = el.parentElement;
+            while (node && node !== container) {
+                const isYear = node.classList.contains('year-group');
+                if (isYear || node.classList.contains('month-group')) {
+                    node.classList.remove('collapsed');
+                    const arrow = node.querySelector(
+                        (isYear ? ':scope > .year-label ' : ':scope > .month-label ') + '.fold-arrow'
+                    );
+                    if (arrow) arrow.classList.add('open');
+                }
+                node = node.parentElement;
+            }
+        }
+
+        function activateDiaryItem(el) {
+            if (currentActiveItem) currentActiveItem.classList.remove('active');
+            el.classList.add('active');
+            currentActiveItem = el;
+            openAncestors(el);
+            el.scrollIntoView({ block: 'nearest' });
+        }
+
+        // 把当前段落号同步进地址栏（用 replaceState，不产生历史记录）
+        function rememberPara(paraNo) {
+            if (!currentActiveItem) return;
+            const h = buildHash(currentActiveItem.getAttribute('data-path'), paraNo);
+            if (location.hash !== h) history.replaceState(null, '', h);
+        }
+
+        // 读取 hash 并渲染对应日记
+        async function handleRoute() {
+            const route = readRoute();
+            if (!route) return;
+
+            // 只写了文件名时，用 daylist 反查完整路径
+            const target = route.path.indexOf('/') !== -1 ? route.path : resolveDiaryPath(route.path);
+            const el = findDiaryItem(target);
+            if (!el) {
+                renderError('找不到这篇日记：' + route.path);
+                return;
+            }
+
+            const same = (currentActiveItem === el);
+            activateDiaryItem(el);
+
+            if (!same) {
+                await loadAndShowDiary(el.getAttribute('data-path'), el.getAttribute('data-filename'));
+                if (route.paraNo == null) window.scrollTo({ top: 0 });
+            }
+            if (route.paraNo != null) {
+                requestAnimationFrame(function() { highlightParagraph(route.paraNo); });
+            }
+        }
+        /* =================================================== */
 
         function parseDaylist(text) {
             const lines = text.split('\n').map(l => l.trimEnd());
@@ -759,11 +977,9 @@
 
             container.querySelectorAll('.diary-item').forEach(el => {
                 el.addEventListener('click', function() {
-                    if (currentActiveItem) currentActiveItem.classList.remove('active');
-                    this.classList.add('active');
-                    currentActiveItem = this;
                     const path = this.getAttribute('data-path');
                     const fileName = this.getAttribute('data-filename');
+
                     // 调试模式触发：点击 “示例文件.mxsday” 累计七次切换调试模式
                     if (fileName === DEBUG_TRIGGER_NAME) {
                         sampleClickCount++;
@@ -771,25 +987,37 @@
                             debugMode = !debugMode;
                         }
                     }
-                    loadAndShowDiary(path, fileName);
+
+                    // 不再直接加载，改为写 hash，统一由 handleRoute 处理
+                    const h = buildHash(path);
+                    if (location.hash === h) {
+                        handleRoute();     // 重复点同一篇：不重复请求，只重新定位
+                    } else {
+                        location.hash = h; // 触发 hashchange → handleRoute
+                    }
                 });
             });
         }
 
 
+
         async function loadAndShowDiary(relativePath, fileName) {
+            const token = ++renderToken;          // 记下本次请求的编号
             const fullPath = BASE_PATH + relativePath;
             try {
                 const response = await fetch(fullPath);
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const text = await response.text();
+                if (token !== renderToken) return; // 已经有更新的请求了，丢弃本次结果
                 const parseResult = parseMXSdayWithOrder(text);
                 renderDiaryOrdered(parseResult, fileName);
             } catch (err) {
+                if (token !== renderToken) return;
                 console.error('加载日记失败:', err);
                 renderError(`无法加载 ${relativePath}`);
             }
         }
+
 
         // 依据 daylist 把文件名解析成相对路径（找不到则原样返回，按 BASE_PATH 相对处理）
         function resolveDiaryPath(fileName) {
@@ -879,6 +1107,9 @@
             const paraOffsets = new Map();
             const centeredParas = new Set();
             const audioMap = new Map();
+            // 表格：段落号 -> 表格数组（同一段可写多条 \tb）
+            const tbByPara = new Map();
+            
             const glLinks = [];
             // 调试用：按 “\控制指令(段落号” 前缀检测到的全部控制指令（含解析失败、未生效的）
             const commandLog = [];
@@ -906,8 +1137,12 @@
             const audioRegex = /^\\au\((\d+)\[([^\]]*)\]\);\s*$/;
             // 关联：\gl(要控制的段落号[目标文件里定位的文本]{目标文件名});
             const glRegex = /^\\gl\((\d+)\[(.*?)\]\{([^}]+)\}\);\s*$/;
+            // 表格：\tb(段落号[单元格,单元格;单元格,单元格;]{宽,高});
+            // 行用分号（末尾可留），列用半角逗号；引号可有可无
+            const tbRegex = /^\\tb\((\d+)\[([^\]]*)\]\s*(?:\{([^}]*)\}\s*)?\);\s*$/;
+            
             // 宽松检测：只要出现 “\命令(段落号” 即认为指向该段落
-            const looseCmdRegex = /^\\(pic!|pic|cb|el|px|ex|x|au|gl|!)\((\d+)/;
+            const looseCmdRegex = /^\\(pic!|pic|tb|cb|el|px|ex|x|au|gl|!)\((\d+)/;
             const looseTypeMap = {
                 '!': 'color',
                 'cb': 'bold',
@@ -918,7 +1153,8 @@
                 'x': 'offset',
                 'ex': 'center',
                 'au': 'audio',
-                'gl': 'gl'
+                'gl': 'gl',
+                'tb': 'tb'
             };
 
             for (let line of lines) {
@@ -992,6 +1228,17 @@
                     const fileName = match[3].trim();
                     glLinks.push({ controlledParaId: paraId, content, fileName, targetPara: null });
                     commandLog.push({ type: 'gl', paraId, rawLine: line, parsed: true, fileName, content });
+                } else if ((match = line.match(tbRegex))) {
+                    const paraId = parseInt(match[1], 10);
+                    const table = parseTbTable(match[2], match[3]);
+                    if (table) {
+                        if (!tbByPara.has(paraId)) tbByPara.set(paraId, []);
+                        tbByPara.get(paraId).push(table);
+                        commandLog.push({ type: 'table', paraId, rawLine: line, parsed: true, table: table, rows: table.rows });
+                    } else {
+                        commandLog.push({ type: 'table', paraId, rawLine: line, parsed: false, target: null, occurrence: 1 });
+                    }
+                    
                 } else if ((match = line.match(otherRegex))) {
                     othersMap.set(match[1], match[2]);
                     ordered.push({ type: 'other', key: match[1], value: match[2] });
@@ -1020,11 +1267,56 @@
                 glByPara.get(cid).push(gl);
             }
 
-            return { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, picsMap, picSizesMap, fontSizeOverrides, paraOffsets, centeredParas, audioMap, glLinks, glByPara, commandLog };
+            return { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, picsMap, picSizesMap, fontSizeOverrides, paraOffsets, centeredParas, audioMap, glLinks, glByPara, tbByPara, commandLog };
+            }
+        /* ---------- \tb 表格内容解析 ---------- */
+        function parseTbTable(rawCells, rawSize) {
+            const rows = [];
+            String(rawCells || '').split(/[;；]/).forEach(function(rowText) {
+                const t = rowText.trim();
+                if (!t) return;                                  // 空行 / 末尾多余的 ;
+                const cells = t.split(',').map(function(c) { return c.trim(); });
+                // 行尾多写的逗号不算一个空单元格
+                while (cells.length > 1 && cells[cells.length - 1] === '') cells.pop();
+                rows.push(cells);
+            });
+            if (!rows.length) return null;
+
+            // 列数以最长一行为准，短行补空
+            const cols = rows.reduce(function(max, r) { return Math.max(max, r.length); }, 0);
+            rows.forEach(function(r) { while (r.length < cols) r.push(''); });
+
+            const size = parseTbSize(rawSize);
+            return { rows: rows, cols: cols, width: size.width, height: size.height };
+        }
+
+        // 宽高：{320px,180px} / {320,180} / {320px} / {300x180}，引号自动去掉
+        function parseTbSize(raw) {
+            const out = { width: null, height: null };
+            let s = String(raw || '').replace(/["'“”‘’\s]/g, '');
+            if (!s) return out;
+
+            let parts = s.split(/[,，]/).filter(Boolean);
+            if (parts.length === 1) {
+                const pair = parts[0].match(/^(\d+(?:\.\d+)?[a-z%]*)[x×*](\d+(?:\.\d+)?[a-z%]*)$/i);
+                if (pair) parts = [pair[1], pair[2]];
+            }
+
+            const norm = function(v) {
+                const m = v.match(/^(\d+(?:\.\d+)?)([a-z%]*)$/i);
+                if (!m) return null;
+                const unit = m[2] || 'px';
+                if (!/^(px|%|rem|em|vw|vh|vmin|vmax)$/i.test(unit)) return null;
+                return m[1] + unit;
+            };
+
+            out.width = parts[0] ? norm(parts[0]) : null;
+            out.height = parts[1] ? norm(parts[1]) : null;
+            return out;
         }
 
         function renderDiaryOrdered(parseResult, fileName) {
-            const { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, picsMap, picSizesMap, fontSizeOverrides, paraOffsets, centeredParas, audioMap, glByPara, commandLog } = parseResult;
+            const { ordered, paragraphsMap, colorOverrides, boldOverrides, strikeOverrides, othersMap, picsMap, picSizesMap, fontSizeOverrides, paraOffsets, centeredParas, audioMap, glByPara, tbByPara, commandLog } = parseResult;
 
             // other
             const otherBox = document.getElementById('otherBox');
@@ -1240,6 +1532,51 @@
                 box.appendChild(audio);
                 return box;
             }
+            // 生成表格块：段落号 → 表格，挂在段落后
+            function createTableBox(tbl) {
+                if (!tbl || !tbl.rows || !tbl.rows.length) return null;
+
+                const block = document.createElement('div');
+                block.className = 'tb-block';
+
+                const table = document.createElement('table');
+                table.className = 'tb-table';
+                if (tbl.width) {
+                    table.style.width = tbl.width;
+                    table.style.tableLayout = 'fixed';       // 宽度固定后各列均分
+                }
+                if (tbl.height) table.style.height = tbl.height;
+
+                const cellText = function(cell) { return cell === '' ? '\u00a0' : cell; };
+                const withHeader = tbl.rows.length > 1;      // 只有一行时不作表头
+
+                if (withHeader) {
+                    const thead = document.createElement('thead');
+                    const tr = document.createElement('tr');
+                    tbl.rows[0].forEach(function(cell) {
+                        const th = document.createElement('th');
+                        th.textContent = cellText(cell);
+                        tr.appendChild(th);
+                    });
+                    thead.appendChild(tr);
+                    table.appendChild(thead);
+                }
+
+                const tbody = document.createElement('tbody');
+                for (let r = withHeader ? 1 : 0; r < tbl.rows.length; r++) {
+                    const tr = document.createElement('tr');
+                    tbl.rows[r].forEach(function(cell) {
+                        const td = document.createElement('td');
+                        td.textContent = cellText(cell);
+                        tr.appendChild(td);
+                    });
+                    tbody.appendChild(tr);
+                }
+                table.appendChild(tbody);
+
+                block.appendChild(table);
+                return block;
+            }
 
             // 生成关联小气泡（体积小、不占地方）
             // gl: { controlledParaId, content, fileName }
@@ -1295,7 +1632,8 @@
                     offset: '偏移 \\x',
                     center: '居中 \\ex',
                     audio: '音频 \\au',
-                    gl: '关联 \\gl'
+                    gl: '关联 \\gl',
+                    tb: '表格 \\tb'
                 };
                 // 检测机制：直接按 “\命令(段落号” 归组，凡指向本段落编号的指令全部列出（含格式错误未解析的）
                 const entries = commandLog.filter(e => e.paraId === paraId);
@@ -1309,6 +1647,8 @@
                     if (e.type === 'center') return centeredParas.has(e.paraId);
                     if (e.type === 'offset') return paraOffsets.has(e.paraId);
                     if (e.type === 'gl') return e.paraId != null && paragraphsMap.has(e.paraId);
+                    if (e.type === 'table') return !!e.table && paragraphsMap.has(e.paraId);   // ← 新增
+
                     return e.target !== null &&
                         findOccurrenceIndex(rawText, e.target, e.occurrence) !== -1;
                 }
@@ -1358,6 +1698,19 @@
                             if (e.paraId != null && !paragraphsMap.has(e.paraId)) {
                                 detail += `<br>段落 ${e.paraId} 未用 \\w 定义，气泡无处挂载`;
                             }
+                        } else if (e.type === 'table') {          // ← 插在 gl 分支之后
+                            const tb = e.table;
+                            if (tb) {
+                                detail += `<br>结构：<code>${tb.cols} 列 × ${tb.rows.length} 行</code>` +
+                                    (tb.rows.length > 1 ? '（首行作表头）' : '（单行，无表头）');
+                                detail += `<br>宽 × 高：<code>${escapeHtml(tb.width || '自适应')}</code> × <code>${escapeHtml(tb.height || '自适应')}</code>`;
+                                detail += `<br>表头：<code>${escapeHtml(tb.rows[0].join(' , '))}</code>`;
+                                if (!paragraphsMap.has(e.paraId)) {
+                                    detail += `<br>段落 ${e.paraId} 未用 \\w 定义，表格无处挂载`;
+                                }
+                            }
+                        
+                            
                         } else {
                             detail += `<br>目标：<code>${escapeHtml(e.target)}</code> · 第 ${e.occurrence} 次出现` +
                                 (e.type === 'color' ? ` · 颜色：<code>${escapeHtml(e.color)}</code>` : '');
@@ -1469,6 +1822,14 @@
                     }
 
                     contentArea.appendChild(outerEl);
+                    // \tb 表格：挂在段落后（同一段可写多条，按顺序排）
+                    const tables = tbByPara.get(paraId);
+                    if (tables && tables.length) {
+                        for (const tbl of tables) {
+                            const tbBox = createTableBox(tbl);
+                            if (tbBox) paraEl.appendChild(tbBox);
+                        }
+                    }
 
                     // \gl 关联气泡：挂在“要控制的段落”下方
                     const gls = glByPara.get(paraId);
@@ -1484,6 +1845,123 @@
                 contentArea.innerHTML = '<div class="empty-note">这篇日记没有正文内容</div>';
             }
         }
+        /* ================= 图片灯箱 ================= */
+        const Lightbox = (function() {
+            let overlay = null, imgEl = null, countEl = null;
+            let list = [];          // [{src, alt}]
+            let idx = 0;
+            let touchX = 0, touchY = 0;
+
+            function build() {
+                if (overlay) return;
+                overlay = document.createElement('div');
+                overlay.className = 'lb-overlay';
+                overlay.innerHTML =
+                    '<button class="lb-btn lb-close" type="button" aria-label="关闭">✕</button>' +
+                    '<button class="lb-btn lb-prev" type="button" aria-label="上一张">‹</button>' +
+                    '<img class="lb-img" alt="">' +
+                    '<button class="lb-btn lb-next" type="button" aria-label="下一张">›</button>' +
+                    '<div class="lb-count"></div>';
+                document.body.appendChild(overlay);
+
+                imgEl = overlay.querySelector('.lb-img');
+                countEl = overlay.querySelector('.lb-count');
+
+                overlay.querySelector('.lb-close').addEventListener('click', close);
+                overlay.querySelector('.lb-prev').addEventListener('click', function(e) {
+                    e.stopPropagation(); goto(-1);
+                });
+                overlay.querySelector('.lb-next').addEventListener('click', function(e) {
+                    e.stopPropagation(); goto(1);
+                });
+
+                // 点暗色背景（不是图片）关闭
+                overlay.addEventListener('click', function(e) {
+                    if (e.target === overlay) close();
+                });
+
+                // 键盘
+                document.addEventListener('keydown', function(e) {
+                    if (!overlay.classList.contains('open')) return;
+                    if (e.key === 'Escape') { e.preventDefault(); close(); }
+                    else if (e.key === 'ArrowLeft') goto(-1);
+                    else if (e.key === 'ArrowRight') goto(1);
+                });
+
+                // 手机左右滑翻页
+                overlay.addEventListener('touchstart', function(e) {
+                    touchX = e.touches[0].clientX;
+                    touchY = e.touches[0].clientY;
+                }, { passive: true });
+
+                overlay.addEventListener('touchend', function(e) {
+                    if (!overlay.classList.contains('open')) return;
+                    const dx = e.changedTouches[0].clientX - touchX;
+                    const dy = e.changedTouches[0].clientY - touchY;
+                    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+                        goto(dx > 0 ? -1 : 1);
+                    }
+                }, { passive: true });
+            }
+
+            function render() {
+                const cur = list[idx];
+                if (!cur) return;
+                imgEl.src = cur.src;
+                imgEl.alt = cur.alt;
+                countEl.textContent = list.length > 1 ? (idx + 1) + ' / ' + list.length : '';
+                overlay.classList.toggle('single', list.length <= 1);
+
+                // 预加载相邻图，翻页不白屏
+                [idx - 1, idx + 1].forEach(function(i) {
+                    if (list[i]) { const p = new Image(); p.src = list[i].src; }
+                });
+            }
+
+            function open(i) {
+                build();
+                idx = i;
+                render();
+                overlay.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function close() {
+                if (!overlay) return;
+                overlay.classList.remove('open');
+                document.body.style.overflow = '';
+                setTimeout(function() {
+                    if (!overlay.classList.contains('open')) imgEl.removeAttribute('src');
+                }, 200);
+            }
+
+            function goto(step) {
+                if (list.length < 2) return;
+                idx = (idx + step + list.length) % list.length;   // 循环
+                render();
+            }
+
+            // 事件委托：点击瞬间再收集当前这篇的全部图片，天然跟随换日记
+            function init(container) {
+                build();
+                container.addEventListener('click', function(e) {
+                    const t = e.target;
+                    if (!t || t.tagName !== 'IMG' || !t.classList.contains('pic-img')) return;
+                    const all = Array.prototype.slice.call(container.querySelectorAll('img.pic-img'));
+                    const i = all.indexOf(t);
+                    if (i < 0) return;
+                    list = all.map(function(im) {
+                        return { src: im.currentSrc || im.src, alt: im.alt || '' };
+                    });
+                    open(i);
+                });
+            }
+
+            return { init: init, close: close };
+        })();
+
+        Lightbox.init(document.getElementById('contentArea'));
+        /* ========================================== */
 
         // 格式化 createtime
         function formatCreatetime(str) {
@@ -1522,6 +2000,11 @@
                 const daylistData = parseDaylist(text);
                 currentDaylist = daylistData;
                 renderDaylist(daylistData);
+
+                // 带 hash 进来就直达那一篇
+                if (readRoute()) {
+                    await handleRoute();
+                }
             } catch (err) {
                 console.error('加载 daylist 失败:', err);
                 document.getElementById('daylistContainer').innerHTML =
@@ -1530,6 +2013,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', init);
+        window.addEventListener('hashchange', handleRoute);
     })();
 </script>
 <script src="mxsdaymain.js"></script>

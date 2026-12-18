@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MXSday 编写器</title>
+<style>
+:root{
+  --bg:#f9f7f3; --card:#fffcf7; --card2:#f3efe8; --border:#f0e7db; --border2:#e3d9cc;
+  --ink:#2f2b26; --muted:#7a6a58; --accent:#c6b39c; --accent-d:#6b5e4e;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI','Roboto',system-ui,sans-serif;background:var(--bg);color:#1e1e1e;padding:1.25rem;display:flex;justify-content:center;}
+.app{max-width:1500px;width:100%;display:flex;flex-direction:column;gap:1.1rem;}
+.toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:0.9rem 1.3rem;box-shadow:0 6px 18px rgba(0,0,0,0.03);}
+.brand{display:flex;align-items:center;gap:0.7rem;}
+.logo{font-size:1.7rem;}
+.brand h1{font-size:1.15rem;color:var(--ink);letter-spacing:-0.3px;}
+.brand p{font-size:0.72rem;color:var(--muted);}
+.actions{display:flex;gap:0.5rem;flex-wrap:wrap;}
+.btn{font-family:inherit;font-size:0.82rem;border:1px solid var(--border2);background:#fffcf9;color:#4f463c;border-radius:10px;padding:0.45rem 0.9rem;cursor:pointer;transition:all .15s;font-weight:600;}
+.btn:hover{background:#f3efe8;border-color:var(--accent);}
+.btn.primary{background:var(--accent-d);border-color:var(--accent-d);color:#fff;}
+.btn.primary:hover{background:#4f463c;}
+.btn.add{border-style:dashed;color:var(--accent-d);background:transparent;padding:0.35rem 0.75rem;font-size:0.78rem;}
+.btn.add.small{padding:0.25rem 0.6rem;font-size:0.72rem;margin-top:0.35rem;align-self:flex-start;}
+.btn.icon{padding:0.15rem 0.5rem;line-height:1;border-radius:8px;font-size:0.85rem;background:transparent;color:var(--muted);}
+.btn.icon:hover{background:var(--card2);}
+.btn.icon.danger:hover{background:#fdeeec;color:#c0392b;border-color:#e0a6a6;}
+.btn:disabled{opacity:0.35;cursor:not-allowed;}
+.btn.setting{padding:0.22rem 0.55rem;font-size:0.71rem;border-radius:8px;border-style:dashed;color:var(--accent-d);background:transparent;font-weight:600;}
+.btn.setting:hover{background:var(--card2);border-color:var(--accent);}
+.workspace{display:grid;grid-template-columns:minmax(360px,1fr) minmax(380px,1fr);gap:1.1rem;align-items:start;}
+.col{display:flex;flex-direction:column;gap:1rem;}
+#editorBody{display:flex;flex-direction:column;gap:0.65rem;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,0.03);overflow:hidden;}
+.card.tight{border-radius:14px;}
+.card.tight .card-head{padding:0.36rem 0.7rem;}
+.card.tight .card-head h3{font-size:0.8rem;}
+.card.tight .card-body{padding:0.45rem 0.7rem 0.6rem;gap:0.45rem;}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:0.7rem 1rem;border-bottom:1px solid var(--border);background:#fffdfa;gap:0.5rem;}
+.card-head h3{font-size:0.86rem;color:#4f463c;font-weight:700;letter-spacing:-0.2px;}
+.card-body{padding:0.9rem 1rem;display:flex;flex-direction:column;gap:0.7rem;}
+.head-ctrls{display:flex;gap:0.25rem;}
+.field{display:flex;flex-direction:column;gap:0.28rem;}
+.field label{font-size:0.72rem;color:var(--muted);font-weight:600;letter-spacing:0.2px;}
+.field .row{display:flex;gap:0.45rem;align-items:center;}
+.text-input,.textarea,.select{font-family:inherit;font-size:0.84rem;border:1px solid var(--border2);background:#fffcf9;border-radius:10px;padding:0.45rem 0.65rem;color:#2b2b2b;width:100%;}
+.text-input:focus,.textarea:focus,.select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(198,179,156,0.18);}
+.textarea{resize:vertical;line-height:1.55;}
+.textarea.autogrow{overflow:hidden;resize:none;min-height:2.6rem;}
+.select{width:auto;min-width:5.5rem;}
+.grow{flex:1;}
+.small{max-width:12rem;}
+.tiny{max-width:4rem;min-width:3.4rem;}
+.other-row{display:flex;gap:0.45rem;align-items:center;}
+.other-row .key{flex:0 0 33%;}
+.other-row .val{flex:1;}
+.add-wrap{display:flex;gap:0.5rem;margin-top:0.2rem;flex-wrap:wrap;}
+.stats{font-size:0.7rem;color:var(--muted);}
+.code{background:#2d2a26;color:#f0e7db;border-radius:12px;padding:0.9rem 1rem;font-family:'SFMono-Regular',Consolas,monospace;font-size:0.78rem;line-height:1.6;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto;}
+/* 段落卡底部条 */
+.para-bar{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;border-top:1px dashed var(--border2);padding-top:0.4rem;margin-top:0;}
+.para-summary{font-size:0.71rem;color:var(--muted);}
+/* 分组框 */
+.section-group{border-radius:14px;}
+.section-head{gap:0.35rem;flex-wrap:wrap;}
+.collapse-btn{font-size:0.9rem;padding:0.08rem 0.45rem;color:var(--accent-d);font-weight:700;}
+.lvl-select{width:auto;min-width:auto;padding:0.22rem 0.4rem;font-size:0.74rem;}
+.head-title-input{font-weight:600;padding:0.32rem 0.55rem;}
+.group-box{border:1px solid var(--border2);border-radius:12px;background:#faf6f0;padding:0.55rem;display:flex;flex-direction:column;gap:0.55rem;}
+.group-box .card{box-shadow:none;background:#fffdfa;border-color:#eee3d5;}
+.group-empty{font-size:0.74rem;color:#a09585;font-style:italic;padding:0.3rem 0.2rem;}
+.collapsed-note{font-size:0.72rem;color:var(--muted);padding:0.32rem 0.8rem 0.5rem;}
+/* 预览 */
+.preview{display:flex;flex-direction:column;gap:0.2rem;min-height:100px;}
+.preview .other-box{background:var(--card2);border:1px solid var(--border2);border-radius:14px;padding:0.55rem 0.8rem;margin-bottom:0.7rem;display:flex;flex-wrap:wrap;gap:0.4rem 0.9rem;font-size:0.78rem;}
+.preview .other-item{display:flex;align-items:baseline;gap:0.3rem;background:#fffcf9;padding:0.15rem 0.6rem;border-radius:20px;border:1px solid var(--border2);}
+.preview .other-key{font-size:0.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;}
+.preview .other-value{font-size:0.78rem;color:#2b2b2b;}
+.preview .main-title{font-size:1.5rem;font-weight:650;color:var(--ink);margin:0.2rem 0 0.8rem;border-left:5px solid var(--accent);padding-left:0.8rem;line-height:1.2;}
+.preview .section-title{font-size:1.1rem;font-weight:600;color:#4f463c;margin:1rem 0 0.5rem;padding-bottom:0.2rem;border-bottom:1px dashed #d9cfc0;}
+.preview .paragraph{font-size:0.92rem;line-height:1.65;margin-bottom:0.6rem;color:#1e1e1e;word-break:break-word;padding-left:0.15rem;}
+.preview .bold-text{font-weight:700;}
+.preview .strike-text{text-decoration:line-through;}
+.preview .empty-note{color:#a09585;font-style:italic;text-align:center;padding:1.5rem 0;font-size:0.9rem;}
+.pic-block{margin:0.5rem 0 0.2rem;line-height:0;}
+.pic-img{display:block;max-width:100%;height:auto;border-radius:12px;border:1px solid var(--border);background:#fff;}
+.pic-missing{display:inline-block;font-size:0.72rem;line-height:1.4;color:#b34e4e;background:#fef0f0;border:1px dashed #e0a6a6;border-radius:10px;padding:0.3rem 0.6rem;word-break:break-all;}
+.audio-block{margin:0.5rem 0 0.2rem;}
+.audio-el{display:block;width:100%;max-width:360px;outline:none;border-radius:12px;}
+/* ---------- 表格 \tb（预览渲染，规则与查看器一致） ---------- */
+.tb-block{display:inline-block;vertical-align:middle;max-width:100%;margin:0.65rem 0 0.35rem;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border:1px solid #e8dfd1;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.04);}
+.tb-table{border-collapse:collapse;border-spacing:0;font-size:0.82rem;line-height:1.5;color:#1e1e1e;background:#fff;}
+.tb-table th,.tb-table td{padding:0.4rem 0.75rem;border-bottom:1px solid #efe6d9;text-align:left;vertical-align:top;white-space:pre-wrap;word-break:break-word;}
+.tb-table thead th{background:#f3efe8;color:#7a6a58;font-weight:600;font-size:0.76rem;letter-spacing:0.2px;border-bottom:1px solid #e0d5c4;}
+.tb-table tbody tr:last-child td{border-bottom:none;}
+.tb-table tbody tr:nth-child(even) td{background:#fdfbf7;}
+@media(max-width:700px){.tb-table{font-size:0.78rem;}.tb-table th,.tb-table td{padding:0.34rem 0.55rem;}}
+/* ---------- 表格编辑器 ---------- */
+.modal.wide{max-width:900px;}
+.tb-card{border:1px solid var(--border2);border-radius:12px;background:#faf6f0;padding:0.6rem 0.65rem;display:flex;flex-direction:column;gap:0.55rem;}
+.tb-card-head{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;}
+.tb-card-title{font-size:0.78rem;font-weight:700;color:#4f463c;}
+.tb-toolbar{display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;}
+.tb-btn{font-family:inherit;font-size:0.72rem;border:1px solid var(--border2);background:#fffcf9;color:#4f463c;border-radius:8px;padding:0.22rem 0.5rem;cursor:pointer;font-weight:600;transition:all .15s;}
+.tb-btn:hover{background:var(--card2);border-color:var(--accent);}
+.tb-btn.danger:hover{background:#fdeeec;color:#c0392b;border-color:#e0a6a6;}
+.tb-size-row{display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;}
+.tb-size-row label{font-size:0.7rem;color:var(--muted);font-weight:600;}
+.tb-size{width:6.5rem;}
+.tb-grid-wrap{overflow-x:auto;border:1px solid #e6dccd;border-radius:10px;background:#fffdfa;padding:0.4rem;}
+.tb-grid{border-collapse:separate;border-spacing:0.25rem;}
+.tb-grid th{font-size:0.64rem;color:var(--muted);font-weight:600;padding:0 0.1rem;text-align:center;white-space:nowrap;}
+.tb-grid td{padding:0;}
+.cell-input{font-family:inherit;font-size:0.78rem;border:1px solid var(--border2);background:#fffcf9;border-radius:7px;padding:0.28rem 0.45rem;color:#2b2b2b;width:100%;min-width:6rem;box-sizing:border-box;}
+.cell-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(198,179,156,0.18);}
+.tb-grid tr.tb-head-row .cell-input{background:#f3efe8;font-weight:600;}
+.tb-hint{font-size:0.68rem;color:var(--muted);line-height:1.5;}
+.tb-empty{font-size:0.74rem;color:#a09585;font-style:italic;}
+/* 段落包裹层：让 \gl 气泡跟着段落排版走 */
+.preview .para-wrap{margin-bottom:0.6rem;}
+.preview .para-wrap .paragraph{margin-bottom:0;}
+.preview .para-wrap .gl-bubble{margin:0.4rem 0 0;cursor:zoom-in;}
+.gl-bubble.expanded{cursor:zoom-out;}
+.gl-bubble.expanded .gl-bubble-content{display:block;-webkit-line-clamp:unset;overflow:visible;}
+.gl-bubble{display:inline-flex;flex-direction:column;gap:0.16rem;margin:0.2rem 0 0.4rem;padding:0.28rem 0.55rem;background:#f6f2ec;border:1px solid var(--border2);border-radius:10px;font-size:0.68rem;line-height:1.35;max-width:240px;vertical-align:top;}
+.gl-bubble-title{font-weight:600;color:var(--muted);font-size:0.65rem;letter-spacing:0.2px;}
+.gl-bubble-content{color:#9a938a;font-size:0.68rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;}
+.gl-bubble-btn{align-self:flex-start;border:none;background:var(--accent);color:#fff;font-size:0.63rem;padding:0.14rem 0.55rem;border-radius:8px;cursor:pointer;font-family:inherit;line-height:1.3;}
+.gl-bubble-btn:hover{background:#a8916f;}
+.check-row{display:flex;align-items:center;gap:0.4rem;font-size:0.8rem;color:#4f463c;cursor:pointer;user-select:none;}
+/* 代码插入行 */
+.code-insert{display:flex;gap:0.5rem;margin-top:0.6rem;}
+.code-insert .text-input{font-family:'SFMono-Regular',Consolas,monospace;font-size:0.78rem;}
+.code-hint{font-size:0.68rem;color:var(--muted);margin-top:0.35rem;line-height:1.4;}
+/* 调试面板 */
+.debug-box{margin-top:0.9rem;border:1px dashed var(--border2);border-radius:12px;background:#fbf8f2;padding:0.6rem 0.8rem;font-size:0.72rem;color:#5a4f42;display:flex;flex-direction:column;gap:0.3rem;}
+.debug-title{font-weight:700;color:#6b5e4e;font-size:0.72rem;letter-spacing:0.3px;font-variant-numeric:tabular-nums;}
+.debug-stats{display:flex;flex-wrap:wrap;gap:0.25rem 0.9rem;font-variant-numeric:tabular-nums;}
+.debug-stat b{color:#2f2b26;}
+.debug-warn{color:#b3541e;}
+.debug-ok{color:#2e7d46;}
+.debug-list{margin:0;padding-left:1.1rem;line-height:1.5;}
+/* 弹窗 */
+.modal-overlay{position:fixed;inset:0;background:rgba(40,32,24,.35);backdrop-filter:blur(2px);display:flex;align-items:flex-start;justify-content:center;padding:3rem 1rem;z-index:9998;overflow-y:auto;}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px;width:100%;max-width:560px;box-shadow:0 20px 50px rgba(0,0,0,.22);overflow:hidden;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:0.9rem 1.2rem;border-bottom:1px solid var(--border);background:#fffdfa;}
+.modal-head h3{font-size:1rem;color:#4f463c;}
+.modal-body{padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:1.1rem;max-height:64vh;overflow-y:auto;}
+.modal-section{display:flex;flex-direction:column;gap:0.5rem;}
+.section-label{font-size:0.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;}
+.insert-row{display:flex;gap:0.5rem;flex-wrap:wrap;}
+.modal-foot{padding:0.8rem 1.2rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:0.5rem;background:#fffdfa;}
+.fmt-row{display:flex;gap:0.4rem;align-items:center;}
+.color-input{width:2.2rem;height:2rem;border:1px solid var(--border2);border-radius:8px;background:#fff;padding:0.1rem;cursor:pointer;flex:0 0 auto;}
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--accent-d);color:#fff;padding:0.5rem 1.1rem;border-radius:20px;font-size:0.82rem;box-shadow:0 6px 20px rgba(0,0,0,0.2);opacity:0;transition:opacity .25s;z-index:99999;pointer-events:none;max-width:90vw;text-align:center;}
+.toast.show{opacity:1;}
+@media(max-width:900px){.workspace{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="toolbar">
+    <div class="brand">
+      <div><h1>MXSday 编写器</h1><p>可视化编辑并导出 .mxsday 文件</p></div>
+    </div>
+    <div class="actions">
+      <button id="btnNew" class="btn">新建</button>
+      <button id="btnImport" class="btn">导入</button>
+      <button id="btnExport" class="btn primary">导出 .mxsday</button>
+      <button id="btnCopy" class="btn">复制代码</button>
+      <input type="file" id="fileInput" accept=".mxsday,.txt,text/plain" hidden>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="col editor-col"><div id="editorBody"></div></div>
+    <div class="col output-col">
+      <section class="card">
+        <div class="card-head"><h3>实时预览</h3></div>
+        <div class="card-body">
+          <div class="preview" id="preview"></div>
+          <div class="debug-box" id="debugBox"></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h3>.mxsday 源码</h3><span class="stats" id="stats"></span></div>
+        <div class="card-body">
+          <pre class="code"><code id="codeOut"></code></pre>
+          <div class="code-insert">
+            <input id="codeLineInput" class="text-input" placeholder="输入一行代码，如 \w(2[新的正文])  → 自动规范化后插入">
+            <button id="btnInsertLine" class="btn primary">插入</button>
+          </div>
+          <div class="code-hint">支持 \t · \w · \! · \cb · \el · \px · \pic · \pic! · \x · \ex · \au · \tb · \gl · \o；自动补分号、规范颜色与编号，回车即可插入。</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ 状态 ============ */
+  function newParagraph(){
+    return { type:'paragraph', text:'', pic:'', picSize:'', offset:'', center:false, audio:'', links:[], tables:[], formats:[] };
+  }
+  function defaultState(){
+    return {
+      mainTitle: '示例日记',
+      others: [
+        { key:'createtime', value:'2024y1m5d' },
+        { key:'weather', value:'晴' }
+      ],
+      blocks: [
+        { type:'section', level:1, text:'今天', collapsed:false },
+        { type:'paragraph', text:'今天是个好日子，我去了公园散步。', pic:'', picSize:'',
+          offset:'', center:false, audio:'', links:[], tables:[],
+          formats:[
+            { kind:'color', target:'好日子', occurrence:1, color:'#2e9e5b' },
+            { kind:'bold',  target:'公园',   occurrence:1, color:'#e00000' }
+          ]
+        },
+        { type:'section', level:1, text:'晚上', collapsed:false },
+        { type:'paragraph', text:'晚上回家做了晚饭，看了一部电影。', pic:'', picSize:'',
+          offset:'', center:false, audio:'', links:[], tables:[], formats:[] }
+      ]
+    };
+  }
+  let state = defaultState();
+  const imageStatus = {};   // pid -> 'loading' | 'ok' | 'fail'
+  const audioStatus = {};   // pid -> 'loading' | 'ok' | 'fail'
+  let modalEl = null;
+
+  /* ============ 小工具 ============ */
+  function escapeHtml(text){
+    if(!text && text !== 0) return '';
+    return String(text).replace(/[&<>"]/g, function(m){
+      if(m==='&') return '&amp;';
+      if(m==='<') return '&lt;';
+      if(m==='>') return '&gt;';
+      if(m==='"') return '&quot;';
+      return m;
+    });
+  }
+  let toastTimer;
+  function toast(msg){
+    let t = document.querySelector('.toast');
+    if(!t){ t = document.createElement('div'); t.className='toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+  }
+  function fieldRow(labelText){
+    const row = document.createElement('div'); row.className='field';
+    const label = document.createElement('label'); label.textContent = labelText;
+    row.appendChild(label);
+    return row;
+  }
+  function makeInput(cls, placeholder, value, type){
+    const el = document.createElement('input');
+    el.type = type || 'text';
+    el.className = cls || 'text-input';
+    if(placeholder != null) el.placeholder = placeholder;
+    if(value != null) el.value = value;
+    return el;
+  }
+  function makeCard(titleText){
+    const root = document.createElement('section'); root.className='card';
+    const head = document.createElement('div'); head.className='card-head';
+    const h = document.createElement('h3'); h.textContent = titleText; head.appendChild(h);
+    root.appendChild(head);
+    const body = document.createElement('div'); body.className='card-body'; root.appendChild(body);
+    return { root:root, body:body, head:head };
+  }
+  function paragraphCount(){
+    let n=0; state.blocks.forEach(function(b){ if(b.type==='paragraph') n++; }); return n;
+  }
+  function autoGrow(ta){
+    if(!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = ta.scrollHeight + 'px';
+  }
+
+  /* ============ 编辑器渲染（按小标题分组 + 折叠） ============ */
+  function renderEditor(){
+    const body = document.getElementById('editorBody');
+    body.innerHTML = '';
+    body.appendChild(basicCard());
+    body.appendChild(othersCard());
+
+    // 预计算全局段落号
+    const paraNoMap = new Map();
+    let pn = 0;
+    state.blocks.forEach(function(b){ if(b.type==='paragraph'){ pn++; paraNoMap.set(b, pn); } });
+
+    // 按小标题分组
+    const groups = [];
+    let cur = null;
+    state.blocks.forEach(function(b, idx){
+      if(b.type === 'section'){
+        cur = { section:b, sectionIdx:idx, items:[] };
+        groups.push(cur);
+      } else {
+        if(!cur){ cur = { section:null, sectionIdx:-1, items:[] }; groups.push(cur); }
+        cur.items.push({ block:b, idx:idx });
+      }
+    });
+
+    groups.forEach(function(g){
+      if(g.section) body.appendChild(sectionGroupCard(g, paraNoMap));
+      else body.appendChild(leadingGroupCard(g, paraNoMap));
+    });
+
+    const addWrap = document.createElement('div'); addWrap.className='add-wrap';
+    const addP = document.createElement('button'); addP.className='btn add'; addP.textContent='+ 段落';
+    addP.onclick = function(){
+      // 若有末尾小标题则跟随其后，否则追加到末尾
+      state.blocks.push(newParagraph());
+      renderEditor(); updateOutput();
+    };
+    const addS = document.createElement('button'); addS.className='btn add'; addS.textContent='+ 小标题';
+    addS.onclick = function(){ state.blocks.push({type:'section', level:1, text:'', collapsed:false}); renderEditor(); updateOutput(); };
+    addWrap.appendChild(addP); addWrap.appendChild(addS);
+    body.appendChild(addWrap);
+
+    // 自动撑高正文框
+    body.querySelectorAll('textarea.autogrow').forEach(autoGrow);
+  }
+
+  function basicCard(){
+    const c = makeCard('基础信息');
+    const row = fieldRow('主标题');
+    const input = makeInput('text-input', '不填则不生成主标题', state.mainTitle);
+    input.oninput = function(){ state.mainTitle = input.value; updateOutput(); };
+    row.appendChild(input);
+    c.body.appendChild(row);
+    return c.root;
+  }
+
+  function othersCard(){
+    const c = makeCard('其他信息');
+    state.others.forEach(function(o, i){
+      const row = document.createElement('div'); row.className='other-row';
+      const keyI = makeInput('text-input key', 'key（如 createtime）', o.key);
+      keyI.oninput = function(){ o.key = keyI.value; updateOutput(); };
+      const valI = makeInput('text-input val', 'value（如 2024y1m5d）', o.value);
+      valI.oninput = function(){ o.value = valI.value; updateOutput(); };
+      const del = document.createElement('button');
+      del.className='btn icon danger'; del.textContent='✕'; del.title='删除';
+      del.onclick = function(){ state.others.splice(i,1); renderEditor(); updateOutput(); };
+      row.appendChild(keyI); row.appendChild(valI); row.appendChild(del);
+      c.body.appendChild(row);
+    });
+    const add = document.createElement('button');
+    add.className='btn add'; add.textContent='+ 信息项';
+    add.onclick = function(){ state.others.push({key:'', value:''}); renderEditor(); updateOutput(); };
+    c.body.appendChild(add);
+    return c.root;
+  }
+
+  function blockControls(idx){
+    const ctrls = document.createElement('div'); ctrls.className='head-ctrls';
+    const up = document.createElement('button');
+    up.className='btn icon'; up.textContent='↑'; up.title='上移'; up.disabled = (idx === 0);
+    up.onclick = function(){ moveBlock(idx, -1); };
+    const down = document.createElement('button');
+    down.className='btn icon'; down.textContent='↓'; down.title='下移'; down.disabled = (idx === state.blocks.length - 1);
+    down.onclick = function(){ moveBlock(idx, 1); };
+    const del = document.createElement('button');
+    del.className='btn icon danger'; del.textContent='✕'; del.title='删除';
+    del.onclick = function(){ state.blocks.splice(idx,1); renderEditor(); updateOutput(); };
+    ctrls.appendChild(up); ctrls.appendChild(down); ctrls.appendChild(del);
+    return ctrls;
+  }
+
+  // 小标题分组卡（可折叠）
+  function sectionGroupCard(g, paraNoMap){
+    const b = g.section;
+    const root = document.createElement('section'); root.className='card tight section-group';
+    const head = document.createElement('div'); head.className='card-head section-head';
+
+    const toggle = document.createElement('button');
+    toggle.className='btn icon collapse-btn';
+    toggle.textContent = b.collapsed ? '▸' : '▾';
+    toggle.title = b.collapsed ? '展开该标题下的正文' : '折叠该标题下的正文';
+    toggle.onclick = function(){ b.collapsed = !b.collapsed; renderEditor(); updateOutput(); };
+    head.appendChild(toggle);
+
+    const lvl = document.createElement('select'); lvl.className='select lvl-select';
+    for(let n=1; n<=9; n++){ const o = document.createElement('option'); o.value=n; o.textContent='级别 '+n; lvl.appendChild(o); }
+    lvl.value = b.level;
+    lvl.onchange = function(){ b.level = parseInt(lvl.value,10); updateOutput(); };
+    head.appendChild(lvl);
+
+    const txt = makeInput('text-input grow head-title-input', '小标题文字', b.text);
+    txt.oninput = function(){ b.text = txt.value; updateOutput(); };
+    head.appendChild(txt);
+
+    head.appendChild(blockControls(g.sectionIdx));
+    root.appendChild(head);
+
+    if(b.collapsed){
+      const note = document.createElement('div'); note.className='collapsed-note';
+      note.textContent = '已折叠 · ' + g.items.length + ' 个段落';
+      root.appendChild(note);
+    } else {
+      const box = document.createElement('div'); box.className='group-box';
+      if(g.items.length === 0){
+        const empty = document.createElement('div'); empty.className='group-empty'; empty.textContent='（此标题下暂无段落）';
+        box.appendChild(empty);
+      }
+      g.items.forEach(function(it){ box.appendChild(paragraphCard(it.block, it.idx, paraNoMap.get(it.block))); });
+      root.appendChild(box);
+    }
+    return root;
+  }
+
+  // 开头无标题的段落组
+  function leadingGroupCard(g, paraNoMap){
+    const box = document.createElement('div'); box.className='group-box';
+    g.items.forEach(function(it){ box.appendChild(paragraphCard(it.block, it.idx, paraNoMap.get(it.block))); });
+    return box;
+  }
+
+  function paragraphCard(b, idx, paraNo){
+    const c = makeCard('段落 ' + paraNo);
+    c.root.classList.add('tight','para-card');
+    c.head.appendChild(blockControls(idx));
+
+    const rowT = fieldRow('正文');
+    const ta = document.createElement('textarea');
+    ta.className='textarea autogrow'; ta.rows = 2; ta.value = b.text; ta.placeholder = '段落正文…';
+    ta.oninput = function(){ b.text = ta.value; autoGrow(ta); updateOutput(); };
+    rowT.appendChild(ta); c.body.appendChild(rowT);
+
+    const bar = document.createElement('div'); bar.className='para-bar';
+    const fmtCount = b.formats.filter(function(f){ return f.target; }).length;
+    const hasPic = !!(b.pic && b.pic.trim());
+    const linkCount = (b.links || []).filter(function(l){
+      return ((l.fileName || '').trim() || (l.content || '').trim());
+    }).length;
+    const tableCount = (b.tables || []).length;
+    const flags = [];
+    flags.push(hasPic ? '配图' : '无配图');
+    if(b.audio && b.audio.trim()) flags.push('音频');
+    if(b.center) flags.push('居中');
+    if(b.offset && b.offset.trim()) flags.push('偏移');
+    if(tableCount) flags.push('表格 ' + tableCount);
+    if(linkCount) flags.push('关联 ' + linkCount);
+    const sum = document.createElement('span'); sum.className='para-summary';
+    sum.textContent = '样式 ' + fmtCount + ' · ' + flags.join(' · ');
+    const tbBtn = document.createElement('button');
+    tbBtn.className='btn setting';
+    tbBtn.textContent = '⊞ 表格' + (tableCount ? '(' + tableCount + ')' : '');
+    tbBtn.title = '编辑该段落的表格（\\tb）';
+    tbBtn.onclick = function(){ openTableEditor(idx); };
+    const setBtn = document.createElement('button');
+    setBtn.className='btn setting'; setBtn.textContent='⚙ 样式/配图';
+    setBtn.onclick = function(){ openSettings(idx); };
+    bar.appendChild(sum); bar.appendChild(tbBtn); bar.appendChild(setBtn);
+    c.body.appendChild(bar);
+    return c.root;
+  }
+
+  function moveBlock(idx, dir){
+    const j = idx + dir;
+    if(j < 0 || j >= state.blocks.length) return;
+    const t = state.blocks[idx];
+    state.blocks[idx] = state.blocks[j];
+    state.blocks[j] = t;
+    renderEditor(); updateOutput();
+  }
+
+  /* ============ 段落设置面板 ============ */
+  function openSettings(idx){
+    const b = state.blocks[idx];
+    if(!b || b.type !== 'paragraph') return;
+    const overlay = document.createElement('div'); overlay.className='modal-overlay';
+    overlay.addEventListener('mousedown', function(e){ if(e.target === overlay) closeModal(); });
+    const modal = document.createElement('div'); modal.className='modal';
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    modalEl = overlay;
+    buildSettingsContent(modal, idx);
+  }
+  function closeModal(){
+    if(modalEl){ modalEl.remove(); modalEl = null; renderEditor(); updateOutput(); }
+  }
+  function buildSettingsContent(modal, idx){
+    const b = state.blocks[idx];
+    if(!b) return;
+    if(!b.links) b.links = [];
+    if(!b.tables) b.tables = [];
+    let paraNo = 0; for(let i=0; i<=idx; i++){ if(state.blocks[i].type==='paragraph') paraNo++; }
+    const refresh = function(){ buildSettingsContent(modal, idx); };
+    modal.innerHTML = '';
+
+    const head = document.createElement('div'); head.className='modal-head';
+    const h = document.createElement('h3'); h.textContent = '段落 ' + paraNo + ' · 设置';
+    const x = document.createElement('button'); x.className='btn icon'; x.textContent='✕'; x.title='关闭'; x.onclick = closeModal;
+    head.appendChild(h); head.appendChild(x); modal.appendChild(head);
+
+    const body = document.createElement('div'); body.className='modal-body';
+
+    // 配图
+    const picSec = document.createElement('div'); picSec.className='modal-section';
+    const pl = document.createElement('div'); pl.className='section-label'; pl.textContent='配图';
+    picSec.appendChild(pl);
+    const pr1 = document.createElement('div'); pr1.className='field';
+    const pl1 = document.createElement('label'); pl1.textContent='图片路径（\\pic）';
+    const p1 = makeInput('text-input', '相对本文件的路径，可留空', b.pic);
+    p1.oninput = function(){ b.pic = p1.value; updateOutput(); };
+    pr1.appendChild(pl1); pr1.appendChild(p1); picSec.appendChild(pr1);
+    const pr2 = document.createElement('div'); pr2.className='field';
+    const pl2 = document.createElement('label'); pl2.textContent='尺寸（\\pic!，如 320 / 50% / 300x200，可留空）';
+    const p2 = makeInput('text-input', '留空则默认 320px 宽', b.picSize);
+    p2.oninput = function(){ b.picSize = p2.value; updateOutput(); };
+    pr2.appendChild(pl2); pr2.appendChild(p2); picSec.appendChild(pr2);
+    body.appendChild(picSec);
+
+    // 段落排版（偏移 / 居中）
+    const laySec = document.createElement('div'); laySec.className='modal-section';
+    const ll = document.createElement('div'); ll.className='section-label'; ll.textContent='段落排版（偏移 / 居中）';
+    laySec.appendChild(ll);
+    const lr = document.createElement('div'); lr.className='field';
+    const lrl = document.createElement('label'); lrl.textContent='左右偏移（\\x，如 20 或 20,40，可留空）';
+    const offI = makeInput('text-input', '单值只缩进左侧；双值依次为左、右偏移', b.offset || '');
+    offI.oninput = function(){ b.offset = offI.value; updateOutput(); };
+    lr.appendChild(lrl); lr.appendChild(offI); laySec.appendChild(lr);
+    const cLabel = document.createElement('label'); cLabel.className='check-row';
+    const cChk = document.createElement('input'); cChk.type='checkbox'; cChk.checked = !!b.center;
+    cChk.onchange = function(){ b.center = cChk.checked; updateOutput(); };
+    const cTxt = document.createElement('span'); cTxt.textContent='整段居中（\\ex）';
+    cLabel.appendChild(cChk); cLabel.appendChild(cTxt); laySec.appendChild(cLabel);
+    body.appendChild(laySec);
+
+    // 音频
+    const auSec = document.createElement('div'); auSec.className='modal-section';
+    const al = document.createElement('div'); al.className='section-label'; al.textContent='音频（\\au）';
+    auSec.appendChild(al);
+    const ar = document.createElement('div'); ar.className='field';
+    const arl = document.createElement('label'); arl.textContent='音频路径（\\au）';
+    const audioI = makeInput('text-input', '相对本文件的路径，如 audio/bgm.mp3，可留空', b.audio || '');
+    audioI.oninput = function(){ b.audio = audioI.value; updateOutput(); };
+    ar.appendChild(arl); ar.appendChild(audioI); auSec.appendChild(ar);
+    body.appendChild(auSec);
+
+    // 局部样式
+    const fmtSec = document.createElement('div'); fmtSec.className='modal-section';
+    const fl = document.createElement('div'); fl.className='section-label'; fl.textContent='局部样式（颜色 / 加粗 / 中划线 / 字号）';
+    fmtSec.appendChild(fl);
+    b.formats.forEach(function(f, fi){ fmtSec.appendChild(formatRow(b, f, fi, refresh)); });
+    const addF = document.createElement('button');
+    addF.className='btn add small'; addF.textContent='+ 样式';
+    addF.onclick = function(){ b.formats.push({kind:'color', target:'', occurrence:1, color:'#e00000'}); refresh(); updateOutput(); };
+    fmtSec.appendChild(addF);
+    body.appendChild(fmtSec);
+
+    // 表格
+    const tbSec = document.createElement('div'); tbSec.className='modal-section';
+    const tbl = document.createElement('div'); tbl.className='section-label'; tbl.textContent='表格（\\tb）';
+    tbSec.appendChild(tbl);
+    const tbInfo = document.createElement('div'); tbInfo.className='tb-hint';
+    tbInfo.textContent = b.tables.length
+      ? ('该段落有 ' + b.tables.length + ' 个表格：' + b.tables.map(function(t, i){ return '#' + (i+1) + ' ' + tableSummary(t); }).join('；'))
+      : '该段落还没有表格。';
+    tbSec.appendChild(tbInfo);
+    const openTb = document.createElement('button');
+    openTb.className='btn add small'; openTb.textContent='⊞ 打开表格编辑器';
+    openTb.onclick = function(){
+      if(modalEl){ modalEl.remove(); modalEl = null; }
+      openTableEditor(idx);
+    };
+    tbSec.appendChild(openTb);
+    body.appendChild(tbSec);
+
+    // 关联跳转
+    const glSec = document.createElement('div'); glSec.className='modal-section';
+    const gl = document.createElement('div'); gl.className='section-label'; gl.textContent='关联跳转（\\gl）';
+    glSec.appendChild(gl);
+    b.links.forEach(function(l, li){ glSec.appendChild(linkRow(b, l, li, refresh)); });
+    const addL = document.createElement('button');
+    addL.className='btn add small'; addL.textContent='+ 关联';
+    addL.onclick = function(){ b.links.push({ content:'', fileName:'' }); refresh(); updateOutput(); };
+    glSec.appendChild(addL);
+    body.appendChild(glSec);
+
+    // 段落操作：前后插入
+    const insSec = document.createElement('div'); insSec.className='modal-section';
+    const il = document.createElement('div'); il.className='section-label'; il.textContent='段落操作';
+    insSec.appendChild(il);
+    const irow = document.createElement('div'); irow.className='insert-row';
+    const before = document.createElement('button'); before.className='btn'; before.textContent='↤ 在前面插入段落';
+    before.onclick = function(){ insertParagraphAt(idx, 'before'); };
+    const after = document.createElement('button'); after.className='btn'; after.textContent='在后面插入段落 ↦';
+    after.onclick = function(){ insertParagraphAt(idx, 'after'); };
+    irow.appendChild(before); irow.appendChild(after); insSec.appendChild(irow);
+    body.appendChild(insSec);
+
+    modal.appendChild(body);
+
+    const foot = document.createElement('div'); foot.className='modal-foot';
+    const done = document.createElement('button'); done.className='btn primary'; done.textContent='完成'; done.onclick = closeModal;
+    foot.appendChild(done); modal.appendChild(foot);
+  }
+  function insertParagraphAt(idx, pos){
+    const at = (pos === 'before') ? idx : idx + 1;
+    state.blocks.splice(at, 0, newParagraph());
+    if(modalEl){ modalEl.remove(); modalEl = null; }
+    renderEditor(); updateOutput();
+    toast(pos === 'before' ? '已在前面插入段落' : '已在后面插入段落');
+  }
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && modalEl){ closeModal(); } });
+
+  function formatRow(b, f, fi, refresh){
+    const doRefresh = refresh || function(){ renderEditor(); };
+    const row = document.createElement('div'); row.className='fmt-row';
+    const kind = document.createElement('select'); kind.className='select';
+    [['color','颜色'],['bold','加粗'],['strike','中划线'],['fontSize','字号']].forEach(function(pair){
+      const o = document.createElement('option'); o.value = pair[0]; o.textContent = pair[1]; kind.appendChild(o);
+    });
+    kind.value = f.kind;
+    kind.onchange = function(){
+      f.kind = kind.value;
+      if(f.kind === 'fontSize' && f.size === undefined) f.size = '';
+      doRefresh(); updateOutput();
+    };
+
+    const target = makeInput('text-input grow', '目标文字', f.target);
+    target.oninput = function(){ f.target = target.value; updateOutput(); };
+
+    const occ = document.createElement('input');
+    occ.type='number'; occ.min=1; occ.className='text-input tiny'; occ.title='第几次出现（从1开始）';
+    occ.value = f.occurrence;
+    occ.oninput = function(){ f.occurrence = Math.max(1, parseInt(occ.value,10) || 1); updateOutput(); };
+
+    row.appendChild(kind); row.appendChild(target); row.appendChild(occ);
+
+    if(f.kind === 'color'){
+      const col = document.createElement('input');
+      col.type='color'; col.className='color-input'; col.value = f.color || '#e00000';
+      col.oninput = function(){ f.color = col.value; updateOutput(); };
+      row.appendChild(col);
+    } else if(f.kind === 'fontSize'){
+      const size = document.createElement('input');
+      size.type='text'; size.className='text-input tiny'; size.style.maxWidth='6rem';
+      size.placeholder='如 18'; size.title='字号（纯数字按 px 处理，也可写 1.2rem / 120%）';
+      size.value = f.size || '';
+      size.oninput = function(){ f.size = size.value; updateOutput(); };
+      row.appendChild(size);
+    }
+    const del = document.createElement('button');
+    del.className='btn icon danger'; del.textContent='✕'; del.title='删除此样式';
+    del.onclick = function(){ b.formats.splice(fi,1); doRefresh(); updateOutput(); };
+    row.appendChild(del);
+    return row;
+  }
+
+  function linkRow(b, l, li, refresh){
+    const doRefresh = refresh || function(){ renderEditor(); };
+    const row = document.createElement('div'); row.className='fmt-row';
+    const content = makeInput('text-input grow', '定位文本（目标文件里要定位的文字）', l.content || '');
+    content.oninput = function(){ l.content = content.value; updateOutput(); };
+    const fileName = makeInput('text-input grow', '目标文件名（如 示例文件.mxsday）', l.fileName || '');
+    fileName.oninput = function(){ l.fileName = fileName.value; updateOutput(); };
+    const del = document.createElement('button');
+    del.className='btn icon danger'; del.textContent='✕'; del.title='删除此关联';
+    del.onclick = function(){ b.links.splice(li,1); doRefresh(); updateOutput(); };
+    row.appendChild(content); row.appendChild(fileName); row.appendChild(del);
+    return row;
+  }
+
+  /* ============ 表格编辑弹窗 ============ */
+  function openTableEditor(idx){
+    const b = state.blocks[idx];
+    if(!b || b.type !== 'paragraph') return;
+    if(!b.tables) b.tables = [];
+    const overlay = document.createElement('div'); overlay.className='modal-overlay';
+    overlay.addEventListener('mousedown', function(e){ if(e.target === overlay) closeModal(); });
+    const modal = document.createElement('div'); modal.className='modal wide';
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    modalEl = overlay;
+    buildTableEditor(modal, idx);
+  }
+
+  function buildTableEditor(modal, idx){
+    const b = state.blocks[idx];
+    if(!b) return;
+    if(!b.tables) b.tables = [];
+    let paraNo = 0; for(let i=0;i<=idx;i++){ if(state.blocks[i].type==='paragraph') paraNo++; }
+    const refresh = function(){ buildTableEditor(modal, idx); };
+    modal.innerHTML = '';
+
+    const head = document.createElement('div'); head.className='modal-head';
+    const h = document.createElement('h3'); h.textContent = '段落 ' + paraNo + ' · 表格（\\tb）';
+    const x = document.createElement('button'); x.className='btn icon'; x.textContent='✕'; x.title='关闭'; x.onclick = closeModal;
+    head.appendChild(h); head.appendChild(x); modal.appendChild(head);
+
+    const body = document.createElement('div'); body.className='modal-body';
+
+    if(!b.tables.length){
+      const empty = document.createElement('div'); empty.className='tb-empty';
+      empty.textContent = '这个段落还没有表格。';
+      body.appendChild(empty);
+    }
+    b.tables.forEach(function(tbl, ti){
+      if(!tbl.rows || !tbl.rows.length) tbl.rows = [['',''],['','']];
+      body.appendChild(tableEditorCard(b, tbl, ti, refresh));
+    });
+
+    const addWrap = document.createElement('div'); addWrap.className='insert-row';
+    const add = document.createElement('button'); add.className='btn add small'; add.textContent='+ 新建表格';
+    add.onclick = function(){ b.tables.push(newTable(2,2)); refresh(); updateOutput(); };
+    addWrap.appendChild(add);
+    body.appendChild(addWrap);
+
+    const hint = document.createElement('div'); hint.className='tb-hint';
+    hint.textContent = '格式：\\tb(段落号[单元格,单元格;单元格,单元格;]{宽,高});　行用分号，列用逗号；行数≥2 时首行在查看器中显示为表头。';
+    body.appendChild(hint);
+    modal.appendChild(body);
+
+    const foot = document.createElement('div'); foot.className='modal-foot';
+    const done = document.createElement('button'); done.className='btn primary'; done.textContent='完成'; done.onclick = closeModal;
+    foot.appendChild(done); modal.appendChild(foot);
+  }
+
+  function tableEditorCard(b, tbl, ti, refresh){
+    if(!tbl.rows || !tbl.rows.length) tbl.rows = [['',''],['','']];
+    const cols = tableCols(tbl);
+    const card = document.createElement('div'); card.className='tb-card';
+
+    const headRow = document.createElement('div'); headRow.className='tb-card-head';
+    const title = document.createElement('div'); title.className='tb-card-title';
+    title.textContent = '表格 ' + (ti+1) + ' · ' + tableSummary(tbl);
+    headRow.appendChild(title);
+
+    const toolbar = document.createElement('div'); toolbar.className='tb-toolbar';
+    const mkBtn = function(text, tip, fn){
+      const el = document.createElement('button');
+      el.type = 'button'; el.className='tb-btn'; el.textContent = text; el.title = tip; el.onclick = fn;
+      return el;
+    };
+    toolbar.appendChild(mkBtn('＋ 行', '在底部添加一行', function(){
+      tbl.rows.push(new Array(cols).fill('')); refresh(); updateOutput();
+    }));
+    toolbar.appendChild(mkBtn('－ 行', '删除最后一行', function(){
+      if(tbl.rows.length <= 1){ toast('至少保留一行'); return; }
+      tbl.rows.pop(); refresh(); updateOutput();
+    }));
+    toolbar.appendChild(mkBtn('＋ 列', '在右侧添加一列', function(){
+      tbl.rows.forEach(function(r){ while(r.length < cols) r.push(''); r.push(''); });
+      refresh(); updateOutput();
+    }));
+    toolbar.appendChild(mkBtn('－ 列', '删除最后一列', function(){
+      if(cols <= 1){ toast('至少保留一列'); return; }
+      tbl.rows.forEach(function(r){ r.pop(); });
+      refresh(); updateOutput();
+    }));
+    const delTb = mkBtn('删除表格', '删除这个表格', function(){
+      b.tables.splice(ti, 1); refresh(); updateOutput();
+    });
+    delTb.classList.add('danger');
+    toolbar.appendChild(delTb);
+    headRow.appendChild(toolbar);
+    card.appendChild(headRow);
+
+    // 宽 / 高
+    const sizeRow = document.createElement('div'); sizeRow.className='tb-size-row';
+    const wLabel = document.createElement('label'); wLabel.textContent='宽';
+    const wI = makeInput('text-input tb-size', '如 320 / 60%（留空自适应）', tbl.width || '');
+    wI.oninput = function(){ tbl.width = wI.value; updateOutput(); };
+    const hLabel = document.createElement('label'); hLabel.textContent='高';
+    const hI = makeInput('text-input tb-size', '如 180（留空自适应）', tbl.height || '');
+    hI.oninput = function(){ tbl.height = hI.value; updateOutput(); };
+    sizeRow.appendChild(wLabel); sizeRow.appendChild(wI);
+    sizeRow.appendChild(hLabel); sizeRow.appendChild(hI);
+    card.appendChild(sizeRow);
+
+    // 单元格网格
+    const wrap = document.createElement('div'); wrap.className='tb-grid-wrap';
+    const grid = document.createElement('table'); grid.className='tb-grid';
+
+    const thead = document.createElement('thead');
+    const htr = document.createElement('tr');
+    const corner = document.createElement('th'); corner.textContent=''; htr.appendChild(corner);
+    for(let c = 0; c < cols; c++){
+      const th = document.createElement('th'); th.textContent = '列 ' + (c+1); htr.appendChild(th);
+    }
+    thead.appendChild(htr); grid.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    tbl.rows.forEach(function(row, r){
+      const tr = document.createElement('tr');
+      if(r === 0 && tbl.rows.length > 1) tr.className = 'tb-head-row';
+      const th = document.createElement('th'); th.textContent = '行 ' + (r+1); tr.appendChild(th);
+      for(let c = 0; c < cols; c++){
+        const td = document.createElement('td');
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.className = 'cell-input';
+        inp.value = row[c] == null ? '' : row[c];
+        inp.placeholder = (r === 0 && tbl.rows.length > 1) ? '表头' : '内容';
+        inp.oninput = function(){ row[c] = inp.value; updateOutput(); };
+        td.appendChild(inp); tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    });
+    grid.appendChild(tbody);
+    wrap.appendChild(grid);
+    card.appendChild(wrap);
+    return card;
+  }
+
+  /* ============ 表格（\tb）解析 / 导出 / 渲染 ============ */
+  function newTable(rows, cols){
+    rows = Math.max(1, rows || 2); cols = Math.max(1, cols || 2);
+    const data = [];
+    for(let r = 0; r < rows; r++){
+      const row = [];
+      for(let c = 0; c < cols; c++) row.push('');
+      data.push(row);
+    }
+    return { rows:data, width:'', height:'' };
+  }
+  function tableCols(tbl){
+    if(!tbl || !tbl.rows || !tbl.rows.length) return 0;
+    return tbl.rows.reduce(function(m, r){ return Math.max(m, r.length); }, 0);
+  }
+  function tableSummary(tbl){
+    return ((tbl && tbl.rows) ? tbl.rows.length : 0) + ' 行 × ' + tableCols(tbl) + ' 列';
+  }
+  // 单个宽/高值规范化：320 / 320px / 60% / 1.5rem；空或非法返回 ''
+  function normTbLen(value){
+    const s = String(value == null ? '' : value).trim().replace(/["'“”‘’\s]/g, '');
+    if(!s) return '';
+    const m = s.match(/^(\d+(?:\.\d+)?)([a-z%]*)$/i);
+    if(!m) return '';
+    const unit = (m[2] || 'px').toLowerCase();
+    if(!/^(px|%|rem|em|vw|vh|vmin|vmax)$/.test(unit)) return '';
+    return m[1] + unit;
+  }
+  // 导出用的 {宽,高}：只写高时用 auto 占位
+  function tbSizeToCode(tbl){
+    const w = normTbLen(tbl && tbl.width);
+    const h = normTbLen(tbl && tbl.height);
+    if(!w && !h) return '';
+    return (w || 'auto') + ',' + (h || 'auto');
+  }
+  // 解析查看器写法的 {320,180} / {320x180} / {auto,180}
+  function parseTbSizeParts(raw){
+    const out = { width:'', height:'' };
+    let s = String(raw || '').replace(/["'“”‘’\s]/g, '');
+    if(!s) return out;
+    let parts = s.split(/[,，]/).filter(Boolean);
+    if(parts.length === 1){
+      const pair = parts[0].match(/^(\d+(?:\.\d+)?[a-z%]*)[x×*](\d+(?:\.\d+)?[a-z%]*)$/i);
+      if(pair) parts = [pair[1], pair[2]];
+    }
+    const pick = function(v){ if(!v || /^auto$/i.test(v)) return ''; return normTbLen(v); };
+    out.width = pick(parts[0]);
+    out.height = pick(parts[1]);
+    return out;
+  }
+  // 与查看器一致：行用 ; / ；，列用半角逗号，末尾分号可留
+  function parseTbTable(rawCells, rawSize){
+    const rows = [];
+    String(rawCells || '').split(/[;；]/).forEach(function(rowText){
+      const t = rowText.trim();
+      if(!t) return;
+      const cells = t.split(',').map(function(c){ return c.trim(); });
+      while(cells.length > 1 && cells[cells.length - 1] === '') cells.pop();
+      rows.push(cells);
+    });
+    if(!rows.length) return null;
+    const cols = rows.reduce(function(max, r){ return Math.max(max, r.length); }, 0);
+    rows.forEach(function(r){ while(r.length < cols) r.push(''); });
+    const size = parseTbSizeParts(rawSize);
+    return { rows:rows, width:size.width, height:size.height };
+  }
+  // 代码行插入时的单元格规范化
+  function normalizeTbCells(raw){
+    const rows = [];
+    String(raw || '').split(/[;；]/).forEach(function(rowText){
+      const t = rowText.trim();
+      if(t) rows.push(t);
+    });
+    if(!rows.length) return '';
+    return rows.join(';') + ';';
+  }
+  function tableToCode(id, tbl){
+    const rows = (tbl && tbl.rows) || [];
+    if(!rows.length) return null;
+    const cols = tableCols(tbl);
+    const allEmpty = rows.every(function(r){
+      return r.every(function(c){ return !String(c == null ? '' : c).trim(); });
+    });
+    if(allEmpty) return null;                    // 全空表格不导出，避免垃圾指令
+    const cells = rows.map(function(r){
+      const line = [];
+      for(let c = 0; c < cols; c++){
+        line.push(String(r[c] == null ? '' : r[c]).replace(/[\r\n]+/g, ' ').trim());
+      }
+      return line.join(',');
+    }).join(';') + ';';
+    const size = tbSizeToCode(tbl);
+    return '\\tb(' + id + '[' + cells + ']' + (size ? '{' + size + '}' : '') + ');';
+  }
+  // 预览渲染（规则对齐查看器：行数≥2 时首行作表头）
+  function createTableBox(tbl){
+    if(!tbl || !tbl.rows || !tbl.rows.length) return null;
+    const block = document.createElement('div');
+    block.className = 'tb-block';
+    const table = document.createElement('table');
+    table.className = 'tb-table';
+
+    const w = normTbLen(tbl.width), h = normTbLen(tbl.height);
+    if(w){ table.style.width = w; table.style.tableLayout = 'fixed'; }
+    if(h) table.style.height = h;
+
+    const cellText = function(cell){ return cell === '' ? '\u00a0' : cell; };
+    const withHeader = tbl.rows.length > 1;
+
+    if(withHeader){
+      const thead = document.createElement('thead');
+      const tr = document.createElement('tr');
+      tbl.rows[0].forEach(function(cell){
+        const th = document.createElement('th');
+        th.textContent = cellText(cell);
+        tr.appendChild(th);
+      });
+      thead.appendChild(tr);
+      table.appendChild(thead);
+    }
+
+    const tbody = document.createElement('tbody');
+    for(let r = withHeader ? 1 : 0; r < tbl.rows.length; r++){
+      const tr = document.createElement('tr');
+      tbl.rows[r].forEach(function(cell){
+        const td = document.createElement('td');
+        td.textContent = cellText(cell);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    block.appendChild(table);
+    return block;
+  }
+
+  /* ============ 生成 .mxsday ============ */
+  function buildMXSday(){
+    const out = [];
+    state.others.forEach(function(o){
+      const k = o.key.trim();
+      if(!k) return;
+      out.push('\\o(' + k + '[' + o.value + ']);');
+    });
+    if(state.mainTitle.trim()){
+      out.push('\\t(0[' + state.mainTitle + ']);');
+    }
+    let paraId = 0;
+    state.blocks.forEach(function(b){
+      if(b.type === 'section'){
+        if(!b.text.trim()) return;
+        out.push('\\t(' + b.level + '[' + b.text + ']);');
+        return;
+      }
+      paraId++;
+      const id = paraId;
+      out.push('\\w(' + id + '[' + b.text + ']);');
+      b.formats.forEach(function(f){
+        if(!f.target) return;
+        const occ = Math.max(1, parseInt(f.occurrence,10) || 1);
+        if(f.kind === 'color'){
+          out.push('\\!(' + id + '[...' + f.target + '...]{' + (f.color || '#e00000') + '}~' + occ + ');');
+        } else if(f.kind === 'bold'){
+          out.push('\\cb(' + id + '[...' + f.target + '...]~' + occ + ');');
+        } else if(f.kind === 'strike'){
+          out.push('\\el(' + id + '[...' + f.target + '...]~' + occ + ');');
+        } else if(f.kind === 'fontSize'){
+          const size = (f.size || '').trim();
+          if(size) out.push('\\px(' + id + '[...' + f.target + '...]{' + size + '}~' + occ + ');');
+        }
+      });
+      if(b.pic && b.pic.trim()) out.push('\\pic(' + id + '[' + b.pic.trim() + ']);');
+      if(b.picSize && b.picSize.trim()) out.push('\\pic!(' + id + '[' + b.picSize.trim() + ']);');
+      if(b.offset && b.offset.trim()) out.push('\\x(' + id + '[' + b.offset.trim().replace(/\s*,\s*/g, ',') + ']);');
+      if(b.center) out.push('\\ex(' + id + ');');
+      if(b.audio && b.audio.trim()) out.push('\\au(' + id + '[' + b.audio.trim() + ']);');
+      (b.tables || []).forEach(function(tbl){
+        const line = tableToCode(id, tbl);
+        if(line) out.push(line);
+      });
+      (b.links || []).forEach(function(l){
+        const fn = (l.fileName || '').trim();
+        if(!fn) return;
+        out.push('\\gl(' + id + '[' + (l.content || '') + ']{' + fn + '});');
+      });
+    });
+    return out.join('\n');
+  }
+
+  /* ============ 解析导入 .mxsday ============ */
+  function parseMXSday(text){
+    const lines = text.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l !== ''; });
+    const reT  = /^\\t\((\d)\[([^\]]*)\]\);$/;
+    const reW  = /^\\w\((\d+)\[([^\]]*)\]\);$/;
+    const reC  = /^\\!\((\d+)\[\.\.\.(.*?)\.\.\.\]\{([^}]+)\}~(\d+)\);$/;
+    const reB  = /^\\cb\((\d+)\[\.\.\.(.*?)\.\.\.\]~(\d+)\);$/;
+    const reEl = /^\\el\((\d+)\[\.\.\.(.*?)\.\.\.\]~(\d+)\);$/;
+    const rePx = /^\\px\((\d+)\[\.\.\.(.*?)\.\.\.\]\{([^}]+)\}~(\d+)\);$/;
+    const rePS = /^\\pic!\((\d+)\[([^\]]*)\]\);$/;
+    const reP  = /^\\pic\((\d+)\[([^\]]*)\]\);$/;
+    const reX  = /^\\x\((\d+)\[([^\]]*)\]\);$/;
+    const reEx = /^\\ex\((\d+)\);$/;
+    const reAu = /^\\au\((\d+)\[([^\]]*)\]\);$/;
+    const reGl = /^\\gl\((\d+)\[(.*?)\]\{([^}]+)\}\);$/;
+    const reTb = /^\\tb\((\d+)\[([^\]]*)\]\s*(?:\{([^}]*)\}\s*)?\);$/;
+    const reO  = /^\\o\(([^\[\]]+)\[([^\]]*)\]\);$/;
+
+    const ordered = [];
+    const paragraphsMap = new Map();
+    const colorOv = [], boldOv = [], strikeOv = [], pxOv = [];
+    const picsMap = new Map(), picszMap = new Map();
+    const offsetsMap = new Map(), audioMap = new Map();
+    const centerSet = new Set();
+    const glOv = [];
+    const tbOv = [];
+    const others = [];
+    let m;
+
+    lines.forEach(function(line){
+      if((m = line.match(reT)))      ordered.push({ type:'title', level: parseInt(m[1],10), text:m[2] });
+      else if((m = line.match(reW))){ paragraphsMap.set(parseInt(m[1],10), m[2]); ordered.push({ type:'paragraph', id: parseInt(m[1],10) }); }
+      else if((m = line.match(reC)))  colorOv.push({ id: parseInt(m[1],10), target:m[2], color:m[3].trim(), occ: Math.max(1, parseInt(m[4],10)||1) });
+      else if((m = line.match(reB)))  boldOv.push({ id: parseInt(m[1],10), target:m[2], occ: Math.max(1, parseInt(m[3],10)||1) });
+      else if((m = line.match(reEl))) strikeOv.push({ id: parseInt(m[1],10), target:m[2], occ: Math.max(1, parseInt(m[3],10)||1) });
+      else if((m = line.match(rePx))) pxOv.push({ id: parseInt(m[1],10), target:m[2], size:m[3].trim(), occ: Math.max(1, parseInt(m[4],10)||1) });
+      else if((m = line.match(rePS))) picszMap.set(parseInt(m[1],10), m[2].trim());
+      else if((m = line.match(reP)))  picsMap.set(parseInt(m[1],10), m[2].trim());
+      else if((m = line.match(reX)))  offsetsMap.set(parseInt(m[1],10), m[2].trim());
+      else if((m = line.match(reEx))) centerSet.add(parseInt(m[1],10));
+      else if((m = line.match(reAu))) audioMap.set(parseInt(m[1],10), m[2].trim());
+      else if((m = line.match(reGl))) glOv.push({ id: parseInt(m[1],10), content:m[2], fileName:m[3].trim() });
+      else if((m = line.match(reTb))){
+        const tb = parseTbTable(m[2], m[3]);
+        if(tb) tbOv.push({ id: parseInt(m[1],10), table: tb });
+      }
+      else if((m = line.match(reO)))  others.push({ key:m[1], value:m[2] });
+    });
+
+    const st = { mainTitle:'', others:[], blocks:[] };
+    let mainSet = false;
+    ordered.forEach(function(t){
+      if(t.type === 'title'){
+        if(t.level === 0 && !mainSet){ st.mainTitle = t.text; mainSet = true; }
+        else { st.blocks.push({ type:'section', level: (t.level === 0 ? 1 : t.level), text:t.text, collapsed:false }); }
+      } else if(t.type === 'paragraph'){
+        const id = t.id;
+        const block = {
+          type:'paragraph',
+          text: paragraphsMap.has(id) ? paragraphsMap.get(id) : '',
+          pic: picsMap.get(id) || '',
+          picSize: picszMap.get(id) || '',
+          offset: offsetsMap.get(id) || '',
+          center: centerSet.has(id),
+          audio: audioMap.get(id) || '',
+          links: [],
+          tables: [],
+          formats: []
+        };
+        colorOv.filter(function(o){ return o.id === id; }).forEach(function(o){
+          block.formats.push({ kind:'color', target:o.target, occurrence:o.occ, color:o.color });
+        });
+        boldOv.filter(function(o){ return o.id === id; }).forEach(function(o){
+          block.formats.push({ kind:'bold', target:o.target, occurrence:o.occ, color:'#e00000' });
+        });
+        strikeOv.filter(function(o){ return o.id === id; }).forEach(function(o){
+          block.formats.push({ kind:'strike', target:o.target, occurrence:o.occ, color:'#e00000' });
+        });
+        pxOv.filter(function(o){ return o.id === id; }).forEach(function(o){
+          block.formats.push({ kind:'fontSize', target:o.target, occurrence:o.occ, size:o.size, color:'#e00000' });
+        });
+        glOv.filter(function(g){ return g.id === id; }).forEach(function(g){
+          block.links.push({ content:g.content, fileName:g.fileName });
+        });
+        tbOv.filter(function(t){ return t.id === id; }).forEach(function(t){
+          block.tables.push(t.table);
+        });
+        st.blocks.push(block);
+      }
+    });
+
+    st.others = others;
+    if(st.blocks.length === 0) st.blocks.push(newParagraph());
+    return st;
+  }
+
+  /* ============ 代码行规范化插入 ============ */
+  function normColor(c){
+    c = (c || '').trim().toLowerCase();
+    if(/^#?[0-9a-f]{3}$/.test(c)){ const h = c.replace('#',''); return '#' + h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; }
+    if(/^#?[0-9a-f]{6}$/.test(c)){ return '#' + c.replace('#',''); }
+    return c || '#e00000';
+  }
+  function normalizeCodeLine(raw){
+    let s = (raw || '').trim();
+    if(!s) return null;
+    s = s.replace(/[;；\s]+$/, '').trim();
+    if(s.charAt(0) !== '\\') s = '\\' + s;
+    let m;
+    m = s.match(/^\\t\(\s*(\d+)\s*\[(.*)\]\)$/);
+    if(m) return '\\t(' + parseInt(m[1],10) + '[' + m[2].trim() + ']);';
+    m = s.match(/^\\w\(\s*(\d+)\s*\[(.*)\]\)$/);
+    if(m) return '\\w(' + parseInt(m[1],10) + '[' + m[2] + ']);';
+    m = s.match(/^\\!\(\s*(\d+)\s*\[\.\.\.(.*?)\.\.\.\]\s*\{\s*([^}]+?)\s*\}\s*~\s*(\d+)\s*\)$/);
+    if(m) return '\\!(' + parseInt(m[1],10) + '[...' + m[2] + '...]{' + normColor(m[3]) + '}~' + Math.max(1, parseInt(m[4],10) || 1) + ');';
+    m = s.match(/^\\cb\(\s*(\d+)\s*\[\.\.\.(.*?)\.\.\.\]\s*~\s*(\d+)\s*\)$/);
+    if(m) return '\\cb(' + parseInt(m[1],10) + '[...' + m[2] + '...]~' + Math.max(1, parseInt(m[3],10) || 1) + ');';
+    m = s.match(/^\\el\(\s*(\d+)\s*\[\.\.\.(.*?)\.\.\.\]\s*~\s*(\d+)\s*\)$/);
+    if(m) return '\\el(' + parseInt(m[1],10) + '[...' + m[2] + '...]~' + Math.max(1, parseInt(m[3],10) || 1) + ');';
+    m = s.match(/^\\px\(\s*(\d+)\s*\[\.\.\.(.*?)\.\.\.\]\s*\{\s*([^}]+?)\s*\}\s*~\s*(\d+)\s*\)$/);
+    if(m) return '\\px(' + parseInt(m[1],10) + '[...' + m[2] + '...]{' + m[3].trim() + '}~' + Math.max(1, parseInt(m[4],10) || 1) + ');';
+    m = s.match(/^\\pic!\(\s*(\d+)\s*\[(.*)\]\)$/);
+    if(m) return '\\pic!(' + parseInt(m[1],10) + '[' + m[2].trim() + ']);';
+    m = s.match(/^\\pic\(\s*(\d+)\s*\[(.*)\]\)$/);
+    if(m) return '\\pic(' + parseInt(m[1],10) + '[' + m[2].trim() + ']);';
+    m = s.match(/^\\x\(\s*(\d+)\s*\[(.*)\]\)$/);
+    if(m) return '\\x(' + parseInt(m[1],10) + '[' + m[2].trim().replace(/\s*,\s*/g, ',') + ']);';
+    m = s.match(/^\\ex\(\s*(\d+)\s*\)$/);
+    if(m) return '\\ex(' + parseInt(m[1],10) + ');';
+    m = s.match(/^\\au\(\s*(\d+)\s*\[(.*)\]\)$/);
+    if(m) return '\\au(' + parseInt(m[1],10) + '[' + m[2].trim() + ']);';
+    m = s.match(/^\\tb\(\s*(\d+)\s*\[([^\]]*)\]\s*(?:\{\s*([^}]*)\s*\}\s*)?\)$/);
+    if(m){
+      const cells = normalizeTbCells(m[2]);
+      if(!cells) return null;
+      const size = (m[3] || '').trim();
+      return '\\tb(' + parseInt(m[1],10) + '[' + cells + ']' + (size ? '{' + size + '}' : '') + ');';
+    }
+    m = s.match(/^\\gl\(\s*(\d+)\s*\[(.*?)\]\s*\{\s*([^}]+?)\s*\}\)$/);
+    if(m) return '\\gl(' + parseInt(m[1],10) + '[' + m[2] + ']{' + m[3].trim() + '});';
+    m = s.match(/^\\o\(\s*([^\[\]]+?)\s*\[(.*)\]\)$/);
+    if(m) return '\\o(' + m[1].trim() + '[' + m[2] + ']);';
+    return null;
+  }
+  function insertCodeLine(){
+    const inp = document.getElementById('codeLineInput');
+    let norm = normalizeCodeLine(inp.value);
+    if(!norm){ toast('无法识别的代码行：' + inp.value); return; }
+    const ref = norm.match(/^\\(?:gl|tb)\(\s*(\d+)/);
+    if(ref){
+      const refId = parseInt(ref[1], 10);
+      if(refId < 1 || refId > paragraphCount()){
+        toast('段落号 ' + refId + ' 不存在（当前共 ' + paragraphCount() + ' 段）');
+        return;
+      }
+    }
+    if(/^\\w\(/.test(norm)){
+      const nextId = paragraphCount() + 1;
+      norm = norm.replace(/^\\w\(\s*\d+/, '\\w(' + nextId);
+    }
+    const code = buildMXSday();
+    try {
+      state = parseMXSday((code ? code + '\n' : '') + norm);
+      renderEditor(); updateOutput();
+      inp.value = '';
+      toast('已插入并规范化：' + norm);
+    } catch(err){
+      toast('插入失败：' + err.message);
+    }
+  }
+
+  /* ============ 预览渲染 ============ */
+  function findOccurrenceIndex(str, target, occurrence){
+    if(!target) return -1;
+    let index = -1, from = 0;
+    for(let c = 0; c < occurrence; c++){
+      index = str.indexOf(target, from);
+      if(index === -1) return -1;
+      from = index + target.length;
+    }
+    return index;
+  }
+  function normalizeFontSize(raw){
+    const s = (raw || '').trim();
+    if(!s) return '';
+    if(/^\d+(\.\d+)?$/.test(s)) return s + 'px';
+    return s;
+  }
+  function stylesToHtml(text, formats){
+    if(!text) return '';
+    const states = [];
+    for(let i = 0; i < text.length; i++) states.push({ bold:false, strike:false, color:null, fontSize:null });
+    (formats || []).forEach(function(f){
+      if(!f.target) return;
+      const occ = Math.max(1, parseInt(f.occurrence,10) || 1);
+      const start = findOccurrenceIndex(text, f.target, occ);
+      if(start === -1) return;
+      const end = start + f.target.length;
+      for(let i = start; i < end; i++){
+        if(f.kind === 'color') states[i].color = f.color || '#e00000';
+        else if(f.kind === 'bold') states[i].bold = true;
+        else if(f.kind === 'strike') states[i].strike = true;
+        else if(f.kind === 'fontSize'){
+          const fs = normalizeFontSize(f.size);
+          if(fs) states[i].fontSize = fs;
+        }
+      }
+    });
+    let html = '', i = 0;
+    while(i < text.length){
+      let j = i + 1;
+      while(j < text.length &&
+            states[j].bold === states[i].bold &&
+            states[j].strike === states[i].strike &&
+            states[j].color === states[i].color &&
+            states[j].fontSize === states[i].fontSize){ j++; }
+      let chunk = escapeHtml(text.slice(i, j));
+      if(states[i].color)  chunk = '<span style="color:' + states[i].color + ';">' + chunk + '</span>';
+      if(states[i].strike) chunk = '<span class="strike-text">' + chunk + '</span>';
+      if(states[i].bold)   chunk = '<span class="bold-text">' + chunk + '</span>';
+      if(states[i].fontSize) chunk = '<span style="font-size:' + states[i].fontSize + ';">' + chunk + '</span>';
+      html += chunk;
+      i = j;
+    }
+    return html;
+  }
+  function resolvePicPath(src){
+    const s = (src || '').trim();
+    if(!s) return '';
+    if(/^(https?:|data:|blob:|file:)/i.test(s)) return s;
+    if(/^[a-zA-Z]:[\\/]/.test(s)) return 'file:///' + s.replace(/\\/g, '/');
+    const rel = s.replace(/^[\\/]+/, '');
+    try { return new URL(rel, document.baseURI).href; } catch(e){ return rel; }
+  }
+  function isValidPicSize(raw){
+    const s = (raw || '').trim();
+    if(!s) return true;
+    if(/^\d+(\.\d+)?([a-z%]*)\s*[x×*]\s*\d+(\.\d+)?([a-z%]*)$/i.test(s)) return true;
+    if(/^\d+(\.\d+)?(px|%|rem|em|vw|vh|vmin|vmax)?$/i.test(s)) return true;
+    return false;
+  }
+  function parsePicSize(raw){
+    const fallback = { width:'320px', height:null };
+    const s = (raw || '').trim();
+    if(!s) return fallback;
+    const pair = s.match(/^(\d+(?:\.\d+)?)([a-z%]*)\s*[x×*]\s*(\d+(?:\.\d+)?)([a-z%]*)$/i);
+    if(pair) return { width: pair[1] + (pair[2] || 'px'), height: pair[3] + (pair[4] || 'px') };
+    const single = s.match(/^(\d+(?:\.\d+)?)([a-z%]*)$/i);
+    if(single){
+      const unit = single[2] || 'px';
+      if(!/^(px|%|rem|em|vw|vh|vmin|vmax)$/i.test(unit)) return fallback;
+      return { width: single[1] + unit, height:null };
+    }
+    return fallback;
+  }
+  function createPicBox(src, sizeRaw, onStatus){
+    const url = resolvePicPath(src);
+    if(!url){ if(onStatus) onStatus('fail'); return null; }
+    const box = document.createElement('div'); box.className='pic-block';
+    const img = document.createElement('img');
+    img.className='pic-img'; img.loading='lazy'; img.alt = src; img.src = url;
+    const size = parsePicSize(sizeRaw);
+    img.style.width = size.width;
+    if(size.height) img.style.height = size.height;
+    img.addEventListener('load', function(){ if(onStatus) onStatus('ok'); });
+    img.addEventListener('error', function(){
+      if(onStatus) onStatus('fail');
+      box.innerHTML = '';
+      const tip = document.createElement('div');
+      tip.className='pic-missing';
+      tip.textContent = '图片加载失败：' + url;
+      box.appendChild(tip);
+    });
+    box.appendChild(img);
+    return box;
+  }
+  function createAudioBox(src, onStatus){
+    const url = resolvePicPath(src);
+    if(!url){ if(onStatus) onStatus('fail'); return null; }
+    const box = document.createElement('div'); box.className='audio-block';
+    const audio = document.createElement('audio');
+    audio.className='audio-el'; audio.controls = true; audio.preload = 'metadata'; audio.src = url;
+    audio.addEventListener('loadedmetadata', function(){ if(onStatus) onStatus('ok'); });
+    audio.addEventListener('error', function(){
+      if(onStatus) onStatus('fail');
+      box.innerHTML = '';
+      const tip = document.createElement('div');
+      tip.className='pic-missing';
+      tip.textContent = '音频加载失败：' + url;
+      box.appendChild(tip);
+    });
+    box.appendChild(audio);
+    return box;
+  }
+  function applyOffsetStyles(el, raw){
+    const s = (raw || '').trim();
+    if(!s) return;
+    const norm = function(v){ return /^-?\d+(\.\d+)?$/.test(v.trim()) ? v.trim() + 'px' : v.trim(); };
+    if(s.includes(',')){
+      const parts = s.split(',');
+      el.style.marginLeft = norm(parts[0] || '0');
+      el.style.marginRight = norm(parts[1] !== undefined ? parts[1] : '0');
+    } else {
+      el.style.marginLeft = norm(s);
+    }
+  }
+  function createGlBubble(link){
+    const bubble = document.createElement('div');
+    bubble.className = 'gl-bubble';
+
+    const title = document.createElement('div');
+    title.className = 'gl-bubble-title';
+    title.textContent = '关联:' + ((link.fileName || '').trim() || '（未指定文件）');
+
+    const content = document.createElement('div');
+    content.className = 'gl-bubble-content';
+    content.textContent = (link.content || '').trim() ? ('定位文本：' + link.content) : '（未填写定位文本）';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'gl-bubble-btn';
+    btn.textContent = '打开';
+    btn.title = '预览中不可跳转，导出后在日记查看器中可用';
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      toast('预览中不可跳转，导出后在日记查看器中可用');
+    });
+
+    bubble.appendChild(title);
+    bubble.appendChild(content);
+    bubble.appendChild(btn);
+    bubble.addEventListener('click', function(){ bubble.classList.toggle('expanded'); });
+    return bubble;
+  }
+  function formatCreatetime(str){
+    const m = String(str).match(/^(\d{4})y(\d{1,2})m(\d{1,2})d$/);
+    if(m){
+      const mo = m[2].padStart(2,'0');
+      const d = m[3].padStart(2,'0');
+      return m[1] + '年' + mo + '月' + d + '日';
+    }
+    return str;
+  }
+  function renderPreview(){
+    const root = document.getElementById('preview');
+    root.innerHTML = '';
+
+    const validOthers = state.others.filter(function(o){ return o.key.trim() !== ''; });
+    if(validOthers.length){
+      const box = document.createElement('div'); box.className='other-box';
+      validOthers.forEach(function(o){
+        const item = document.createElement('div'); item.className='other-item';
+        let val = o.value;
+        if(o.key.toLowerCase() === 'createtime') val = formatCreatetime(val);
+        item.innerHTML = '<span class="other-key">' + escapeHtml(o.key) + '</span>' +
+                         '<span class="other-value">' + escapeHtml(val) + '</span>';
+        box.appendChild(item);
+      });
+      root.appendChild(box);
+    }
+
+    if(state.mainTitle.trim()){
+      const t = document.createElement('div'); t.className='main-title'; t.textContent = state.mainTitle;
+      root.appendChild(t);
+    }
+
+    let anyParagraph = false;
+    let pid = 0;
+    state.blocks.forEach(function(b){
+      if(b.type === 'section'){
+        if(!b.text.trim()) return;
+        const h = document.createElement('div'); h.className='section-title'; h.textContent = b.text;
+        root.appendChild(h);
+      } else {
+        anyParagraph = true;
+        pid++;
+        const wrap = document.createElement('div'); wrap.className='para-wrap';
+        const p = document.createElement('div'); p.className='paragraph';
+        p.innerHTML = stylesToHtml(b.text, b.formats);
+
+        // \x 左右偏移（作用在外层包裹，段落和关联气泡一起缩进）
+        if(b.offset && b.offset.trim()) applyOffsetStyles(wrap, b.offset);
+        // \ex 整段居中
+        if(b.center) p.style.textAlign = 'center';
+
+        if(b.pic && b.pic.trim()){
+          imageStatus[pid] = 'loading';
+          const curPid = pid;
+          const picBox = createPicBox(b.pic, b.picSize, function(status){
+            imageStatus[curPid] = status; updateDebug();
+          });
+          if(picBox) p.appendChild(picBox);
+        } else {
+          delete imageStatus[pid];
+        }
+
+        // \au 音频
+        if(b.audio && b.audio.trim()){
+          audioStatus[pid] = 'loading';
+          const curPid = pid;
+          const audioBox = createAudioBox(b.audio, function(status){
+            audioStatus[curPid] = status; updateDebug();
+          });
+          if(audioBox) p.appendChild(audioBox);
+        } else {
+          delete audioStatus[pid];
+        }
+
+        // \tb 表格：紧跟在段落后面
+        (b.tables || []).forEach(function(tbl){
+          const box = createTableBox(tbl);
+          if(box) p.appendChild(box);
+        });
+
+        wrap.appendChild(p);
+        root.appendChild(wrap);
+
+        // \gl 关联气泡：挂在对应段落下方（只显示会真正导出的关联）
+        (b.links || []).forEach(function(l){
+          if(!(l.fileName || '').trim()) return;
+          wrap.appendChild(createGlBubble(l));
+        });
+      }
+    });
+
+    if(!anyParagraph && !state.mainTitle.trim() && validOthers.length === 0){
+      const e = document.createElement('div'); e.className='empty-note'; e.textContent = '（空白日记）';
+      root.appendChild(e);
+    }
+  }
+
+  /* ============ 渲染区 debug 状态 ============ */
+  function updateDebug(){
+    const box = document.getElementById('debugBox');
+    if(!box) return;
+    box.innerHTML = '';
+
+    const code = buildMXSday();
+    const paraBlocks = state.blocks.filter(function(b){ return b.type === 'paragraph'; });
+    const secBlocks = state.blocks.filter(function(b){ return b.type === 'section' && b.text.trim(); });
+    let fmtCount = 0, tbCount = 0;
+    paraBlocks.forEach(function(b){
+      fmtCount += b.formats.filter(function(f){ return f.target; }).length;
+      tbCount += (b.tables || []).length;
+    });
+    const othersCount = state.others.filter(function(o){ return o.key.trim(); }).length;
+    const lineCount = code ? code.split('\n').length : 0;
+
+    const title = document.createElement('div'); title.className='debug-title';
+    title.textContent = 'debug' + new Date().toLocaleTimeString('zh-CN', {hour12:false});
+    box.appendChild(title);
+
+    const stats = document.createElement('div'); stats.className='debug-stats';
+    [['段落', paraBlocks.length], ['小标题', secBlocks.length], ['样式', fmtCount],
+     ['表格', tbCount], ['其他信息', othersCount], ['代码行', lineCount], ['字符', code.length]].forEach(function(pair){
+      const s = document.createElement('span'); s.className='debug-stat';
+      s.innerHTML = pair[0] + ' <b>' + pair[1] + '</b>';
+      stats.appendChild(s);
+    });
+    box.appendChild(stats);
+
+    const mediaMap = { ok:'加载成功', fail:'加载失败', loading:'加载中…' };
+
+    paraBlocks.forEach(function(b, i){
+      if(!(b.pic && b.pic.trim())) return;
+      const st = imageStatus[i+1];
+      const line = document.createElement('div');
+      line.className = (st === 'ok') ? 'debug-ok' : 'debug-warn';
+      line.textContent = '· 段落 ' + (i+1) + ' 配图：' + (mediaMap[st] || '加载中…');
+      box.appendChild(line);
+    });
+
+    paraBlocks.forEach(function(b, i){
+      if(!(b.audio && b.audio.trim())) return;
+      const st = audioStatus[i+1];
+      const line = document.createElement('div');
+      line.className = (st === 'ok') ? 'debug-ok' : 'debug-warn';
+      line.textContent = '· 段落 ' + (i+1) + ' 音频：' + (mediaMap[st] || '加载中…');
+      box.appendChild(line);
+    });
+
+    const warnings = [];
+    paraBlocks.forEach(function(b, i){
+      const pid = i + 1;
+      b.formats.forEach(function(f){
+        if(!f.target) return;
+        const occ = Math.max(1, parseInt(f.occurrence,10) || 1);
+        if(findOccurrenceIndex(b.text, f.target, occ) === -1){
+          const total = b.text.split(f.target).length - 1;
+          warnings.push('段落 ' + pid + '：样式目标「' + f.target + '」第 ' + occ + ' 次未找到（实际 ' + total + ' 次）');
+        }
+      });
+      if(b.picSize && b.picSize.trim() && !isValidPicSize(b.picSize))
+        warnings.push('段落 ' + pid + '：配图尺寸「' + b.picSize + '」格式无效');
+      if(b.picSize && b.picSize.trim() && !(b.pic && b.pic.trim()))
+        warnings.push('段落 ' + pid + '：设置了尺寸但没有配图路径');
+      (b.links || []).forEach(function(l){
+        const fn = (l.fileName || '').trim();
+        const ct = (l.content || '').trim();
+        if(fn && !ct) warnings.push('段落 ' + pid + '：关联 \\gl 未填定位文本（将定位目标文件首个段落）');
+        if(!fn && ct) warnings.push('段落 ' + pid + '：关联 \\gl 缺少目标文件名，不会导出');
+      });
+      (b.tables || []).forEach(function(tbl, ti){
+        const rows = tbl.rows || [];
+        if(!rows.length) return;
+        let allEmpty = true;
+        rows.forEach(function(r, ri){
+          r.forEach(function(cell){
+            const text = String(cell == null ? '' : cell);
+            if(text.trim()) allEmpty = false;
+            if(/[,;；]/.test(text))
+              warnings.push('段落 ' + pid + ' 表格 ' + (ti+1) + '：第 ' + (ri+1) + ' 行有单元格含逗号/分号，导出会被拆成多格');
+          });
+        });
+        if(allEmpty) warnings.push('段落 ' + pid + ' 表格 ' + (ti+1) + '：内容全空，不会导出');
+        if(tbl.width && !normTbLen(tbl.width)) warnings.push('段落 ' + pid + ' 表格 ' + (ti+1) + '：宽度「' + tbl.width + '」格式无效');
+        if(tbl.height && !normTbLen(tbl.height)) warnings.push('段落 ' + pid + ' 表格 ' + (ti+1) + '：高度「' + tbl.height + '」格式无效');
+      });
+    });
+    const keySeen = {};
+    state.others.forEach(function(o){
+      if(!o.key.trim()) return;
+      if(keySeen[o.key]) warnings.push('其他信息 key 重复：' + o.key);
+      keySeen[o.key] = true;
+    });
+
+    if(warnings.length){
+      const w = document.createElement('div'); w.className='debug-warn';
+      w.textContent = '警告（' + warnings.length + '）';
+      box.appendChild(w);
+      const ul = document.createElement('ul'); ul.className='debug-list';
+      warnings.forEach(function(msg){ const li = document.createElement('li'); li.textContent = msg; ul.appendChild(li); });
+      box.appendChild(ul);
+    } else {
+      const ok = document.createElement('div'); ok.className='debug-ok';
+      ok.textContent = '一切正常';
+      box.appendChild(ok);
+    }
+  }
+
+  /* ============ 输出更新 ============ */
+  function updateOutput(){
+    const code = buildMXSday();
+    document.getElementById('codeOut').textContent = code || '（空）';
+    const lineCount = code ? code.split('\n').length : 0;
+    document.getElementById('stats').textContent = lineCount + ' 行 · ' + code.length + ' 字符';
+    renderPreview();
+    updateDebug();
+  }
+
+  /* ============ 顶部操作 ============ */
+  function exportFile(){
+    const code = buildMXSday();
+    const name = (state.mainTitle.trim() || '未命名').replace(/[\\/:*?"<>|]/g, '_') + '.mxsday';
+    const blob = new Blob([code], { type:'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('已导出 ' + name);
+  }
+
+  document.getElementById('btnNew').onclick = function(){
+    if(confirm('新建会清空当前内容，确定？')){
+      state = { mainTitle:'', others:[], blocks:[newParagraph()] };
+      renderEditor(); updateOutput();
+    }
+  };
+  document.getElementById('btnImport').onclick = function(){
+    document.getElementById('fileInput').click();
+  };
+  document.getElementById('fileInput').onchange = function(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(){
+      try {
+        state = parseMXSday(reader.result);
+        renderEditor(); updateOutput();
+        toast('已导入 ' + file.name);
+      } catch(err){
+        alert('导入失败：' + err.message);
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  };
+  document.getElementById('btnExport').onclick = exportFile;
+  document.getElementById('btnCopy').onclick = function(){
+    const code = buildMXSday();
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).then(function(){ toast('已复制到剪贴板'); })
+        .catch(function(){ toast('复制失败'); });
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = code; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('已复制'); } catch(e){ toast('复制失败'); }
+      ta.remove();
+    }
+  };
+
+  /* 代码行插入 */
+  const codeLineInput = document.getElementById('codeLineInput');
+  const btnInsertLine = document.getElementById('btnInsertLine');
+  btnInsertLine.onclick = insertCodeLine;
+  codeLineInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); insertCodeLine(); }
+  });
+
+  /* ============ 启动 ============ */
+  renderEditor();
+  updateOutput();
+})();
+</script>
+</body>
+</html>
