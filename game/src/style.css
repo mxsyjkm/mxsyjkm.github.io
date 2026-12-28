@@ -1,0 +1,165 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0f1115;color:#dfe3e8;
+  font-family:-apple-system,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+  overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#app{position:fixed;inset:0;overflow:hidden}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+
+/* ---------- 避难所 ---------- */
+#shelter{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 12px 120px;background:#0f1115}
+.topbar{position:sticky;top:0;z-index:20;background:#0f1115ee;backdrop-filter:blur(8px);
+  padding:12px 2px 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;
+  border-bottom:1px solid #232833}
+.money{font-size:22px;font-weight:700;color:#7ee2a8;letter-spacing:.5px}
+.money small{font-size:11px;color:#7d8798;font-weight:400;margin-left:6px}
+.stats{font-size:11px;color:#7d8798;text-align:right;line-height:1.5}
+.tb-left{min-width:0}
+.tb-left .stats{text-align:left;margin-top:2px}
+.tb-right{display:flex;gap:6px;flex:0 0 auto}
+h2.sec{font-size:13px;font-weight:600;color:#93a0b5;margin:18px 2px 8px;letter-spacing:.5px;
+  display:flex;align-items:center;gap:8px}
+h2.sec::after{content:"";flex:1;height:1px;background:#232833}
+.slots{display:flex;gap:8px}
+.slot{flex:1;background:#171b23;border:1px solid #262c37;border-radius:10px;padding:8px 6px;
+  text-align:center;min-width:0}
+.slot.empty{opacity:.55}
+.slot.active{border-color:#3f7a58;background:#16241c;box-shadow:0 0 0 1px #3f7a5833 inset}
+.slot-lb{font-size:10px;color:#7d8798;margin-bottom:4px}
+.slot-sub{font-size:9px;color:#8fa79a;margin:3px 0 0}
+.slot-ic{font-size:22px;line-height:1.2}
+.slot-nm{font-size:11px;color:#cfd6e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.maps{display:flex;flex-direction:column;gap:8px}
+.mapcard{background:#151922;border:1px solid #232833;border-radius:12px;overflow:hidden}
+.mapcard.open{border-color:#2c4234}
+.mapbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:linear-gradient(180deg,#1d2a22,#17201a);border:1px solid #2c4234;border-radius:12px;
+  padding:12px;color:#dfe3e8;font-family:inherit;text-align:left;width:100%}
+.mapcard .mapbtn{border:0;border-radius:0;background:linear-gradient(180deg,#1a2119,#151a16)}
+.mapcard.open .mapbtn{border-bottom:1px solid #232833}
+.mapbtn:active{transform:scale(.99)}
+.mp-ic{font-size:22px;flex:0 0 auto}
+.mp-main{flex:1;min-width:0}
+.mapbtn .mn{font-size:15px;font-weight:600}
+.mapbtn .md{font-size:11px;color:#8fa79a;margin-top:3px}
+.mapbtn .go{font-size:12px;color:#7ee2a8;border:1px solid #3c5a48;border-radius:8px;padding:6px 10px}
+.mapdetail{padding:10px}
+.mapprev{display:block;width:100%;height:auto;margin:0 auto 8px;image-rendering:pixelated;
+  border-radius:8px;border:1px solid #232833;background:#0c0f14}
+.btn.big{display:block;width:100%;padding:13px;font-size:15px;margin-top:8px}
+.btn.off{opacity:.45}
+
+/* 局内装备一览 */
+.equip-list{background:#141821;border:1px solid #232833;border-radius:10px;overflow:hidden}
+.eq-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #1e232c;font-size:12px}
+.eq-row:last-child{border-bottom:0}
+.eq-row.on{background:#16241c}
+.eq-lb{color:#7d8798;width:52px;flex:0 0 auto;font-size:11px}
+.eq-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfd6e0}
+.eq-on{font-size:10px;color:#7ee2a8;border:1px solid #3c5a48;border-radius:6px;padding:2px 6px}
+
+/* 局内两个枪位 */
+.gunrow{display:flex;gap:8px}
+.gunchip{background:#00000088;border:1px solid #39404e;color:#cfd6e0;border-radius:10px;
+  padding:6px 10px;font-size:11px;font-family:inherit;display:flex;align-items:center;gap:6px;
+  min-width:0;max-width:49%;overflow:hidden;white-space:nowrap}
+.gunchip.on{border-color:#7ee2a8;color:#eaffef;background:#16241cdd}
+.gunchip .gk{background:#2b303b;border-radius:5px;padding:1px 5px;font-size:10px;color:#9aa4b4}
+.gunchip b{color:#ffd48a;font-weight:600}
+
+/* ---------- 格子 ---------- */
+.gp{margin:10px 0}
+.gp-head{display:flex;justify-content:space-between;font-size:11px;color:#7d8798;margin-bottom:6px;padding:0 3px}
+.gp-body{position:relative;background:#131720;border:1px solid #262c37;border-radius:10px;overflow:hidden;
+  background-image:linear-gradient(to right,rgba(255,255,255,.045) 1px,transparent 1px),
+                   linear-gradient(to bottom,rgba(255,255,255,.045) 1px,transparent 1px);
+  margin:0 auto}
+.gp-items{position:absolute;inset:0;pointer-events:none}
+.it{position:absolute;border:1px solid;border-radius:6px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;overflow:hidden;pointer-events:auto;touch-action:none}
+.it .ic{font-size:calc(var(--cs)*.46);line-height:1.05}
+.it .nm{font-size:max(9px,calc(var(--cs)*.21));color:#e6ebf2;text-align:center;line-height:1.1;padding:1px 2px 0;
+  white-space:nowrap;overflow:hidden;max-width:100%}
+.ghost{position:fixed;pointer-events:none;z-index:9999;opacity:.9;
+  box-shadow:0 10px 30px #000a;border:1px solid;border-radius:6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ghost .ic{font-size:calc(var(--cs)*.46)}
+.ghost .nm{font-size:calc(var(--cs)*.2);color:#e6ebf2}
+
+/* ---------- 黑市 ---------- */
+.mk-row{display:flex;align-items:center;gap:10px;background:#171b23;border:1px solid #262c37;
+  border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.mk-ic{font-size:20px;width:26px;text-align:center}
+.mk-nm{flex:1;min-width:0;font-size:13px}
+.mk-nm span{display:block;font-size:10px;color:#7d8798;margin-top:2px}
+.mk-pr{font-size:13px;color:#d8c98a;font-variant-numeric:tabular-nums}
+
+/* ---------- 按钮 / 动作条 ---------- */
+.btn{background:#262b36;border:1px solid #39404e;color:#dfe3e8;border-radius:9px;
+  padding:9px 12px;font-size:13px;font-family:inherit;white-space:nowrap}
+.btn:active{filter:brightness(1.25)}
+.btn.primary{background:#2f5d43;border-color:#3f7a58;color:#dcffe9}
+.btn.sell{background:#5a3730;border-color:#7a4a3f;color:#ffd9cf}
+.btn.buy{background:#2b3a52;border-color:#3d5372;color:#cfe2ff}
+.btn:disabled{opacity:.45}
+#actionbar{position:fixed;left:0;right:0;bottom:0;z-index:800;background:#1a1e26f2;
+  border-top:1px solid #2b303b;backdrop-filter:blur(8px);
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px}
+.act-info{display:flex;align-items:baseline;gap:8px;font-size:13px}
+.act-info span{font-size:11px;color:#7d8798}
+.act-btns{display:flex;gap:7px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:900;
+  background:#000000dd;border:1px solid #333a46;color:#eee;font-size:13px;
+  padding:9px 14px;border-radius:10px;opacity:0;transition:opacity .18s;pointer-events:none;max-width:80vw;text-align:center}
+#toast.on{opacity:1}
+
+/* ---------- Raid ---------- */
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.raid-hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;
+  padding:calc(8px + env(safe-area-inset-top)) 10px 0;gap:8px}
+.hud-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hp{position:relative;flex:1;height:22px;background:#00000088;border:1px solid #39404e;border-radius:11px;overflow:hidden}
+.hp-fill{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#3aa76d,#7ee2a8);transition:width .15s}
+.hp span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:#04140b;font-weight:700}
+.hud-right{display:flex;gap:8px;font-size:12px;color:#cfd6e0;
+  background:#00000088;border:1px solid #39404e;border-radius:11px;padding:4px 10px}
+.hud-right span{white-space:nowrap}
+#magn{color:#ffd48a;font-variant-numeric:tabular-nums}
+.exhint{align-self:flex-start;font-size:11px;color:#9fe6bd;background:#00000077;
+  border:1px solid #2e4a3a;border-radius:9px;padding:4px 9px}
+.hud-btns{margin-top:auto;margin-bottom:calc(14px + env(safe-area-inset-bottom));
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;pointer-events:auto}
+.raidbtn{background:#000000aa;border:1px solid #39404e;color:#e7ecf4;border-radius:12px;
+  padding:14px 16px;font-size:14px;font-family:inherit;min-width:64px}
+.raidbtn.hot{background:#2f5d43;border-color:#7ee2a8;color:#eaffef;box-shadow:0 0 0 2px #7ee2a833}
+.raidbtn.dim{opacity:.6;font-size:12px;padding:10px 12px}
+
+/* ---------- 覆盖层 ---------- */
+#overlay{position:absolute;inset:0;z-index:700;background:#0b0d11e8;backdrop-filter:blur(3px);
+  overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 12px 150px;
+  display:flex;flex-direction:column}
+.loot-head{position:sticky;top:0;z-index:6;
+  display:flex;align-items:center;gap:10px;background:#0b0d11f5;padding:6px 0 8px;
+  margin:0 0 8px;border-bottom:1px solid #232833}
+.loot-head .loot-title{flex:1;margin:0}
+.close-x{flex:0 0 auto;width:40px;height:40px;border-radius:11px;background:#262b36;
+  border:1px solid #39404e;color:#dfe3e8;font-size:17px;line-height:1;font-family:inherit}
+.close-x:active{background:#39404e}
+.loot-cols{display:flex;gap:10px;align-items:flex-start;width:100%}
+.loot-cols .col{flex:1 1 0;min-width:0}
+.loot-cols .gp{margin:0}
+.loot-cols .gp-body{margin:0 auto}
+.loot-cols .gp-head{font-size:10px;padding:0 1px}
+.loot-title{font-size:15px;font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
+.loot-title .dim{font-size:11px;color:#7d8798;font-weight:400}
+.hintline{font-size:11px;color:#7d8798;margin:2px 0 6px;line-height:1.6}
+.result{max-width:420px;margin:auto;text-align:center;padding:20px 0}
+.result h1{font-size:26px;margin:0 0 10px}
+.result .sub{font-size:13px;color:#9aa4b4;line-height:1.7;margin-bottom:16px}
+.result .list{text-align:left;font-size:12px;color:#cfd6e0;background:#141821;
+  border:1px solid #262c37;border-radius:10px;padding:10px;margin-bottom:16px;
+  max-height:34vh;overflow-y:auto}
+.result .list div{padding:3px 0;border-bottom:1px dashed #21262f}
+.result .list div:last-child{border:0}
+.up{color:#7ee2a8}.down{color:#f0897a}
