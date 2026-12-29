@@ -46,11 +46,15 @@ function mkItem(id, rot) {
   const it = { uid: uid(), id: id, rot: rot ? 1 : 0 };
   const d = Items[id];
   if (d && typeof d.数量 === 'number') it.n = d.数量;   // 弹药带剩余发数
+  if (d && typeof d.耐久 === 'number') it.u = d.耐久;   // 钥匙剩余使用次数
+  if (d && d.类别 === '武器') it.mods = [];              // 武器配件 id 列表
   return it;
 }
 function cloneItem(o) {
   const it = mkItem(o.id, o.rot);
   if (typeof o.n === 'number') it.n = o.n;
+  if (typeof o.u === 'number') it.u = o.u;
+  if (Array.isArray(o.mods)) it.mods = o.mods.slice();
   return it;
 }
 function itemSize(it) {
@@ -59,10 +63,20 @@ function itemSize(it) {
 }
 function itemPrice(it) {
   const d = itemDef(it.id);
-  const base = d.价格 || 0;
+  let base = d.价格 || 0;
   /* 弹药按剩余发数折价 */
   if (typeof d.数量 === 'number' && typeof it.n === 'number') {
-    return Math.round(base * clamp(it.n, 0, d.数量) / d.数量);
+    base = Math.round(base * clamp(it.n, 0, d.数量) / d.数量);
+  } else if (typeof d.耐久 === 'number' && typeof it.u === 'number') {
+    /* 钥匙按剩余使用次数折价 */
+    base = Math.round(base * clamp(it.u, 0, d.耐久) / d.耐久);
+  }
+  /* 枪上的配件算进枪的总价 */
+  if (Array.isArray(it.mods)) {
+    for (const id of it.mods) {
+      const a = Items[id];
+      if (a) base += a.价格 || 0;
+    }
   }
   return base;
 }
@@ -77,10 +91,13 @@ const Save = {
       v: 1,
       money: 12000,
       stats: { raids: 0, kills: 0, extracts: 0, deaths: 0 },
-      equipped: { gun: 'pm_pistol', gun2: null, armor: null, bag: 'pouch', pouch: null },
+      equipped: { gun: 'pm_pistol', gun2: null, armor: null, bag: 'pouch', pouch: null, safe: null },
       activeGun: 'gun',
       mags: {},
+      gunMods: { gun: [], gun2: [] },
+      stashLevel: 0,
       stash: [],
+      safe: [],
       bag: [
         { id: 'bandage', rot: 0, x: 0, y: 0 },
         { id: 'bandage', rot: 0, x: 1, y: 0 },
@@ -94,16 +111,33 @@ const Save = {
       const raw = localStorage.getItem(SAVE_KEY);
       if (raw) d = JSON.parse(raw);
     } catch (e) { d = null; }
-    if (!d || typeof d !== 'object') d = this.fresh();
-    if (!d.stats) d.stats = { raids: 0, kills: 0, extracts: 0, deaths: 0 };
-    if (!d.equipped) d.equipped = { gun: null, gun2: null, armor: null, bag: null, pouch: null };
-    if (d.equipped.gun2 === undefined) d.equipped.gun2 = null;
-    if (d.equipped.pouch === undefined) d.equipped.pouch = null;
+    this.data = this.normalize(d);
+    return this.data;
+  },
+  /* 旧存档 / 导入存档统一补齐字段，避免缺字段导致界面报错 */
+  normalize(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) d = this.fresh();
+    if (!d.stats || typeof d.stats !== 'object') d.stats = {};
+    for (const k of ['raids', 'kills', 'extracts', 'deaths']) {
+      if (typeof d.stats[k] !== 'number' || !isFinite(d.stats[k])) d.stats[k] = 0;
+    }
+    if (!d.equipped || typeof d.equipped !== 'object') d.equipped = {};
+    for (const k of ['gun', 'gun2', 'armor', 'bag', 'pouch', 'safe']) {
+      if (d.equipped[k] === undefined) d.equipped[k] = null;
+    }
+    if (typeof d.money !== 'number' || !isFinite(d.money)) d.money = 12000;
     if (!d.activeGun) d.activeGun = 'gun';
     if (!d.mags || typeof d.mags !== 'object') d.mags = {};
+    if (!d.gunMods || typeof d.gunMods !== 'object') d.gunMods = {};
+    for (const k of ['gun', 'gun2']) {
+      if (!Array.isArray(d.gunMods[k])) d.gunMods[k] = [];
+    }
+    if (typeof d.stashLevel !== 'number' || !isFinite(d.stashLevel) || d.stashLevel < 0) d.stashLevel = 0;
     if (!Array.isArray(d.stash)) d.stash = [];
     if (!Array.isArray(d.bag)) d.bag = [];
-    this.data = d;
+    if (!Array.isArray(d.pouch)) d.pouch = [];
+    if (!Array.isArray(d.safe)) d.safe = [];
+    if (typeof d.v !== 'number') d.v = 1;
     return d;
   },
   flush() {
@@ -121,6 +155,8 @@ function serGrid(g) {
   return g.items.map(it => {
     const o = { id: it.id, rot: it.rot ? 1 : 0, x: it.x, y: it.y };
     if (typeof it.n === 'number') o.n = it.n;
+    if (typeof it.u === 'number') o.u = it.u;
+    if (Array.isArray(it.mods) && it.mods.length) o.mods = it.mods.slice();
     return o;
   });
 }
@@ -129,6 +165,8 @@ function deserInto(g, arr) {
     if (!r || !Items[r.id]) continue;
     const it = mkItem(r.id, r.rot);
     if (typeof r.n === 'number') it.n = r.n;
+    if (typeof r.u === 'number') it.u = r.u;
+    if (Array.isArray(r.mods)) it.mods = r.mods.slice();
     if (typeof r.x === 'number' && g.fits(it, r.x, r.y)) { it.x = r.x; it.y = r.y; g.items.push(it); }
     else g.addAuto(it);
   }

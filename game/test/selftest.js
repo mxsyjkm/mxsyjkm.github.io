@@ -5,7 +5,10 @@ const path = require('path');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'game.html'), 'utf8');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-if (scripts.length < 2) throw new Error('game.html 里没找到内联脚本');
+if (scripts.length < 3) throw new Error('game.html 里没找到内联脚本');
+const keyScript = scripts[0];
+const dataScript = scripts[1];
+const gameScript = scripts[2];
 
 /* ---------- DOM 桩 ---------- */
 const ctxStub = new Proxy({}, {
@@ -56,6 +59,19 @@ const ls = {
 };
 
 let rafSeq = 0;
+let played = 0;
+class FakeAudioContext {
+  constructor() { this.state = 'running'; this.destination = {}; }
+  resume() {}
+  decodeAudioData(ab, ok) { if (ok) ok({}); return Promise.resolve({}); }
+  createBufferSource() {
+    return {
+      buffer: null, connect() {},
+      start() { played++; }
+    };
+  }
+  createGain() { return { gain: { value: 0 }, connect() {} }; }
+}
 const win = {
   devicePixelRatio: 2, innerWidth: 390, innerHeight: 800,
   addEventListener() {}, removeEventListener() {},
@@ -70,16 +86,22 @@ const sandbox = {
   requestAnimationFrame: win.requestAnimationFrame,
   cancelAnimationFrame: win.cancelAnimationFrame,
   setTimeout, clearTimeout, console, Math, JSON, Date, Object, Array, String, Number,
-  parseInt, parseFloat, isNaN, Uint8Array, Map, Set, Proxy, Error, alert: () => {}, confirm: () => true
+  parseInt, parseFloat, isNaN, Uint8Array, Map, Set, Proxy, Error, alert: () => {}, confirm: () => true,
+  crypto: require('crypto').webcrypto,
+  TextEncoder, TextDecoder, Blob, Response,
+  CompressionStream, DecompressionStream,
+  AudioContext: FakeAudioContext,
+  fetch: async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })
 };
 sandbox.globalThis = sandbox;
 sandbox.self = sandbox;
 const ctx = vm.createContext(sandbox);
 
 /* ---------- 加载 ---------- */
-vm.runInContext(scripts[0], ctx, { filename: 'data.js' });
+vm.runInContext(keyScript, ctx, { filename: 'key.js' });
+vm.runInContext(dataScript, ctx, { filename: 'data.js' });
 try {
-  vm.runInContext(scripts[1], ctx, { filename: 'game.js' });
+  vm.runInContext(gameScript, ctx, { filename: 'game.js' });
 } catch (e) {
   console.error('❌ 游戏脚本初始化就报错：', e && e.stack);
   process.exit(1);
@@ -92,7 +114,10 @@ vm.runInContext(`
     renderShelter, renderActions, transferItem, buyItem, sellSelected,
     equipItem, unequip, switchGun, activeGunSlot, activeGunId, syncRaidGun,
     dropSelected, dropToGround, ammoLeft, tryReload, buildWorld, isSolidAt,
-    drawRaid, updateHud, buildMini, mapPreview
+    drawRaid, updateHud, buildMini, mapPreview,
+    SaveTransfer, gunWithMods, attFits, openModPanel, installMod, uninstallMod,
+    tryUnlockDoor, upgradeStash, gunModsOfEquipped, gunModsOfItem, itemPrice,
+    safeCapacity, stashDims, Sfx, itemTexture, closeModPanel, initGrids
   };
 `, ctx);
 const T = ctx.T;
@@ -129,7 +154,7 @@ step('数据 / 地图');
 ok(Object.keys(T.Maps).length === 4, '4 张地图', Object.keys(T.Maps));
 const mall = T.buildWorld(T.Maps.mall);
 ok(mall.W === 96 && mall.H === 80, '商业中心 96×80', [mall.W, mall.H]);
-ok(mall.crates.length === 18 && mall.enemies.length === 18, '商业中心 18 箱 18 敌', [mall.crates.length, mall.enemies.length]);
+ok(mall.crates.length === 20 && mall.enemies.length === 18, '商业中心 20 箱 18 敌', [mall.crates.length, mall.enemies.length]);
 const port = T.buildWorld(T.Maps.port);
 ok(port.W === 88 && port.enemies.length === 23, '港口 23 个敌人', port.enemies.length);
 ok(!!T.buildMini(mall), '小地图底图能生成');
@@ -335,5 +360,115 @@ const reloaded = JSON.parse(raw);
 ok(!!reloaded.stash && Array.isArray(reloaded.bag) && Array.isArray(reloaded.pouch), '存档结构完整');
 ok(reloaded.equipped.gun2 === 'ak74', '双枪位存下来了', reloaded.equipped);
 
-console.log(`\n通过 ${pass} / ${pass + fail}` + (fail ? `，失败 ${fail}` : '，全部通过'));
-process.exit(fail ? 1 : 0);
+(async () => {
+  step('新增数据 / 资源');
+  const GD = ctx.window.GAME_DATA;
+  ok(T.Items.mosin && T.Items.mosin.拉栓 > 0, '栓动狙击枪存在且有拉栓时间', T.Items.mosin && T.Items.mosin.拉栓);
+  ok(T.Items.glock17.音效 === 'glock17.mp3', '格洛克绑定了枪声音效');
+  ok(typeof GD.audio['glock17.mp3'] === 'string' &&
+    GD.audio['glock17.mp3'].indexOf('data:audio/mpeg;base64,') === 0, '音效文件已内嵌到 game.html');
+  ok(Object.keys(GD.textures || {}).length === 0, '默认没有启用贴图');
+  const gd = GD;
+  gd.textures['_test.png'] = 'data:image/png;base64,AA==';
+  T.Items.glock17.贴图 = '_test.png';
+  ok(T.itemTexture(T.Items.glock17) === 'data:image/png;base64,AA==', '物品贴图引用可读取');
+  delete gd.textures['_test.png'];
+  delete T.Items.glock17.贴图;
+
+  step('配件');
+  const baseAk = T.Items.ak74;
+  const modded = T.gunWithMods(baseAk, ['att_scope4', 'att_magext', 'att_grip']);
+  ok(modded.弹匣容量 === 40, '扩容弹匣 +10 发', modded.弹匣容量);
+  ok(Math.abs(modded.散布 - baseAk.散布 * 0.55 * 0.85) < 1e-9, '瞄具/握把按乘法降低散布');
+  ok(Math.abs(modded.射速 - baseAk.射速 * 1.04) < 1e-9, '握把提高射速');
+  ok(T.attFits(T.Items.att_scope4, T.Items.glock17) === false, '瞄具不兼容格洛克');
+  ok(T.attFits(T.Items.att_reddot, T.Items.glock17) === true, '红点兼容格洛克');
+
+  T.Grids.bag.items.slice().forEach(x => T.Grids.bag.remove(x));
+  const testGun = T.mkItem('ak74');
+  const testAtt = T.mkItem('att_reddot');
+  ok(T.Grids.bag.addAuto(testGun) && T.Grids.bag.addAuto(testAtt), '测试枪和配件放进背包');
+  const modTarget = { type: 'item', gridId: 'bag', uid: testGun.uid };
+  T.openModPanel(modTarget);
+  T.installMod(modTarget, { grid: T.Grids.bag, it: testAtt, def: T.Items.att_reddot });
+  ok(testGun.mods.indexOf('att_reddot') >= 0 && !T.Grids.bag.items.includes(testAtt), '配件装到枪上并从背包移走');
+  ok(T.itemPrice(testGun) === T.Items.ak74.价格 + T.Items.att_reddot.价格, '枪价包含配件');
+  T.uninstallMod(modTarget, 'att_reddot');
+  ok(testGun.mods.length === 0, '配件可以卸下');
+  T.closeModPanel();
+
+  step('仓库扩建');
+  T.Save.data.money = 100000;
+  const moneyBefore = T.Save.data.money;
+  T.upgradeStash();
+  ok(T.Save.data.stashLevel === 1 && T.Grids.stash.w === 12 && T.Grids.stash.h === 14,
+    '仓库扩到 12×14', [T.Save.data.stashLevel, T.Grids.stash.w, T.Grids.stash.h]);
+  ok(T.Save.data.money === moneyBefore - 12000, '扩建扣钱', T.Save.data.money);
+
+  step('保险箱 / 阵亡保留');
+  const safeItem = T.mkItem('safe_small');
+  ok(T.Grids.stash.addAuto(safeItem), '保险箱放进仓库');
+  T.equipItem(T.Grids.stash, safeItem);
+  ok(T.Grids.safe && T.Grids.safe.w === 2 && T.Grids.safe.h === 2, '装备 2×2 保险箱');
+  const gpu = T.mkItem('gpu');
+  ok(T.Grids.safe.addAuto(gpu), '显卡放进保险箱');
+  T.startRaid('factory');
+  vm.runInContext('Raid.world.player.hp = 5', ctx);
+  vm.runInContext('damagePlayer(Raid.world, 40)', ctx);
+  ok(T.Grids.safe && T.Grids.safe.items.some(x => x.id === 'gpu'), '阵亡后保险箱里的东西还在');
+  ok(T.Grids.bag.items.length === 0, '阵亡后背包仍然清空');
+  T.leaveRaid();
+
+  step('锁门 / 钥匙');
+  T.Grids.bag.items.slice().forEach(x => T.Grids.bag.remove(x));
+  const key = T.mkItem('key_factory');
+  ok(T.Grids.bag.addAuto(key), '钥匙放进背包');
+  T.startRaid('factory');
+  const W2 = T.Raid.world;
+  const lock = W2.locks.find(l => l.id === 'factory_armory');
+  ok(!!lock, '工厂有上锁库房');
+  const doorIdx = 30 * W2.W + 50;
+  ok(W2.solid[doorIdx] === 1, '锁门一开始是墙');
+  T.tryUnlockDoor(lock);
+  ok(lock.opened === true && W2.solid[doorIdx] === 0, '用钥匙打开锁门');
+  ok(key.u === 1, '钥匙耐久 -1', key.u);
+  T.leaveRaid();
+
+  step('枪声播放路径');
+  T.Sfx.buffers = {};
+  T.Sfx.loading = {};
+  const playedBefore = played;
+  await T.Sfx.play('glock17.mp3', 0.5);
+  ok(played > playedBefore, '格洛克音效播放被调用', played - playedBefore);
+
+  step('黑市分栏');
+  T.App.page = 'market';
+  T.renderShelter();
+  const shelterEl = doc.querySelector('#shelter');
+  const all2 = walk(shelterEl, []);
+  ok(!!all2.find(e => e.className === 'mktabs'), '黑市出现分类标签栏');
+  ok(!!all2.find(e => e.className === 'mktab on'), '有当前选中的分类');
+  T.App.page = 'home';
+  T.renderShelter();
+
+  step('存档导出 / 导入');
+  const sample = new TextEncoder().encode(JSON.stringify({ hello: '世界', n: 42 }));
+  const zip = await T.SaveTransfer.zipPack('save.json', sample);
+  const un = await T.SaveTransfer.zipUnpack(zip, 'save.json');
+  ok(new TextDecoder().decode(un.data) === JSON.stringify({ hello: '世界', n: 42 }), 'ZIP 打包/解包');
+  const enc = await T.SaveTransfer.encryptBytes(zip, 'test-pass');
+  const dec = await T.SaveTransfer.decryptBytes(enc, 'test-pass');
+  ok(dec.length === zip.length && dec[0] === zip[0], 'AES-GCM 加解密');
+  let wrongRejected = false;
+  try { await T.SaveTransfer.decryptBytes(enc, 'wrong-pass'); } catch (e) { wrongRejected = true; }
+  ok(wrongRejected, '错误密码无法解密');
+
+  const exported = await T.SaveTransfer.exportBytes();
+  const moneyNow = T.Save.data.money;
+  T.Save.data.money = 1;
+  const imported = await T.SaveTransfer.importBytes(exported);
+  ok(imported === true && T.Save.data.money === moneyNow, '导出再导入还原存档');
+
+  console.log(`\n通过 ${pass} / ${pass + fail}` + (fail ? `，失败 ${fail}` : '，全部通过'));
+  process.exit(fail ? 1 : 0);
+})();

@@ -11,19 +11,39 @@ function equipSlot(slot) {
   let extra = '';
   if (d) {
     if (isGun) {
+      const st = gunWithMods(d, gunModsOfEquipped(slot.key));
       const m = Save.data.mags[id];
-      extra = '弹匣 ' + (typeof m === 'number' ? m : d.弹匣容量) + '/' + d.弹匣容量 + ' · ' + d.口径;
+      const mods = gunModsOfEquipped(slot.key);
+      extra = '弹匣 ' + (typeof m === 'number' ? Math.min(m, st.弹匣容量) : st.弹匣容量) + '/' + st.弹匣容量 +
+        ' · ' + st.口径 + (mods.length ? ' · 配件' + mods.length : '');
     }
     if (slot.key === 'armor') extra = '减伤 ' + Math.round((d.减伤 || 0) * 100) + '%';
     if (slot.key === 'bag') extra = '容量 ' + (d.容量 || []).join('×');
     if (slot.key === 'pouch') extra = '容量 ' + (d.容量 || []).join('×');
+    if (slot.key === 'safe') extra = '容量 ' + (d.容量 || []).join('×') + ' · 阵亡不掉';
   }
+  const tex = d ? itemTexture(d) : null;
   box.innerHTML = `<div class="slot-lb">${slot.label}</div>` +
-    `<div class="slot-ic">${d ? d.图标 : '—'}</div>` +
+    (tex ? `<img class="slot-tex" src="${tex}" alt="">` : `<div class="slot-ic">${d ? d.图标 : '—'}</div>`) +
     `<div class="slot-nm">${d ? d.名称 : '未装备'}</div>` +
     (extra ? `<div class="slot-lb slot-sub">${extra}</div>` : '');
   if (d) box.onclick = () => unequip(slot.key);
   return box;
+}
+
+function upgradeStash() {
+  const lv = stashLevel();
+  const next = STASH_LEVELS[lv + 1];
+  if (!next) return toast('仓库已经扩建到最大');
+  if (Save.data.money < next.cost) return toast('资金不足，需要 ' + money(next.cost));
+  const ng = new Grid(next.w, next.h);
+  ng.id = 'stash';
+  for (const it of Grids.stash.items) ng.addAuto(it);
+  Grids.stash = ng;
+  Save.data.stashLevel = lv + 1;
+  Save.data.money -= next.cost;
+  toast(`仓库扩建到 ${next.w}×${next.h}`);
+  refresh();
 }
 
 /* 地图缩略图：一格一像素，直接放大看 */
@@ -58,6 +78,12 @@ function mapPreview(def) {
     g.fillStyle = '#c9b489';
     g.fillRect(c2.x, c2.y, 1, 1);
   }
+  for (const lk of (def.锁门 || [])) {
+    const r = lk.门;
+    if (!r) continue;
+    g.fillStyle = '#d49a3a';
+    g.fillRect(r.x, r.y, r.w, r.h);
+  }
   if (def.撤离) { g.fillStyle = '#7ee2a8'; g.fillRect(def.撤离.x - 1, def.撤离.y - 1, 3, 3); }
   if (def.出生) { g.fillStyle = '#ffffff'; g.fillRect(def.出生.x, def.出生.y, 2, 2); }
   return c;
@@ -82,10 +108,32 @@ function renderShelter() {
     `</div>`;
   root.appendChild(top);
 
+  /* 存档导入 / 导出 */
+  const savebar = el('div', 'savebar');
+  const bExp = el('button', 'btn', '导出存档');
+  bExp.onclick = () => { SaveTransfer.exportSave(); };
+  const bImp = el('button', 'btn', '导入存档');
+  bImp.onclick = () => { SaveTransfer.pickImportFile(); };
+  savebar.appendChild(bExp);
+  savebar.appendChild(bImp);
+  root.appendChild(savebar);
+
   root.appendChild(el('h2', 'sec', '装备（点一下卸下）'));
   const slots = el('div', 'slots');
   for (const sl of EQUIP_SLOTS) slots.appendChild(equipSlot(sl));
   root.appendChild(slots);
+
+  /* 已装备武器的改装入口 */
+  const modbar = el('div', 'modbar');
+  for (const gs of [{ key: 'gun', label: '主武器' }, { key: 'gun2', label: '副武器' }]) {
+    const id = Save.data.equipped[gs.key];
+    if (!id) continue;
+    const d = Items[id];
+    const b = el('button', 'btn small', `🔧 改装${gs.label}（${d.名称}）`);
+    b.onclick = () => openModPanel({ type: 'equipped', slot: gs.key });
+    modbar.appendChild(b);
+  }
+  if (modbar.children.length) root.appendChild(modbar);
 
   root.appendChild(el('h2', 'sec', '出勤'));
   const maps = el('div', 'maps');
@@ -122,7 +170,20 @@ function renderShelter() {
   root.appendChild(maps);
 
   root.appendChild(el('h2', 'sec', '仓库'));
-  root.appendChild(gridPanel(Grids.stash, 'stash', '仓库（撤离回来的东西先放这）', 30));
+  const lv = stashLevel();
+  root.appendChild(gridPanel(Grids.stash, 'stash',
+    `仓库 Lv.${lv + 1}（${Grids.stash.w}×${Grids.stash.h}，撤离回来的东西先放这）`, 30));
+  const nextStash = STASH_LEVELS[lv + 1];
+  const upRow = el('div', 'stash-up');
+  if (nextStash) {
+    const up = el('button', 'btn buy small',
+      `扩建仓库 → ${nextStash.w}×${nextStash.h}（${money(nextStash.cost)}）`);
+    up.onclick = () => upgradeStash();
+    upRow.appendChild(up);
+  } else {
+    upRow.appendChild(el('div', 'hintline', '仓库已经扩建到最大。'));
+  }
+  root.appendChild(upRow);
 
   root.appendChild(el('h2', 'sec', '背包'));
   root.appendChild(gridPanel(Grids.bag, 'bag', '背包（出发时带的就是这些）', 34));
@@ -131,6 +192,12 @@ function renderShelter() {
     root.appendChild(gridPanel(Grids.pouch, 'pouch', '弹药袋（换弹先从这里拿）', 34));
   } else {
     root.appendChild(el('div', 'hintline', '没有装备弹药袋：换弹会直接用背包里的子弹，容易打着打着没子弹。'));
+  }
+  if (Grids.safe) {
+    root.appendChild(el('h2', 'sec', '保险箱'));
+    root.appendChild(gridPanel(Grids.safe, 'safe', '保险箱（阵亡时里面的东西不掉）', 34));
+  } else {
+    root.appendChild(el('div', 'hintline', '没有装备保险箱：可以在黑市买一个，阵亡时保住里面的东西。'));
   }
 
   root.appendChild(el('div', 'hintline',
@@ -160,12 +227,38 @@ function renderMarket(root) {
     `<div class="tb-right"><button class="btn" id="btnback">← 返回</button></div>`;
   root.appendChild(top);
 
-  root.appendChild(el('h2', 'sec', '买入'));
-  const list = el('div');
+  /* 按类别分栏 */
+  const order = ['武器', '弹药', '配件', '护甲', '背包', '弹药袋', '保险箱', '医疗', '钥匙', '变卖物', '其他'];
   const offers = Market.出售 || [];
+  const cats = [];
   for (const o of offers) {
     const d = Items[o.物品];
     if (!d) continue;
+    const c = d.类别 || '其他';
+    if (cats.indexOf(c) < 0) cats.push(c);
+  }
+  cats.sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+  if (!App.marketTab || cats.indexOf(App.marketTab) < 0) App.marketTab = cats[0] || '武器';
+
+  const tabs = el('div', 'mktabs');
+  for (const c of cats) {
+    const b = el('button', 'mktab' + (c === App.marketTab ? ' on' : ''), c);
+    b.onclick = () => { App.marketTab = c; renderShelter(); };
+    tabs.appendChild(b);
+  }
+  root.appendChild(tabs);
+
+  root.appendChild(el('h2', 'sec', `买入 · ${App.marketTab}`));
+  const list = el('div');
+  const shown = offers.filter(o => {
+    const d = Items[o.物品];
+    return d && (d.类别 || '其他') === App.marketTab;
+  }).sort((a, b) => a.价格 - b.价格);
+  for (const o of shown) {
+    const d = Items[o.物品];
     const row = el('div', 'mk-row');
     row.innerHTML =
       `<div class="mk-ic">${d.图标 || '📦'}</div>` +
@@ -176,6 +269,7 @@ function renderMarket(root) {
     row.appendChild(btn);
     list.appendChild(row);
   }
+  if (!shown.length) list.appendChild(el('div', 'hintline', '这个分类暂时没有货。'));
   root.appendChild(list);
   root.appendChild(el('div', 'hintline', '卖出请回主界面：点仓库或背包里的物品，底部有「卖出」。'));
 

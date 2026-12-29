@@ -5,6 +5,7 @@
    =========================================================== */
 const fs = require('fs');
 const path = require('path');
+const nodeCrypto = require('crypto');
 
 const ROOT = __dirname;
 const warns = [];
@@ -22,6 +23,29 @@ function readDirJSON(dir) {
     })
     .filter(Boolean);
 }
+
+const AUDIO_MIME = {
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac', '.flac': 'audio/flac'
+};
+const IMAGE_MIME = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml'
+};
+function readAssets(dir, mimes) {
+  const p = path.join(ROOT, 'data', dir);
+  const out = {};
+  if (!fs.existsSync(p)) return out;
+  for (const f of fs.readdirSync(p).sort()) {
+    const ext = path.extname(f).toLowerCase();
+    if (!mimes[ext]) continue;
+    const buf = fs.readFileSync(path.join(p, f));
+    out[f] = 'data:' + mimes[ext] + ';base64,' + buf.toString('base64');
+  }
+  return out;
+}
+const audioAssets = readAssets('audio', AUDIO_MIME);
+const textureAssets = readAssets('textures', IMAGE_MIME);
 
 const items = readDirJSON('items');
 const enemies = readDirJSON('enemies');
@@ -41,6 +65,21 @@ for (const it of items) {
   if (!Array.isArray(it.尺寸) || it.尺寸.length !== 2) errors.push(`物品 ${it.id} 的 尺寸 必须是 [宽,高]`);
   if (typeof it.价格 !== 'number') warns.push(`物品 ${it.id} 没有数字价格`);
   if (!it.图标) warns.push(`物品 ${it.id} 没有图标（会显示问号）`);
+}
+
+/* 资源 / 配件 / 钥匙引用校验 */
+for (const it of items) {
+  if (it.音效 && !audioAssets[it.音效]) warns.push(`物品 ${it.id} 的音效文件不存在：data/audio/${it.音效}`);
+  if (it.贴图 && !textureAssets[it.贴图]) warns.push(`物品 ${it.id} 的贴图文件不存在：data/textures/${it.贴图}`);
+  if (it.类别 === '配件') {
+    if (!it.配件类型) warns.push(`配件 ${it.id} 没有 配件类型（瞄具/枪口/握把/弹匣/枪托/枪机）`);
+    if (!it.属性 || typeof it.属性 !== 'object') warns.push(`配件 ${it.id} 没有 属性 对象`);
+    if (Array.isArray(it.适配)) {
+      for (const gid of it.适配) {
+        if (!itemIds.has(gid)) errors.push(`配件 ${it.id} 的 适配 引用了不存在的物品：${gid}`);
+      }
+    }
+  }
 }
 const enemyIds = new Set(enemies.map(e => e.id));
 for (const t of loot) {
@@ -69,6 +108,32 @@ for (const m of maps) {
   (m.走廊 || []).forEach(r => paint(r, 0));
   (m.墙 || []).forEach(r => paint(r, 1));
 
+  /* 锁门：先确认门框在可走地面，再把门格当作墙；连通性校验时又把门当可通行 */
+  const locked = new Uint8Array(W * H);
+  for (const lk of (m.锁门 || [])) {
+    const r = lk.门;
+    if (!r || typeof r.x !== 'number' || typeof r.y !== 'number' || !r.w || !r.h) {
+      errors.push(`地图 ${m.id} 的锁门 ${lk.id || '?'} 缺少有效的 门 矩形`);
+      continue;
+    }
+    if (!itemIds.has(lk.钥匙)) {
+      errors.push(`地图 ${m.id} 的锁门 ${lk.id || '?'} 引用了不存在的钥匙物品：${lk.钥匙}`);
+    }
+    for (let y = r.y; y < r.y + r.h; y++) {
+      for (let x = r.x; x < r.x + r.w; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= H) {
+          errors.push(`地图 ${m.id} 的锁门 ${lk.id || '?'} 超出地图范围`);
+          continue;
+        }
+        if (solid[y * W + x]) {
+          errors.push(`地图 ${m.id} 的锁门 ${lk.id || '?'} 盖住了墙或地图外：(${x},${y})`);
+        }
+        locked[y * W + x] = 1;
+        solid[y * W + x] = 1;
+      }
+    }
+  }
+
   const at = (p) => (p && p.y >= 0 && p.y < H && p.x >= 0 && p.x < W && !solid[p.y * W + p.x]);
   if (!at(m.出生)) errors.push(`地图 ${m.id} 的出生点不在可走地面：(${m.出生 && m.出生.x},${m.出生 && m.出生.y})`);
   if (!at(m.撤离)) errors.push(`地图 ${m.id} 的撤离点不在可走地面：(${m.撤离 && m.撤离.x},${m.撤离 && m.撤离.y})`);
@@ -93,7 +158,8 @@ for (const m of maps) {
       for (const [nx, ny] of nb) {
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const k = ny * W + nx;
-        if (seen[k] || solid[k]) continue;
+        /* 校验连通性时把锁门当作可通行，否则锁房里的箱子会被误判为走不到 */
+        if (seen[k] || (solid[k] && !locked[k])) continue;
         seen[k] = 1;
         q.push(k);
       }
@@ -108,6 +174,27 @@ for (const m of maps) {
   }
 }
 
+/* 钥匙 -> 锁 的引用也要对得上 */
+const lockIds = new Set();
+for (const m of maps) for (const lk of (m.锁门 || [])) if (lk.id) lockIds.add(lk.id);
+for (const it of items) {
+  if (it.开锁 && !lockIds.has(it.开锁)) {
+    errors.push(`钥匙 ${it.id} 的 开锁 引用了不存在的锁：${it.开锁}`);
+  }
+}
+for (const m of maps) {
+  for (const lk of (m.锁门 || [])) {
+    const k = items.find(it => it.id === lk.钥匙);
+    if (k && k.开锁 !== lk.id) {
+      errors.push(`地图 ${m.id} 的锁门 ${lk.id} 的钥匙 ${k.id} 没有把 开锁 设成 ${lk.id}`);
+    }
+  }
+}
+
+/* 密码文件：优先 game/key.txt，其次上一级目录 key.txt；都没有就生成一个 */
+const keyInfo = loadKey();
+const keyJSON = JSON.stringify(keyInfo.key).replace(/</g, '\\u003c');
+
 if (warns.length) {
   console.log('\n⚠️  提醒：');
   warns.forEach(w => console.log('   · ' + w));
@@ -119,8 +206,23 @@ if (errors.length) {
 }
 
 /* ---------- 打包 ---------- */
+function loadKey() {
+  const candidates = [path.join(ROOT, 'key.txt'), path.join(ROOT, '..', 'key.txt')];
+  for (const p of candidates) {
+    if (!fs.existsSync(p)) continue;
+    const k = fs.readFileSync(p, 'utf8').trim();
+    if (k) return { key: k, from: p, generated: false };
+    warns.push(`密码文件 ${p} 是空的，忽略`);
+  }
+  const k = nodeCrypto.randomBytes(18).toString('base64').replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
+  const p = path.join(ROOT, 'key.txt');
+  fs.writeFileSync(p, k + '\n');
+  warns.push(`没有找到 key.txt，已在 ${p} 生成随机密码；请妥善保存，修改后要重新打包，旧存档将无法导入`);
+  return { key: k, from: p, generated: true };
+}
 const dataJSON = JSON.stringify({
-  items: items, enemies: enemies, loot: loot, maps: maps, market: market
+  items: items, enemies: enemies, loot: loot, maps: maps, market: market,
+  audio: audioAssets, textures: textureAssets
 });
 
 const srcDir = path.join(ROOT, 'src');
@@ -131,10 +233,15 @@ const tpl = fs.readFileSync(path.join(ROOT, 'index.template.html'), 'utf8');
 
 if (/<\/script/i.test(js)) errors.push('代码里出现了 </script，会截断页面');
 
-const out = tpl.split('__CSS__').join(css).split('__DATA__').join(dataJSON).split('__JS__').join(js);
+const out = tpl.split('__CSS__').join(css)
+  .split('__KEY__').join(keyJSON)
+  .split('__DATA__').join(dataJSON)
+  .split('__JS__').join(js);
 const outPath = process.argv[2] || path.join(ROOT, 'game.html');
 fs.writeFileSync(outPath, out);
 
 console.log(`\n✅ 打包完成：${outPath}`);
 console.log(`   物品 ${items.length} · 敌人 ${enemies.length} · 掉落表 ${loot.length} · 地图 ${maps.length} · 商品 ${(market.出售 || []).length}`);
+console.log(`   音效 ${Object.keys(audioAssets).length} · 贴图 ${Object.keys(textureAssets).length}`);
+console.log(`   存档密码：${keyInfo.from}${keyInfo.generated ? '（新生成）' : ''}`);
 console.log(`   文件大小 ${(out.length / 1024).toFixed(1)} KB`);

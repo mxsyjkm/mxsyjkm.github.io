@@ -28,9 +28,12 @@ function gridPanel(grid, gridId, label, cs, compact) {
       'width:' + (s.w * cs - 2) + 'px;height:' + (s.h * cs - 2) + 'px;' +
       '--cs:' + cs + 'px;--c:' + (d.颜色 || '#8a8f98') + ';' +
       'background:' + hexA(d.颜色, 0.2) + ';border-color:' + hexA(d.颜色, 0.8) + ';';
-    let html = `<div class="ic">${d.图标 || ''}</div>`;
+    const tex = itemTexture(d);
+    let html = tex ? `<img class="it-tex" src="${tex}" alt="">` : `<div class="ic">${d.图标 || ''}</div>`;
     if (typeof it.n === 'number') html += `<div class="nm">${it.n}发</div>`;
+    else if (typeof it.u === 'number') html += `<div class="nm">${it.u}次</div>`;
     else if (cs >= 30 && (s.w * cs >= 60)) html += `<div class="nm">${d.名称}</div>`;
+    if (Array.isArray(it.mods) && it.mods.length) html += `<span class="it-badge">🔧${it.mods.length}</span>`;
     box.innerHTML = html;
     layer.appendChild(box);
   }
@@ -176,22 +179,30 @@ function renderActions() {
   if (sz.w !== sz.h) add('旋转', () => rotateItem(cur.grid, it));
   if (d.类别 === '医疗' && Raid.world) add('使用', () => useMed(cur.grid, it), 'primary');
 
-  const equipable = ['武器', '护甲', '背包', '弹药袋'].indexOf(d.类别) >= 0;
+  const equipable = ['武器', '护甲', '背包', '弹药袋', '保险箱'].indexOf(d.类别) >= 0;
 
   if (Raid.world) {
     if (cur.gridId === 'loot') add('⇄ 收进背包', () => quickMove(cur.grid, it, Grids.bag), 'primary');
+    if (cur.gridId === 'loot' && Grids.safe) add('⇄ 放进保险箱', () => quickMove(cur.grid, it, Grids.safe));
     if (cur.gridId === 'bag' && Grids.loot) add('⇄ 放进箱子', () => quickMove(cur.grid, it, Grids.loot));
+    if (cur.gridId === 'bag' && Grids.safe) add('⇄ 放进保险箱', () => quickMove(cur.grid, it, Grids.safe));
+    if (cur.gridId === 'safe') add('⇄ 放回背包', () => quickMove(cur.grid, it, Grids.bag), 'primary');
     if (cur.gridId === 'bag' && d.类别 === '弹药' && Grids.pouch) {
       add('⇄ 装进弹药袋', () => quickMove(cur.grid, it, Grids.pouch), 'primary');
     }
     if (cur.gridId === 'pouch') add('⇄ 放回背包', () => quickMove(cur.grid, it, Grids.bag), 'primary');
-    if (cur.gridId === 'bag' && equipable) add('装备', () => equipItem(cur.grid, it));
+    if ((cur.gridId === 'bag' || cur.gridId === 'safe') && equipable) add('装备', () => equipItem(cur.grid, it));
     if (cur.gridId === 'bag' || cur.gridId === 'pouch') add('丢在地上', () => dropSelected(cur.grid, it), 'sell');
   } else {
     if (cur.gridId === 'stash') add('⇄ 移到背包', () => quickMove(cur.grid, it, Grids.bag), 'primary');
+    if (cur.gridId === 'stash' && Grids.safe) add('⇄ 放进保险箱', () => quickMove(cur.grid, it, Grids.safe));
     if (cur.gridId === 'bag') add('⇄ 存进仓库', () => quickMove(cur.grid, it, Grids.stash), 'primary');
+    if (cur.gridId === 'bag' && Grids.safe) add('⇄ 放进保险箱', () => quickMove(cur.grid, it, Grids.safe));
+    if (cur.gridId === 'safe') add('⇄ 存进仓库', () => quickMove(cur.grid, it, Grids.stash), 'primary');
+    if (cur.gridId === 'safe') add('⇄ 移到背包', () => quickMove(cur.grid, it, Grids.bag));
     if (cur.gridId === 'pouch') add('⇄ 放回背包', () => quickMove(cur.grid, it, Grids.bag), 'primary');
     if (equipable) add('装备', () => equipItem(cur.grid, it));
+    if (d.类别 === '武器') add('改装', () => openModPanel({ type: 'item', gridId: cur.gridId, uid: it.uid }));
     add('卖出 ' + money(sellPrice(it)), () => sellSelected(), 'sell');
   }
   add('取消', () => { App.selected = null; renderActions(); });
@@ -291,9 +302,11 @@ function syncRaidGun() {
   }
   const id = activeGunId();
   const gd = id ? (Items[id] || {}) : {};
-  w.gun = gd;
-  w.magCap = gd.弹匣容量 || 1;
-  w.cal = gd.口径 || '';
+  const mods = id ? gunModsOfEquipped(activeGunSlot()) : [];
+  w.gun = gunWithMods(gd, mods);
+  w.magCap = w.gun.弹匣容量 || 1;
+  w.cal = w.gun.口径 || '';
+  w.reloadTime = w.gun.换弹时间 || RELOAD_TIME;
   Save.data.mags = Save.data.mags || {};
   const sm = Save.data.mags[id];
   w.mag = typeof sm === 'number' ? Math.min(sm, w.magCap) : w.magCap;
@@ -326,24 +339,36 @@ function equipItem(g, it) {
     slot = slots[0];
   }
 
-  /* 背包 / 弹药袋：换装要重建格子 */
-  if (d.类别 === '背包' || d.类别 === '弹药袋') {
+  /* 背包 / 弹药袋 / 保险箱：换装要重建格子，里面东西尽量保留 */
+  if (d.类别 === '背包' || d.类别 === '弹药袋' || d.类别 === '保险箱') {
     const isBag = d.类别 === '背包';
+    const isPouch = d.类别 === '弹药袋';
+    const isSafe = d.类别 === '保险箱';
     const cap = d.容量 || (isBag ? BAG_DEFAULT : [2, 2]);
-    const src = isBag ? Grids.bag : Grids.pouch;
+    const src = isBag ? Grids.bag : (isPouch ? Grids.pouch : Grids.safe);
     const keep = [];
     if (src) for (const o of src.items) { if (o !== it) keep.push(cloneItem(o)); }
     const ng = new Grid(cap[0], cap[1]);
-    ng.id = isBag ? 'bag' : 'pouch';
+    ng.id = isBag ? 'bag' : (isPouch ? 'pouch' : 'safe');
     const overflow = [];
     for (const o of keep) { if (!ng.addAuto(o)) overflow.push(o); }
     if (overflow.length && !Raid.world) return toast('新' + d.类别 + '格子不够，先清一清');
     g.remove(it);
     const prev = eq[slot];
     eq[slot] = it.id;
-    if (isBag) Grids.bag = ng; else Grids.pouch = ng;
+    if (isBag) Grids.bag = ng; else if (isPouch) Grids.pouch = ng; else Grids.safe = ng;
     for (const o of overflow) dropToGround(o);
-    if (prev && prev !== it.id) placeItemOrDrop(mkItem(prev));
+    if (prev) {
+      if (!placeItemOrDrop(mkItem(prev))) {
+        /* 放不下旧装备就撤销这次换装，避免装备凭空消失 */
+        eq[slot] = prev;
+        if (isBag) Grids.bag = src; else if (isPouch) Grids.pouch = src; else Grids.safe = src;
+        g.addAuto(it);
+        toast('旧装备没地方放，先清一格');
+        refresh();
+        return;
+      }
+    }
     App.selected = null;
     toast('装备 ' + d.名称 + '（' + cap[0] + '×' + cap[1] + '）');
     refresh();
@@ -351,10 +376,25 @@ function equipItem(g, it) {
   }
 
   const prev = eq[slot];
+  const oldMods = (slot === 'gun' || slot === 'gun2') ? gunModsOfEquipped(slot).slice() : [];
   g.remove(it);
   eq[slot] = it.id;
-  if (prev && prev !== it.id) {
-    if (!placeItemOrDrop(mkItem(prev))) toast('旧装备没地方放，先清一格');
+  if (slot === 'gun' || slot === 'gun2') {
+    Save.data.gunMods[slot] = gunModsOfItem(it).slice();
+  }
+  if (prev) {
+    const old = mkItem(prev);
+    if (slot === 'gun' || slot === 'gun2') old.mods = oldMods;
+    if (!placeItemOrDrop(old)) {
+      /* 放不下旧装备就撤销这次换装，避免装备凭空消失 */
+      eq[slot] = prev;
+      if (slot === 'gun' || slot === 'gun2') Save.data.gunMods[slot] = oldMods;
+      g.addAuto(it);
+      App.selected = null;
+      toast('旧装备没地方放，先清一格');
+      refresh();
+      return;
+    }
   }
   if (slot === 'gun' || slot === 'gun2') {
     if (!eq[Save.data.activeGun]) Save.data.activeGun = slot;
@@ -371,29 +411,42 @@ function unequip(kind) {
   if (!id) return;
   const d = itemDef(id);
 
-  if (d.类别 === '背包' || d.类别 === '弹药袋') {
+  if (d.类别 === '背包' || d.类别 === '弹药袋' || d.类别 === '保险箱') {
     const isBag = d.类别 === '背包';
+    const isPouch = d.类别 === '弹药袋';
+    const isSafe = d.类别 === '保险箱';
+    if (isSafe) {
+      if (Grids.safe && Grids.safe.items.length) return toast('先把保险箱里的东西拿出来');
+    }
     const cap = isBag ? BAG_DEFAULT : [2, 2];
-    const src = isBag ? Grids.bag : Grids.pouch;
+    const src = isBag ? Grids.bag : (isPouch ? Grids.pouch : Grids.safe);
     const keep = src ? src.items.map(cloneItem) : [];
-    const probe = new Grid(cap[0], cap[1]);
-    for (const o of keep) { if (!probe.addAuto(o)) return toast((isBag ? '背包' : '弹药袋') + '里的东西放不下，先清一清'); }
+    if (!isSafe) {
+      const probe = new Grid(cap[0], cap[1]);
+      for (const o of keep) { if (!probe.addAuto(o)) return toast((isBag ? '背包' : '弹药袋') + '里的东西放不下，先清一清'); }
+    }
     const boxIt = mkItem(id);
     if (!placeItemOrDrop(boxIt)) return toast('没地方放卸下的装备');
     eq[kind] = null;
-    const ng = new Grid(cap[0], cap[1]);
-    ng.id = isBag ? 'bag' : 'pouch';
-    for (const o of keep) ng.addAuto(o);
-    if (isBag) Grids.bag = ng; else Grids.pouch = ng;
+    if (isSafe) {
+      Grids.safe = null;
+    } else {
+      const ng = new Grid(cap[0], cap[1]);
+      ng.id = isBag ? 'bag' : 'pouch';
+      for (const o of keep) ng.addAuto(o);
+      if (isBag) Grids.bag = ng; else Grids.pouch = ng;
+    }
     toast('已卸下 ' + d.名称);
     refresh();
     return;
   }
 
   const it = mkItem(id);
+  if (kind === 'gun' || kind === 'gun2') it.mods = gunModsOfEquipped(kind).slice();
   if (!placeItemOrDrop(it)) return toast('没地方放卸下的装备');
   eq[kind] = null;
   if (kind === 'gun' || kind === 'gun2') {
+    Save.data.gunMods[kind] = [];
     if (Save.data.activeGun === kind) Save.data.activeGun = eq.gun ? 'gun' : (eq.gun2 ? 'gun2' : 'gun');
     syncRaidGun();
   }

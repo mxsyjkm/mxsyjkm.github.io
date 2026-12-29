@@ -53,11 +53,12 @@ class Grid {
 }
 
 /* 全局容器注册表：仓库 / 背包 / 当前搜刮中的箱子 */
-const Grids = { stash: null, bag: null, pouch: null, loot: null };
+const Grids = { stash: null, bag: null, pouch: null, safe: null, loot: null };
 function getGrid(id) { return Grids[id] || null; }
 function gridLabel(id) {
   return id === 'stash' ? '仓库' : id === 'bag' ? '背包'
-    : id === 'pouch' ? '弹药袋' : id === 'loot' ? '箱内物资' : id;
+    : id === 'pouch' ? '弹药袋' : id === 'safe' ? '保险箱'
+      : id === 'loot' ? '箱内物资' : id;
 }
 
 /* 转移一件物品到另一个容器 */
@@ -105,10 +106,11 @@ const EQUIP_SLOTS = [
   { key: 'gun2', label: '副武器' },
   { key: 'armor', label: '护甲' },
   { key: 'bag', label: '背包' },
-  { key: 'pouch', label: '弹药袋' }
+  { key: 'pouch', label: '弹药袋' },
+  { key: 'safe', label: '保险箱' }
 ];
 const CAT_TO_SLOTS = {
-  武器: ['gun', 'gun2'], 护甲: ['armor'], 背包: ['bag'], 弹药袋: ['pouch']
+  武器: ['gun', 'gun2'], 护甲: ['armor'], 背包: ['bag'], 弹药袋: ['pouch'], 保险箱: ['safe']
 };
 function slotOfItem(def) { return CAT_TO_SLOTS[def.类别] || null; }
 function equippedId(key) { return Save.data.equipped[key] || null; }
@@ -124,4 +126,26 @@ function pouchCapacity() {
   const d = id ? Items[id] : null;
   const c = d && d.容量;
   return c && c.length === 2 ? c : null;
+}
+function safeCapacity() {
+  const id = Save.data.equipped.safe;
+  const d = id ? Items[id] : null;
+  const c = d && d.容量;
+  return c && c.length === 2 ? c : null;
+}
+
+/* ---------------- 仓库扩建 ---------------- */
+const STASH_LEVELS = [
+  { w: 10, h: 12, cost: 0 },
+  { w: 12, h: 14, cost: 12000 },
+  { w: 14, h: 16, cost: 30000 },
+  { w: 16, h: 18, cost: 60000 },
+  { w: 18, h: 20, cost: 110000 }
+];
+function stashLevel() {
+  return clamp((Save.data && Save.data.stashLevel) | 0, 0, STASH_LEVELS.length - 1);
+}
+function stashDims() {
+  const l = STASH_LEVELS[stashLevel()];
+  return [l.w, l.h];
 }

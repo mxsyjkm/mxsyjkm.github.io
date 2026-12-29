@@ -48,6 +48,7 @@ function buildWorld(def) {
     floorB: shade(def.底色 || '#232a33', 1.12),
     wall: def.墙色 || '#12161c',
     bullets: [], enemies: [], crates: [], floaters: [], fx: [], ground: [],
+    locks: [],
     time: def.时长 || 240, kills: 0, prog: 0, hurt: 0, cd: 0, muzzle: 0, over: false,
     gun: {}, mag: 0, magCap: 1, cal: '', reloading: 0, noAmmo: 0,
     player: {
@@ -62,6 +63,21 @@ function buildWorld(def) {
 
   for (const c of (def.箱子 || [])) {
     w.crates.push({ x: (c.x + 0.5) * T, y: (c.y + 0.5) * T, kind: 'crate', 表: c.表 || 'loot_common', grid: null });
+  }
+  for (const lk of (def.锁门 || [])) {
+    const r = lk.门 || { x: 0, y: 0, w: 0, h: 0 };
+    for (let y = r.y; y < r.y + r.h; y++) {
+      for (let x = r.x; x < r.x + r.w; x++) {
+        if (x >= 0 && y >= 0 && x < W && y < H) solid[y * W + x] = 1;
+      }
+    }
+    w.locks.push({
+      id: lk.id || (def.id + '_lock' + w.locks.length),
+      name: lk.名称 || '上锁的房间',
+      keyId: lk.钥匙 || '',
+      rect: { x: r.x, y: r.y, w: r.w, h: r.h },
+      opened: false
+    });
   }
   spawnEnemies(w);
   w.mini = buildMini(w);
@@ -149,6 +165,7 @@ function startRaid(mapId) {
   Raid.on = true;
   Raid.paused = false;
   Raid.nearCrate = null;
+  Raid.nearDoor = null;
   Raid.panel = null;
   Raid.input = { move: { x: 0, y: 0 }, aim: { x: 1, y: 0 }, firing: false, mouseFire: false };
   Raid.sticks = {};
@@ -230,6 +247,9 @@ function endRaid(kind) {
     } else {
       lines.push('<div>背包本来就是空的，损失不大。</div>');
     }
+    if (Grids.safe && Grids.safe.items.length) {
+      lines.push(`<div class="up">保险箱里的 ${Grids.safe.items.length} 件物品保住了。</div>`);
+    }
     showResult(kind === 'timeout' ? '撤离超时' : '阵亡',
       '人栽在这里了，背包里的东西全没了。仓库里的资产是安全的。', lines);
   }
@@ -241,6 +261,7 @@ function leaveRaid() {
   Raid.world = null;
   Raid.paused = false;
   Raid.nearCrate = null;
+  Raid.nearDoor = null;
   Raid.panel = null;
   Grids.loot = null;
   if (Raid.raf) cancelAnimationFrame(Raid.raf);
@@ -316,12 +337,14 @@ function updRaid(dt) {
     if (w.mag <= 0) {
       tryReload(w);
     } else {
-      w.cd = 60 / (gun.射速 || 300);
+      /* 栓动枪每发之间要拉栓，普通枪按射速连发 */
+      w.cd = gun.拉栓 ? gun.拉栓 : 60 / (gun.射速 || 300);
       w.mag--;
       const spread = gun.散布 || 0.05;
       fireBullet(w, p.x + Math.cos(p.ang) * 16, p.y + Math.sin(p.ang) * 16,
         p.ang + (Math.random() - 0.5) * 2 * spread, gun.弹速 || 700, gun.伤害 || 10, 'p');
       w.muzzle = 0.07;
+      playGunSound(gun);
       addFx(w, p.x + Math.cos(p.ang) * 20, p.y + Math.sin(p.ang) * 20, '#ffe6a0', 3);
       if (w.mag <= 0 && ammoLeft(w) > 0) tryReload(w);
     }
@@ -330,6 +353,7 @@ function updRaid(dt) {
   updEnemies(w, dt);
   updBullets(w, dt);
   updCrates(w);
+  updLocks(w);
   updGround(w);
 
   for (let i = w.floaters.length - 1; i >= 0; i--) {
@@ -499,11 +523,66 @@ function updCrates(w) {
   Raid.nearCrate = best;
 }
 
+/* ---------------- 锁门 / 钥匙 ---------------- */
+function rectDist(px, py, r, T) {
+  const x0 = r.x * T, y0 = r.y * T, x1 = (r.x + r.w) * T, y1 = (r.y + r.h) * T;
+  const dx = Math.max(x0 - px, 0, px - x1);
+  const dy = Math.max(y0 - py, 0, py - y1);
+  return Math.hypot(dx, dy);
+}
+
+function updLocks(w) {
+  const p = w.player;
+  let best = null, bd = 1e9;
+  for (const lk of w.locks) {
+    if (lk.opened) continue;
+    const d = rectDist(p.x, p.y, lk.rect, w.T);
+    if (d < PICK_RANGE && d < bd) { bd = d; best = lk; }
+  }
+  Raid.nearDoor = best;
+}
+
+function findKeyFor(lock) {
+  const grids = [Grids.bag, Grids.pouch, Grids.safe];
+  for (const g of grids) {
+    if (!g) continue;
+    for (const it of g.items) {
+      const d = itemDef(it.id);
+      if (d.类别 !== '钥匙') continue;
+      if (d.开锁 === lock.id || it.id === lock.keyId) return { grid: g, it: it, def: d };
+    }
+  }
+  return null;
+}
+
+function tryUnlockDoor(lock) {
+  const w = Raid.world;
+  if (!w || !lock || lock.opened) return;
+  const key = findKeyFor(lock);
+  if (!key) return toast('需要 ' + (lock.name || '钥匙') + '的钥匙');
+  const r = lock.rect;
+  for (let y = r.y; y < r.y + r.h; y++) {
+    for (let x = r.x; x < r.x + r.w; x++) {
+      if (x >= 0 && y >= 0 && x < w.W && y < w.H) w.solid[y * w.W + x] = 0;
+    }
+  }
+  lock.opened = true;
+  if (typeof key.def.耐久 === 'number') {
+    key.it.u = (typeof key.it.u === 'number' ? key.it.u : key.def.耐久) - 1;
+    if (key.it.u <= 0) key.grid.remove(key.it);
+  }
+  w.mini = buildMini(w);
+  Raid.nearDoor = null;
+  toast('用 ' + key.def.名称 + ' 打开了 ' + lock.name);
+  syncAndSave();
+}
+
 /* ---------------- 弹药 / 地面物品 ---------------- */
 function ammoGrids() {
   const arr = [];
   if (Grids.pouch) arr.push(Grids.pouch);
   arr.push(Grids.bag);
+  if (Grids.safe) arr.push(Grids.safe);
   return arr;
 }
 function ammoLeft(w) {
@@ -527,7 +606,7 @@ function tryReload(w) {
     }
     return;
   }
-  w.reloading = RELOAD_TIME;
+  w.reloading = w.reloadTime || RELOAD_TIME;
 }
 
 function finishReload(w) {
@@ -653,6 +732,10 @@ function renderPanel() {
   const cols = el('div', 'loot-cols');
   const c1 = el('div', 'col');
   c1.appendChild(gridPanel(Grids.bag, 'bag', '我的背包', csL, true));
+  if (Grids.safe) {
+    const csS = clamp(Math.floor((half - 6) / Grids.safe.w), 15, 38);
+    c1.appendChild(gridPanel(Grids.safe, 'safe', '保险箱（阵亡不掉）', csS, true));
+  }
   const c2 = el('div', 'col');
   if (right) {
     c2.appendChild(gridPanel(right, kind === 'loot' ? 'loot' : 'pouch',
@@ -693,7 +776,8 @@ function renderPanel() {
       let extra = '';
       if (d && isG) {
         const m = Save.data.mags[d.id];
-        extra = ' · 弹匣 ' + (typeof m === 'number' ? m : d.弹匣容量) + '/' + d.弹匣容量;
+        const st = gunWithMods(d, gunModsOfEquipped(s.key));
+        extra = ' · 弹匣 ' + (typeof m === 'number' ? Math.min(m, st.弹匣容量) : st.弹匣容量) + '/' + st.弹匣容量;
       }
       row.innerHTML = `<span class="eq-lb">${s.label}</span>` +
         `<span class="eq-nm">${d ? d.图标 + ' ' + d.名称 + extra : '—'}</span>` +
@@ -725,12 +809,14 @@ function buildHud() {
     <div class="exhint"><span id="exarrow" style="display:inline-block;transition:transform .2s">➤</span> <span id="extxt">撤离点</span></div>
     <div class="hud-btns">
       <button class="raidbtn hot hidden" id="btnsearch">搜索</button>
+      <button class="raidbtn hidden" id="btndoor">开门</button>
       <button class="raidbtn" id="btnreload">换弹</button>
       <button class="raidbtn" id="btnheal">医疗 <span id="medn">0</span></button>
       <button class="raidbtn" id="btnbag">背包</button>
       <button class="raidbtn dim" id="btnabandon">放弃</button>
     </div>`;
   $('#btnsearch').onclick = () => { if (Raid.nearCrate) openLoot(Raid.nearCrate); };
+  $('#btndoor').onclick = () => { if (Raid.nearDoor) tryUnlockDoor(Raid.nearDoor); };
   $('#btnreload').onclick = () => {
     if (!Raid.world) return;
     if (Raid.world.mag >= Raid.world.magCap) return toast('弹匣是满的');
@@ -747,7 +833,9 @@ function buildHud() {
 
 function healBest() {
   if (!Raid.world) return;
-  const grids = Grids.pouch ? [Grids.bag, Grids.pouch] : [Grids.bag];
+  const grids = [Grids.bag];
+  if (Grids.pouch) grids.push(Grids.pouch);
+  if (Grids.safe) grids.push(Grids.safe);
   let pick = null, pg = null;
   for (const g of grids) {
     for (const it of g.items) {
@@ -789,11 +877,12 @@ function updateHud() {
     b.classList.toggle('hidden', !d);
     b.classList.toggle('on', !!on);
     if (d) {
-      const m = slot === active ? w.mag : (typeof Save.data.mags[id] === 'number' ? Save.data.mags[id] : d.弹匣容量);
-      const sig = slot + '|' + id + '|' + m + '|' + (on ? 1 : 0);
+      const cap = slot === active ? w.magCap : gunWithMods(d, gunModsOfEquipped(slot)).弹匣容量;
+      const m = slot === active ? w.mag : (typeof Save.data.mags[id] === 'number' ? Math.min(Save.data.mags[id], cap) : cap);
+      const sig = slot + '|' + id + '|' + m + '|' + cap + '|' + (on ? 1 : 0);
       if (b._sig !== sig) {
         b._sig = sig;
-        b.innerHTML = `<span class="gk">${slot === 'gun' ? '1' : '2'}</span>${d.名称} <b>${m}/${d.弹匣容量}</b>`;
+        b.innerHTML = `<span class="gk">${slot === 'gun' ? '1' : '2'}</span>${d.名称} <b>${m}/${cap}</b>`;
       }
     }
   };
@@ -812,8 +901,16 @@ function updateHud() {
   } else {
     bs.classList.add('hidden');
   }
+  const bd = $('#btndoor');
+  if (Raid.nearDoor) {
+    bd.classList.remove('hidden');
+    bd.textContent = '🔒 ' + Raid.nearDoor.name;
+  } else {
+    bd.classList.add('hidden');
+  }
   let meds = Grids.bag.items.filter(it => itemDef(it.id).治疗).length;
   if (Grids.pouch) meds += Grids.pouch.items.filter(it => itemDef(it.id).治疗).length;
+  if (Grids.safe) meds += Grids.safe.items.filter(it => itemDef(it.id).治疗).length;
   $('#medn').textContent = meds;
   $('#btnheal').disabled = !meds || p.hp >= p.maxhp;
 
@@ -838,7 +935,10 @@ function setupKeyboard() {
       if (Raid.panel) closePanel(); else openBagPanel();
     } else if (k === 'e') {
       if (Raid.nearCrate) openLoot(Raid.nearCrate);
+      else if (Raid.nearDoor) tryUnlockDoor(Raid.nearDoor);
       else if (Raid.panel) closePanel();
+    } else if (k === 'f') {
+      if (Raid.nearDoor) tryUnlockDoor(Raid.nearDoor);
     } else if (k === '1') {
       switchGun('gun');
     } else if (k === '2') {
@@ -971,6 +1071,7 @@ function drawRaid() {
     }
   }
 
+  drawLocks(ctx, w);
   drawExtract(ctx, w);
   drawGroundItems(ctx, w);
   drawCrates(ctx, w);
@@ -1017,6 +1118,26 @@ function drawExtract(ctx, w) {
   ctx.stroke();
 }
 
+function drawLocks(ctx, w) {
+  const T = w.T;
+  for (const lk of w.locks) {
+    if (lk.opened) continue;
+    const r = lk.rect;
+    const x = r.x * T, y = r.y * T, ww = r.w * T, hh = r.h * T;
+    const near = lk === Raid.nearDoor;
+    ctx.fillStyle = near ? 'rgba(214,150,54,.95)' : 'rgba(150,104,40,.9)';
+    ctx.fillRect(x + 1, y + 1, ww - 2, hh - 2);
+    ctx.strokeStyle = near ? '#ffe08a' : '#c08a3a';
+    ctx.lineWidth = near ? 3 : 2;
+    ctx.strokeRect(x + 1, y + 1, ww - 2, hh - 2);
+    ctx.fillStyle = '#2a1c0a';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🔒', x + ww / 2, y + hh / 2);
+  }
+}
+
 function drawGroundItems(ctx, w) {
   for (const gi of w.ground) {
     const d = itemDef(gi.it.id);
@@ -1027,10 +1148,15 @@ function drawGroundItems(ctx, w) {
     ctx.strokeStyle = hexA(d.颜色 || '#8a8f98', 0.7);
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.font = '13px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(d.图标 || '❓', gi.x, gi.y + 1);
+    const img = getTexImage(d.贴图);
+    if (img) {
+      ctx.drawImage(img, gi.x - 14, gi.y - 8, 28, 16);
+    } else {
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(d.图标 || '❓', gi.x, gi.y + 1);
+    }
   }
 }
 
@@ -1176,14 +1302,19 @@ function drawPlayer(ctx, w) {
   ctx.fillStyle = '#d9c7a6';
   ctx.fill();
   /* 枪 */
-  ctx.fillStyle = '#2c313a';
-  ctx.fillRect(p.r * 0.55, -2, p.r * 1.7, 4);
-  ctx.fillStyle = '#4a525f';
-  ctx.fillRect(p.r * 0.55, -2, p.r * 0.5, 4);
+  const gtex = getTexImage(w.gun && w.gun.贴图);
+  if (gtex) {
+    ctx.drawImage(gtex, p.r * 0.45, -p.r * 0.65, p.r * 2.1, p.r * 1.3);
+  } else {
+    ctx.fillStyle = '#2c313a';
+    ctx.fillRect(p.r * 0.55, -2, p.r * 1.7, 4);
+    ctx.fillStyle = '#4a525f';
+    ctx.fillRect(p.r * 0.55, -2, p.r * 0.5, 4);
+  }
   ctx.restore();
 
   if (w.reloading > 0) {
-    const frac = 1 - clamp(w.reloading / RELOAD_TIME, 0, 1);
+    const frac = 1 - clamp(w.reloading / (w.reloadTime || RELOAD_TIME), 0, 1);
     ctx.beginPath();
     ctx.arc(p.x, p.y, 30, -Math.PI / 2, -Math.PI / 2 + frac * 6.2832);
     ctx.lineWidth = 3.5;
@@ -1277,6 +1408,14 @@ function drawMinimap(ctx, w, cw, ch) {
   for (const c of w.crates) {
     ctx.fillStyle = c.kind === 'reward' ? '#ffcf6a' : '#c9b489';
     ctx.fillRect(toX(c.x) - 1, toY(c.y) - 1, 2.4, 2.4);
+  }
+  /* 未打开的锁门 */
+  for (const lk of w.locks) {
+    if (lk.opened) continue;
+    const cx = (lk.rect.x + lk.rect.w / 2) * w.T;
+    const cy = (lk.rect.y + lk.rect.h / 2) * w.T;
+    ctx.fillStyle = '#e0a03a';
+    ctx.fillRect(toX(cx) - 1.5, toY(cy) - 1.5, 3, 3);
   }
 
   /* 敌人：除非很近或者已经发现你，否则不显示 */
