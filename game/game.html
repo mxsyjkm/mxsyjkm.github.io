@@ -184,8 +184,12 @@ h2.sec::after{content:"";flex:1;height:1px;background:#232833}
 .it-badge{position:absolute;right:2px;top:1px;font-size:9px;color:#ffe08a;background:#00000088;
   border-radius:4px;padding:0 3px;line-height:1.4;pointer-events:none}
 
-.mktabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;margin:6px 0 0;
-  -webkit-overflow-scrolling:touch}
+.mktabs {
+  flex: 0 0 auto;        /* 防止被父 flex 压扁 */
+  min-height: 36px;      /* 撑住按钮高度 */
+  overflow-y: visible;   /* 别纵裁 */
+  overflow-x: auto;
+}
 .mktab{flex:0 0 auto;background:#171b23;border:1px solid #2a303c;color:#9aa4b4;border-radius:9px;
   padding:7px 11px;font-size:12px;font-family:inherit;white-space:nowrap}
 .mktab.on{background:#243a2c;border-color:#3f7a58;color:#dcffe9}
