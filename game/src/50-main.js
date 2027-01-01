@@ -49,6 +49,7 @@ window.addEventListener('error', e => {
 function boot() {
   Save.load();
   initGrids();
+  preloadTextures();
   renderShelter();
   renderActions();
   syncAndSave();

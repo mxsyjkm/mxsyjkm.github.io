@@ -58,6 +58,7 @@ try {
 
 /* ---------- 校验 ---------- */
 const itemIds = new Set();
+const BULLET_QUALITIES = new Set(['锈蚀', '普通', '精致', '完美', '燃烧']);
 for (const it of items) {
   if (!it.id) { errors.push(`items 里有一个没有 id 的条目：${it.名称}`); continue; }
   if (itemIds.has(it.id)) errors.push(`物品 id 重复：${it.id}`);
@@ -65,6 +66,21 @@ for (const it of items) {
   if (!Array.isArray(it.尺寸) || it.尺寸.length !== 2) errors.push(`物品 ${it.id} 的 尺寸 必须是 [宽,高]`);
   if (typeof it.价格 !== 'number') warns.push(`物品 ${it.id} 没有数字价格`);
   if (!it.图标) warns.push(`物品 ${it.id} 没有图标（会显示问号）`);
+  if (it.类别 === '弹药') {
+    if (!it.口径) warns.push(`弹药 ${it.id} 没有 口径`);
+    if (typeof it.数量 !== 'number') warns.push(`弹药 ${it.id} 没有 数量`);
+    if (it.品质 && !BULLET_QUALITIES.has(it.品质)) {
+      warns.push(`弹药 ${it.id} 的 品质「${it.品质}」不在 锈蚀/普通/精致/完美/燃烧 里，会按普通弹处理`);
+    }
+  }
+  if (it.类别 === '武器' && it.弹丸 != null &&
+      (!Number.isInteger(it.弹丸) || it.弹丸 < 1 || it.弹丸 > 40)) {
+    warns.push(`武器 ${it.id} 的 弹丸 应是 1~40 的整数`);
+  }
+  if (it.类别 === '医疗' && it.使用时间 != null &&
+      !(typeof it.使用时间 === 'number' && it.使用时间 > 0)) {
+    warns.push(`医疗 ${it.id} 的 使用时间 应是正数（秒）`);
+  }
 }
 
 /* 资源 / 配件 / 钥匙引用校验 */
@@ -82,19 +98,37 @@ for (const it of items) {
   }
 }
 const enemyIds = new Set(enemies.map(e => e.id));
+const lootIds = new Set();
 for (const t of loot) {
+  if (!t.id) { errors.push(`掉落表里有一个没有 id 的条目：${t.名称}`); continue; }
+  if (lootIds.has(t.id)) errors.push(`掉落表 id 重复：${t.id}`);
+  lootIds.add(t.id);
   for (const d of (t.掉落 || [])) {
     if (!itemIds.has(d.物品)) errors.push(`掉落表 ${t.id} 引用了不存在的物品：${d.物品}`);
     if (d.数量 && (d.数量.length !== 2 || d.数量[0] > d.数量[1])) warningsPush(`掉落表 ${t.id} 的物品 ${d.物品} 数量区间不对`);
   }
 }
 function warningsPush(m) { warns.push(m); }
-const lootIds = new Set(loot.map(t => t.id));
+for (const e of enemies) {
+  if (!e.id) { errors.push(`敌人里有一个没有 id 的条目：${e.名称}`); continue; }
+  if (e.掉落 && !lootIds.has(e.掉落)) {
+    errors.push(`敌人 ${e.id} 的 掉落 引用了不存在的掉落表：${e.掉落}`);
+  }
+  if (e.瞄准时间 != null && !(typeof e.瞄准时间 === 'number' && e.瞄准时间 > 0)) {
+    warns.push(`敌人 ${e.id} 的 瞄准时间 应是正数（秒）`);
+  }
+}
 for (const o of (market.出售 || [])) {
   if (!itemIds.has(o.物品)) errors.push(`黑市引用了不存在的物品：${o.物品}`);
 }
 
 for (const m of maps) {
+  if (m.随机生成) {
+    if (!Array.isArray(m.尺寸) || m.尺寸.length !== 2) {
+      errors.push(`随机地图 ${m.id} 的 尺寸 必须是 [宽,高]`);
+    }
+    continue;
+  }
   const W = m.尺寸[0], H = m.尺寸[1];
   const solid = new Uint8Array(W * H).fill(1);
   const paint = (r, v) => {
@@ -136,7 +170,11 @@ for (const m of maps) {
 
   const at = (p) => (p && p.y >= 0 && p.y < H && p.x >= 0 && p.x < W && !solid[p.y * W + p.x]);
   if (!at(m.出生)) errors.push(`地图 ${m.id} 的出生点不在可走地面：(${m.出生 && m.出生.x},${m.出生 && m.出生.y})`);
-  if (!at(m.撤离)) errors.push(`地图 ${m.id} 的撤离点不在可走地面：(${m.撤离 && m.撤离.x},${m.撤离 && m.撤离.y})`);
+  const exList = (Array.isArray(m.撤离点) && m.撤离点.length) ? m.撤离点 : (m.撤离 ? [m.撤离] : []);
+  if (!exList.length) errors.push(`地图 ${m.id} 缺少 撤离 / 撤离点`);
+  for (const ex of exList) {
+    if (!at(ex)) errors.push(`地图 ${m.id} 的撤离点不在可走地面：(${ex && ex.x},${ex && ex.y})`);
+  }
   for (const c of (m.箱子 || [])) {
     if (!at(c)) errors.push(`地图 ${m.id} 的箱子 (${c.x},${c.y}) 在墙里`);
     if (!lootIds.has(c.表)) errors.push(`地图 ${m.id} 的箱子引用了不存在的掉落表：${c.表}`);
@@ -165,7 +203,9 @@ for (const m of maps) {
       }
     }
     const okAt = p => p && seen[p.y * W + p.x];
-    if (m.撤离 && !okAt(m.撤离)) errors.push(`地图 ${m.id}：从出生点走不到撤离点`);
+    for (const ex of exList) {
+      if (ex && !okAt(ex)) errors.push(`地图 ${m.id}：从出生点走不到撤离点 (${ex.x},${ex.y})`);
+    }
     for (const c of (m.箱子 || [])) if (!okAt(c)) errors.push(`地图 ${m.id}：走不到箱子 (${c.x},${c.y})`);
     const floorCount = solid.reduce((a, v) => a + (v ? 0 : 1), 0);
     if (cnt < floorCount * 0.85) {

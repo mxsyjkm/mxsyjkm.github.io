@@ -48,17 +48,27 @@ function buildWorld(def) {
     floorB: shade(def.底色 || '#232a33', 1.12),
     wall: def.墙色 || '#12161c',
     bullets: [], enemies: [], crates: [], floaters: [], fx: [], ground: [],
+    grenades: [], blasts: [],
     locks: [],
     time: def.时长 || 240, kills: 0, prog: 0, hurt: 0, cd: 0, muzzle: 0, over: false,
     gun: {}, mag: 0, magCap: 1, cal: '', reloading: 0, noAmmo: 0,
+    magQ: [], magQByGun: {}, healing: null,
     player: {
       x: (def.出生.x + 0.5) * T, y: (def.出生.y + 0.5) * T, r: 13,
       hp: 100, maxhp: 100, ang: 0, walk: 0
-    },
-    extract: {
-      x: (def.撤离.x + 0.5) * T, y: (def.撤离.y + 0.5) * T,
-      r: (def.撤离.半径 || 1.6) * T
     }
+  };
+  /* 撤离点随机：地图配了 撤离点 就在里面随机启用一个；老数据回退到单个 撤离 */
+  const exList = (Array.isArray(def.撤离点) && def.撤离点.length)
+    ? def.撤离点
+    : (def.撤离 ? [def.撤离] : [{ x: def.出生.x, y: def.出生.y, 半径: 1.6 }]);
+  const exPick = exList[randInt(0, exList.length - 1)];
+  w.extractCandidates = exList.map(e => ({
+    x: (e.x + 0.5) * T, y: (e.y + 0.5) * T, r: (e.半径 || 1.6) * T
+  }));
+  w.extract = {
+    x: (exPick.x + 0.5) * T, y: (exPick.y + 0.5) * T,
+    r: (exPick.半径 || 1.6) * T
   };
 
   for (const c of (def.箱子 || [])) {
@@ -122,6 +132,16 @@ function isSolidAt(w, x, y) {
   if (tx < 0 || ty < 0 || tx >= w.W || ty >= w.H) return true;
   return !!w.solid[ty * w.W + tx];
 }
+/* 两点之间有没有墙挡着（狙击手开火 / 红线用） */
+function lineClear(w, x1, y1, x2, y2) {
+  const d = distXY(x1, y1, x2, y2);
+  const steps = Math.max(1, Math.ceil(d / 12));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (isSolidAt(w, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+  }
+  return true;
+}
 function moveEnt(w, e, dx, dy) {
   if (dx && !circleHitsSolid(w, e.x + dx, e.y, e.r)) e.x += dx;
   if (dy && !circleHitsSolid(w, e.x, e.y + dy, e.r)) e.y += dy;
@@ -147,7 +167,7 @@ function spawnEnemies(w) {
       w.enemies.push({
         def: def, x: pos.x, y: pos.y, r: def.体型 || 12, hp: def.血量, maxhp: def.血量,
         ang: 0, cd: rand(0, 0.8), t: rand(0, 1.5), dir: rand(0, 6.28),
-        moving: false, alert: false, hurt: 0, walk: 0
+        moving: false, alert: false, hurt: 0, walk: 0, aiming: 0, burn: 0, burnDps: 0
       });
     }
   }
@@ -155,8 +175,10 @@ function spawnEnemies(w) {
 
 /* ---------------- 开始 / 结束 ---------------- */
 function startRaid(mapId) {
-  const def = Maps[mapId];
-  if (!def) return toast('地图不存在');
+  const base = Maps[mapId];
+  if (!base) return toast('地图不存在');
+  /* 随机地图：每局现场生成一张新的（房间 / 箱子 / 敌人 / 撤离点都随机） */
+  const def = base.随机生成 ? genRandomMapDef(base) : base;
   if (!activeGunId()) return toast('先装备一把武器再出发');
   App.selected = null;
   App.page = 'home';
@@ -175,6 +197,8 @@ function startRaid(mapId) {
   syncRaidGun();
   w0.mag = (typeof Save.data.mags[activeGunId()] === 'number')
     ? Math.min(Save.data.mags[activeGunId()], w0.magCap) : w0.magCap;
+  w0.magQ = [];
+  for (let i = 0; i < w0.mag; i++) w0.magQ.push('普通');
   w0.reloading = 0;
 
   $('#shelter').classList.add('hidden');
@@ -194,7 +218,9 @@ function startRaid(mapId) {
 function resizeCanvas() {
   const cv = Raid.cv;
   if (!cv) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const q = Settings().画质;
+  const cap = q === '低' ? 1 : (q === '中' ? 1.5 : 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, cap);
   Raid.cw = cv.clientWidth || window.innerWidth;
   Raid.ch = cv.clientHeight || window.innerHeight;
   cv.width = Math.floor(Raid.cw * dpr);
@@ -227,11 +253,17 @@ function endRaid(kind) {
     Save.data.mags[gid] = w.mag;
   }
   const lines = [];
+  const elapsed = Math.max(0, Math.round((w.def.时长 || 240) - Math.max(0, w.time)));
 
   if (kind === 'extract') {
     s.extracts++;
     const v = Grids.bag.items.reduce((a, it) => a + itemPrice(it), 0);
     const pv = Grids.pouch ? Grids.pouch.items.reduce((a, it) => a + itemPrice(it), 0) : 0;
+    pushHistory({
+      时间: Date.now(), 地图: w.def.名称 || '未知区域', 结果: '撤离成功',
+      击杀: w.kills, 用时: elapsed, 价值: v + pv,
+      件数: Grids.bag.items.length + (Grids.pouch ? Grids.pouch.items.length : 0)
+    });
     lines.push(`<div class="up">撤离成功，击杀 ${w.kills} 人，带回 ${Grids.bag.items.length} 件物资</div>`);
     lines.push(`<div>本次物资估值 ${money(v + pv)}</div>`);
     showResult('撤离成功', '安全回到避难所，东西都在背包里。', lines);
@@ -250,7 +282,13 @@ function endRaid(kind) {
     if (Grids.safe && Grids.safe.items.length) {
       lines.push(`<div class="up">保险箱里的 ${Grids.safe.items.length} 件物品保住了。</div>`);
     }
-    showResult(kind === 'timeout' ? '撤离超时' : '阵亡',
+    pushHistory({
+      时间: Date.now(), 地图: w.def.名称 || '未知区域',
+      结果: kind === 'timeout' ? '超时' : (kind === 'abandon' ? '主动放弃' : '阵亡'),
+      击杀: w.kills, 用时: elapsed,
+      价值: lost.reduce((a, it) => a + itemPrice(it), 0), 件数: lost.length
+    });
+    showResult(kind === 'timeout' ? '撤离超时' : (kind === 'abandon' ? '放弃行动' : '阵亡'),
       '人栽在这里了，背包里的东西全没了。仓库里的资产是安全的。', lines);
   }
   syncAndSave();
@@ -292,8 +330,8 @@ function showResult(title, sub, lines) {
 /* ---------------- 更新 ---------------- */
 function keyMove() {
   const k = Raid.keys || {};
-  const x = (k['d'] || k['arrowright'] ? 1 : 0) - (k['a'] || k['arrowleft'] ? 1 : 0);
-  const y = (k['s'] || k['arrowdown'] ? 1 : 0) - (k['w'] || k['arrowup'] ? 1 : 0);
+  const x = (k[actionKey('右')] || k['arrowright'] ? 1 : 0) - (k[actionKey('左')] || k['arrowleft'] ? 1 : 0);
+  const y = (k[actionKey('下')] || k['arrowdown'] ? 1 : 0) - (k[actionKey('上')] || k['arrowup'] ? 1 : 0);
   if (!x && !y) return null;
   const l = Math.hypot(x, y);
   return { x: x / l, y: y / l };
@@ -317,6 +355,16 @@ function updRaid(dt) {
     p.walk = 0;
   }
 
+  /* 医疗读条：站着读条，移动 / 受伤会打断 */
+  if (w.healing) {
+    if (mv.x || mv.y) {
+      cancelHeal(w, '移动打断了治疗');
+    } else {
+      w.healing.time -= dt;
+      if (w.healing.time <= 0) finishHeal(w);
+    }
+  }
+
   /* 瞄准：鼠标优先，其次右摇杆 */
   if (Raid.mouse.on) {
     const dx = Raid.mouse.x - Raid.cw / 2, dy = Raid.mouse.y - Raid.ch / 2;
@@ -333,16 +381,26 @@ function updRaid(dt) {
   if (w.reloading > 0) {
     w.reloading -= dt;
     if (w.reloading <= 0) { w.reloading = 0; finishReload(w); }
-  } else if (firing && w.cd <= 0) {
+  } else if (firing && w.cd <= 0 && !w.healing) {
     if (w.mag <= 0) {
       tryReload(w);
     } else {
+      /* 这一发用的是什么品质的子弹（没有记录就当普通弹） */
+      const qName = (w.magQ && w.magQ.length) ? w.magQ.shift() : '普通';
+      const bt = bulletType(qName);
       /* 栓动枪每发之间要拉栓，普通枪按射速连发 */
       w.cd = gun.拉栓 ? gun.拉栓 : 60 / (gun.射速 || 300);
       w.mag--;
-      const spread = gun.散布 || 0.05;
-      fireBullet(w, p.x + Math.cos(p.ang) * 16, p.y + Math.sin(p.ang) * 16,
-        p.ang + (Math.random() - 0.5) * 2 * spread, gun.弹速 || 700, gun.伤害 || 10, 'p');
+      const pellets = Math.max(1, Math.round(gun.弹丸 || 1));
+      const spread = Math.max(0, (gun.散布 || 0.05) + (bt.散布 || 0));
+      const dmg = (gun.伤害 || 10) * (bt.伤害 || 1);
+      const spd = (gun.弹速 || 700) * (bt.弹速 || 1);
+      /* 霰弹枪一次打出多颗弹丸，每颗各自算散布 */
+      for (let i = 0; i < pellets; i++) {
+        fireBullet(w, p.x + Math.cos(p.ang) * 16, p.y + Math.sin(p.ang) * 16,
+          p.ang + (Math.random() - 0.5) * 2 * spread, spd, dmg, 'p',
+          { 寿命: gun.子弹寿命, 爆炸半径: gun.爆炸半径, 爆炸伤害: gun.爆炸伤害, 品质: qName, 弹丸: pellets > 1 });
+      }
       w.muzzle = 0.07;
       playGunSound(gun);
       addFx(w, p.x + Math.cos(p.ang) * 20, p.y + Math.sin(p.ang) * 20, '#ffe6a0', 3);
@@ -352,6 +410,7 @@ function updRaid(dt) {
 
   updEnemies(w, dt);
   updBullets(w, dt);
+  updGrenades(w, dt);
   updCrates(w);
   updLocks(w);
   updGround(w);
@@ -380,6 +439,9 @@ function updRaid(dt) {
 }
 
 function addFx(w, x, y, color, n) {
+  const gs = Settings();
+  if (!gs.粒子) return;
+  if (gs.画质 === '低') n = Math.max(1, Math.ceil(n / 2));
   for (let i = 0; i < n; i++) {
     const a = rand(0, 6.2832), s = rand(30, 150);
     w.fx.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.15, 0.45), color: color, size: rand(1.5, 3) });
@@ -389,7 +451,15 @@ function addFx(w, x, y, color, n) {
 function updEnemies(w, dt) {
   const p = w.player;
   for (const e of w.enemies) {
+    if (e._dead) continue;
     if (e.hurt > 0) e.hurt -= dt;
+    /* 燃烧弹持续灼烧 */
+    if (e.burn > 0) {
+      e.burn -= dt;
+      e.hp -= (e.burnDps || 0) * dt;
+      if (Math.random() < dt * 8) addFx(w, e.x + rand(-7, 7), e.y + rand(-7, 7), '#ff9a3a', 1);
+      if (e.hp <= 0) { killEnemy(w, e); continue; }
+    }
     e.cd -= dt;
     const def = e.def;
     const d = distXY(e.x, e.y, p.x, p.y);
@@ -400,6 +470,25 @@ function updEnemies(w, dt) {
     if (e.alert) {
       e.ang = Math.atan2(p.y - e.y, p.x - e.x);
       const stop = def.远程 ? def.攻击距离 * 0.55 : def.攻击距离 * 0.75;
+      /* 狙击手：站定瞄准，红线晃一会儿再开枪 */
+      if (e.aiming > 0) {
+        const want = Math.atan2(p.y - e.y, p.x - e.x);
+        let diff = want - e.ang;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        e.ang += clamp(diff, -1.4 * dt, 1.4 * dt);
+        e.aiming -= dt;
+        if (e.aiming <= 0) {
+          e.aiming = 0;
+          if (d <= def.攻击距离 * 1.25 && lineClear(w, e.x, e.y, p.x, p.y)) {
+            fireBullet(w, e.x + Math.cos(e.ang) * 14, e.y + Math.sin(e.ang) * 14,
+              e.ang + rand(-0.02, 0.02), def.弹速 || 420, def.伤害 || 10, 'e',
+              { 追踪: def.追踪, 狙击: true });
+            addFx(w, e.x + Math.cos(e.ang) * 16, e.y + Math.sin(e.ang) * 16, '#ffcf9a', 3);
+          }
+        }
+        continue;
+      }
       if (d > stop) {
         const sp = (def.速度 || 70) * dt;
         moveEnt(w, e, Math.cos(e.ang) * sp, Math.sin(e.ang) * sp);
@@ -410,16 +499,25 @@ function updEnemies(w, dt) {
         }
       }
       if (d <= def.攻击距离 && e.cd <= 0) {
-        e.cd = def.攻击间隔 || 1;
-        if (def.远程) {
-          fireBullet(w, e.x + Math.cos(e.ang) * 14, e.y + Math.sin(e.ang) * 14,
-            e.ang + rand(-0.07, 0.07), def.弹速 || 420, def.伤害 || 10, 'e');
-          addFx(w, e.x + Math.cos(e.ang) * 16, e.y + Math.sin(e.ang) * 16, '#ffb87a', 2);
+        if (def.瞄准时间) {
+          if (lineClear(w, e.x, e.y, p.x, p.y)) {
+            e.aiming = def.瞄准时间;
+            e.cd = def.攻击间隔 || 1;
+          }
         } else {
-          damagePlayer(w, def.伤害 || 8);
+          e.cd = def.攻击间隔 || 1;
+          if (def.远程) {
+            fireBullet(w, e.x + Math.cos(e.ang) * 14, e.y + Math.sin(e.ang) * 14,
+              e.ang + rand(-0.07, 0.07), def.弹速 || 420, def.伤害 || 10, 'e',
+              { 追踪: def.追踪 });
+            addFx(w, e.x + Math.cos(e.ang) * 16, e.y + Math.sin(e.ang) * 16, '#ffb87a', 2);
+          } else {
+            damagePlayer(w, def.伤害 || 8);
+          }
         }
       }
     } else {
+      e.aiming = 0;
       e.t -= dt;
       if (e.t <= 0) {
         e.t = rand(0.5, 1.9);
@@ -441,11 +539,25 @@ function updEnemies(w, dt) {
   }
 }
 
-function fireBullet(w, x, y, ang, speed, dmg, own) {
-  w.bullets.push({
+function fireBullet(w, x, y, ang, speed, dmg, own, opts) {
+  const extra = opts || {};
+  const b = {
     x: x, y: y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
-    dmg: dmg, own: own, life: 1.6
-  });
+    dmg: dmg, own: own, life: extra.寿命 || 1.6
+  };
+  if (extra.追踪) b.home = extra.追踪;
+  if (extra.爆炸半径) {
+    b.boomR = extra.爆炸半径;
+    b.boom = extra.爆炸伤害 || dmg || 20;
+  }
+  if (extra.品质) {
+    b.q = extra.品质;
+    const bt = bulletType(extra.品质);
+    if (bt.灼烧) { b.burn = bt.灼烧; b.burnT = bt.灼烧时间 || 2; }
+  }
+  if (extra.弹丸) b.pellet = true;
+  if (extra.狙击) b.sniper = true;
+  w.bullets.push(b);
 }
 
 function updBullets(w, dt) {
@@ -457,22 +569,41 @@ function updBullets(w, dt) {
     const steps = Math.max(1, Math.ceil((speed * dt) / 9));
     let dead = false;
     for (let s = 0; s < steps && !dead; s++) {
+      /* 追踪弹：每小步只转一点，不能瞬间拐弯 */
+      if (b.home) {
+        const cur = Math.atan2(b.vy, b.vx);
+        const want = Math.atan2(p.y - b.y, p.x - b.x);
+        let diff = want - cur;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const turn = clamp(diff, -b.home * (dt / steps), b.home * (dt / steps));
+        const sp = Math.hypot(b.vx, b.vy);
+        b.vx = Math.cos(cur + turn) * sp;
+        b.vy = Math.sin(cur + turn) * sp;
+      }
       b.x += (b.vx * dt) / steps;
       b.y += (b.vy * dt) / steps;
       if (isSolidAt(w, b.x, b.y)) {
-        addFx(w, b.x, b.y, '#d8d2c0', 3);
+        if (b.boomR) explodeAt(w, b.x, b.y, b.boomR, b.boom, b.own);
+        else addFx(w, b.x, b.y, '#d8d2c0', 3);
         dead = true;
         break;
       }
       if (b.own === 'p') {
         for (const e of w.enemies) {
+          if (e._dead) continue;
           if (distXY(b.x, b.y, e.x, e.y) < e.r + 3) {
             e.hp -= b.dmg;
             e.hurt = 0.18;
             e.alert = true;
+            if (b.burn) {
+              e.burn = Math.max(e.burn || 0, b.burnT || 2);
+              e.burnDps = Math.max(e.burnDps || 0, b.burn);
+            }
             addFx(w, b.x, b.y, '#e06a5a', 5);
             w.floaters.push({ x: e.x + rand(-6, 6), y: e.y - 16, txt: '-' + Math.round(b.dmg), life: 0.7, color: '#ffe08a' });
             if (e.hp <= 0) killEnemy(w, e);
+            if (b.boomR) explodeAt(w, b.x, b.y, b.boomR, b.boom, b.own);
             dead = true;
             break;
           }
@@ -482,6 +613,9 @@ function updBullets(w, dt) {
         dead = true;
       }
     }
+    if (!dead && b.life <= 0 && b.boomR) {
+      explodeAt(w, b.x, b.y, b.boomR, b.boom, b.own);
+    }
     if (dead || b.life <= 0) w.bullets.splice(i, 1);
   }
   for (let i = w.enemies.length - 1; i >= 0; i--) {
@@ -489,7 +623,116 @@ function updBullets(w, dt) {
   }
 }
 
+/* 范围伤害：手榴弹、RPG 共用 */
+function explodeAt(w, x, y, radius, dmg, own) {
+  radius = Math.max(20, radius || 90);
+  dmg = dmg || 60;
+  w.blasts.push({ x: x, y: y, r: radius, life: 0.32, lifeMax: 0.32 });
+  addFx(w, x, y, '#ffb347', 18);
+  for (const e of w.enemies.slice()) {
+    if (e._dead) continue;
+    const d = distXY(x, y, e.x, e.y);
+    if (d > radius + e.r) continue;
+    const fall = clamp(1 - d / (radius + e.r), 0.4, 1);
+    const real = dmg * fall;
+    e.hp -= real;
+    e.hurt = 0.25;
+    e.alert = true;
+    w.floaters.push({ x: e.x + rand(-6, 6), y: e.y - 20, txt: '-' + Math.round(real), life: 0.8, color: '#ffb347' });
+    if (e.hp <= 0) killEnemy(w, e);
+  }
+}
+
+function itemIsGrenade(d) {
+  return !!d && d.类别 === '道具' && typeof d.爆炸伤害 === 'number';
+}
+
+function findGrenade() {
+  for (const g of [Grids.bag, Grids.pouch, Grids.safe]) {
+    if (!g) continue;
+    for (const it of g.items) {
+      const d = itemDef(it.id);
+      if (itemIsGrenade(d)) return { grid: g, it: it, def: d };
+    }
+  }
+  return null;
+}
+
+function countGrenades() {
+  let n = 0;
+  for (const g of [Grids.bag, Grids.pouch, Grids.safe]) {
+    if (!g) continue;
+    for (const it of g.items) if (itemIsGrenade(itemDef(it.id))) n++;
+  }
+  return n;
+}
+
+function throwGrenadeFromItem(grid, it) {
+  const w = Raid.world;
+  if (!w || !it) return false;
+  const d = itemDef(it.id);
+  if (!itemIsGrenade(d)) return false;
+  const p = w.player;
+  const speed = d.投掷速度 || 520;
+  const fuse = d.引信 || 1.2;
+  w.grenades.push({
+    x: p.x + Math.cos(p.ang) * (p.r + 4),
+    y: p.y + Math.sin(p.ang) * (p.r + 4),
+    vx: Math.cos(p.ang) * speed,
+    vy: Math.sin(p.ang) * speed,
+    traveled: 0,
+    maxDist: d.投掷距离 || 260,
+    fuse: fuse,
+    fuseMax: fuse,
+    radius: d.爆炸半径 || 110,
+    dmg: d.爆炸伤害 || 80
+  });
+  grid.remove(it);
+  App.selected = null;
+  toast('投出 ' + d.名称);
+  refresh();
+  return true;
+}
+
+function throwGrenade() {
+  const f = findGrenade();
+  if (!f) return toast('背包里没有手榴弹');
+  return throwGrenadeFromItem(f.grid, f.it);
+}
+
+function updGrenades(w, dt) {
+  for (let i = w.grenades.length - 1; i >= 0; i--) {
+    const g = w.grenades[i];
+    g.fuse -= dt;
+    const sp = Math.hypot(g.vx, g.vy);
+    if (sp > 0.01 && g.traveled < g.maxDist) {
+      const step = Math.min(sp * dt, g.maxDist - g.traveled);
+      const nx = g.x + (g.vx / sp) * step;
+      const ny = g.y + (g.vy / sp) * step;
+      if (isSolidAt(w, nx, ny)) {
+        g.vx = 0; g.vy = 0;
+      } else {
+        g.x = nx; g.y = ny; g.traveled += step;
+        if (g.traveled >= g.maxDist - 0.01) { g.vx = 0; g.vy = 0; }
+      }
+    }
+    if (g.fuse <= 0) {
+      explodeAt(w, g.x, g.y, g.radius, g.dmg, 'p');
+      w.grenades.splice(i, 1);
+    }
+  }
+  for (let i = w.blasts.length - 1; i >= 0; i--) {
+    w.blasts[i].life -= dt;
+    if (w.blasts[i].life <= 0) w.blasts.splice(i, 1);
+  }
+  for (let i = w.enemies.length - 1; i >= 0; i--) {
+    if (w.enemies[i].hp <= 0) w.enemies.splice(i, 1);
+  }
+}
+
 function killEnemy(w, e) {
+  if (e._dead) return;
+  e._dead = true;
   w.kills++;
   const def = e.def;
   addFx(w, e.x, e.y, '#b04a3a', 12);
@@ -508,6 +751,10 @@ function damagePlayer(w, dmg) {
   const real = Math.max(1, dmg * (1 - red));
   p.hp -= real;
   w.hurt = 1;
+  if (w.healing) cancelHeal(w, '受到攻击，治疗中断');
+  if (Settings().震动 && typeof navigator !== 'undefined' && navigator.vibrate) {
+    try { navigator.vibrate(35); } catch (e) {}
+  }
   addFx(w, p.x, p.y, '#c04a3a', 6);
   w.floaters.push({ x: p.x + rand(-6, 6), y: p.y - 18, txt: '-' + Math.round(real), life: 0.7, color: '#ff8a7a' });
   if (p.hp <= 0) { p.hp = 0; endRaid('dead'); }
@@ -612,6 +859,7 @@ function tryReload(w) {
 function finishReload(w) {
   let need = w.magCap - w.mag;
   let got = 0;
+  if (!Array.isArray(w.magQ)) w.magQ = [];
   for (const g of ammoGrids()) {
     if (got >= need) break;
     for (const it of g.items.slice()) {
@@ -621,6 +869,9 @@ function finishReload(w) {
       const take = Math.min(need - got, it.n || 0);
       it.n = (it.n || 0) - take;
       got += take;
+      /* 记下每一发压进弹匣的子弹品质，开火时依次取出 */
+      const q = d.品质 || '普通';
+      for (let i = 0; i < take; i++) w.magQ.push(q);
       if (it.n <= 0) g.remove(it);
     }
   }
@@ -679,6 +930,7 @@ function pauseForPanel() {
   Raid.input.firing = false;
   Raid.input.mouseFire = false;
   Raid.input.move = { x: 0, y: 0 };
+  if (Raid.world) cancelHeal(Raid.world, null);
   App.selected = null;
   $('#overlay').classList.remove('hidden');
   renderActions();
@@ -763,7 +1015,7 @@ function renderPanel() {
     };
     row.appendChild(take);
     ov.appendChild(row);
-    ov.appendChild(el('div', 'hintline', '拖动物品在两格之间移动，点一下物品也能用下方按钮。'));
+    ov.appendChild(el('div', 'hintline', '拖动物品在两格之间移动；双击物品直接在箱子和背包之间移动，点一下也能用下方按钮。'));
   } else {
     ov.appendChild(el('h2', 'sec', '装备'));
     const list = el('div', 'equip-list');
@@ -802,18 +1054,33 @@ function buildHud() {
       <div class="hp"><div class="hp-fill" id="hpfill"></div><span id="hptext">100 / 100</span></div>
       <div class="hud-right"><span id="timer">00:00</span><span id="killn">击杀 0</span></div>
     </div>
-    <div class="gunrow">
-      <button class="gunchip" id="chip1"></button>
-      <button class="gunchip" id="chip2"></button>
-    </div>
     <div class="exhint"><span id="exarrow" style="display:inline-block;transition:transform .2s">➤</span> <span id="extxt">撤离点</span></div>
-    <div class="hud-btns">
+    <div class="hud-ctx">
       <button class="raidbtn hot hidden" id="btnsearch">搜索</button>
       <button class="raidbtn hidden" id="btndoor">开门</button>
-      <button class="raidbtn" id="btnreload">换弹</button>
-      <button class="raidbtn" id="btnheal">医疗 <span id="medn">0</span></button>
-      <button class="raidbtn" id="btnbag">背包</button>
-      <button class="raidbtn dim" id="btnabandon">放弃</button>
+    </div>
+    <div class="hud-bottom">
+      <div class="quickrow">
+        <button class="qslot" id="btnnade">
+          <span class="qic" id="nadeic">💣</span>
+          <span class="qtx" id="nadetx">道具</span>
+          <b id="naden">0</b>
+        </button>
+        <button class="qslot heal" id="btnheal">
+          <span class="qic" id="medic">🩹</span>
+          <span class="qtx" id="medtx">回血</span>
+          <b id="medn">0</b>
+        </button>
+      </div>
+      <div class="weaprow">
+        <button class="gunchip" id="chip1"></button>
+        <button class="gunchip" id="chip2"></button>
+        <button class="raidbtn mini" id="btnreload">换弹</button>
+      </div>
+    </div>
+    <div class="hud-tools">
+      <button class="raidbtn mini" id="btnbag">🎒 背包</button>
+      <button class="raidbtn mini dim" id="btnabandon">放弃</button>
     </div>`;
   $('#btnsearch').onclick = () => { if (Raid.nearCrate) openLoot(Raid.nearCrate); };
   $('#btndoor').onclick = () => { if (Raid.nearDoor) tryUnlockDoor(Raid.nearDoor); };
@@ -822,34 +1089,73 @@ function buildHud() {
     if (Raid.world.mag >= Raid.world.magCap) return toast('弹匣是满的');
     tryReload(Raid.world);
   };
+  $('#btnnade').onclick = () => throwGrenade();
   $('#btnheal').onclick = healBest;
   $('#btnbag').onclick = () => openBagPanel();
   $('#chip1').onclick = () => switchGun('gun');
   $('#chip2').onclick = () => switchGun('gun2');
   $('#btnabandon').onclick = () => {
-    if (Raid.world && confirm('放弃这次行动？背包里的东西会全部丢失。')) endRaid('dead');
+    if (Raid.world && confirm('放弃这次行动？背包里的东西会全部丢失。')) endRaid('abandon');
   };
 }
 
 function healBest() {
   if (!Raid.world) return;
+  const m = findBestMed();
+  if (!m) return toast('背包里没有医疗物资');
+  return startHeal(m.grid, m.it);
+}
+
+/* 挑一种最不浪费的医疗物资（回血溢出最少的那种） */
+function findBestMed() {
+  const p = Raid.world ? Raid.world.player : null;
+  const missing = p ? Math.max(0, p.maxhp - p.hp) : 0;
   const grids = [Grids.bag];
   if (Grids.pouch) grids.push(Grids.pouch);
   if (Grids.safe) grids.push(Grids.safe);
-  let pick = null, pg = null;
+  let best = null;
   for (const g of grids) {
+    if (!g) continue;
     for (const it of g.items) {
-      if (itemDef(it.id).治疗) { pick = it; pg = g; break; }
+      const d = itemDef(it.id);
+      if (!d.治疗) continue;
+      const waste = Math.max(0, d.治疗 - missing);
+      if (!best || waste < best.waste) best = { grid: g, it: it, def: d, waste: waste };
     }
-    if (pick) break;
   }
-  if (!pick) return toast('背包里没有医疗物资');
-  const d = itemDef(pick.id);
-  const p = Raid.world.player;
-  if (p.hp >= p.maxhp) return toast('生命值是满的');
-  p.hp = Math.min(p.maxhp, p.hp + d.治疗);
-  pg.remove(pick);
-  toast('使用 ' + d.名称 + '，回复 ' + d.治疗 + ' 生命');
+  return best;
+}
+
+/* 医疗读条：开始使用（不立刻回血），读条结束才生效 */
+function startHeal(grid, it) {
+  const w = Raid.world;
+  if (!w || !it || !grid) return false;
+  const d = itemDef(it.id);
+  if (!d.治疗) return false;
+  if (w.healing) return toast('正在使用 ' + w.healing.def.名称);
+  if (w.player.hp >= w.player.maxhp) return toast('生命值是满的');
+  const t = (typeof d.使用时间 === 'number' && d.使用时间 > 0) ? d.使用时间 : 1.0;
+  w.healing = { grid: grid, it: it, def: d, time: t, total: t };
+  w.reloading = 0;
+  toast('开始使用 ' + d.名称 + '（' + t + ' 秒）');
+  return true;
+}
+function cancelHeal(w, msg) {
+  if (!w || !w.healing) return;
+  w.healing = null;
+  if (msg) toast(msg);
+}
+function finishHeal(w) {
+  const h = w && w.healing;
+  if (!h) return;
+  w.healing = null;
+  if (!h.grid.items.includes(h.it)) return;
+  const p = w.player;
+  const before = p.hp;
+  p.hp = Math.min(p.maxhp, p.hp + h.def.治疗);
+  h.grid.remove(h.it);
+  App.selected = null;
+  toast('使用 ' + h.def.名称 + '，回复 ' + Math.round(p.hp - before) + ' 生命');
   syncAndSave();
 }
 
@@ -879,15 +1185,31 @@ function updateHud() {
     if (d) {
       const cap = slot === active ? w.magCap : gunWithMods(d, gunModsOfEquipped(slot)).弹匣容量;
       const m = slot === active ? w.mag : (typeof Save.data.mags[id] === 'number' ? Math.min(Save.data.mags[id], cap) : cap);
-      const sig = slot + '|' + id + '|' + m + '|' + cap + '|' + (on ? 1 : 0);
+      const q = (slot === active && w.magQ && w.magQ.length) ? w.magQ[0] : '普通';
+      const sig = slot + '|' + id + '|' + m + '|' + cap + '|' + (on ? 1 : 0) + '|' + q;
       if (b._sig !== sig) {
         b._sig = sig;
-        b.innerHTML = `<span class="gk">${slot === 'gun' ? '1' : '2'}</span>${d.名称} <b>${m}/${cap}</b>`;
+        const tex = itemTexture(d);
+        const thumb = tex
+          ? `<img class="gk-tex" src="${tex}" alt="">`
+          : `<span class="gk-ic">${d.图标 || ''}</span>`;
+        b.innerHTML = `<span class="gk">${slot === 'gun' ? '1' : '2'}</span>` +
+          thumb + `${d.名称} <b>${m}/${cap}</b>` +
+          `<i class="qdot" title="${q}" style="background:${bulletType(q).颜色}"></i>`;
       }
     }
   };
   chip('#chip1', 'gun');
   chip('#chip2', 'gun2');
+  const nadeN = countGrenades();
+  $('#naden').textContent = nadeN;
+  const nb = $('#btnnade');
+  nb.disabled = nadeN <= 0 || !!w.healing;
+  const nade = findGrenade();
+  const ntx = $('#nadetx');
+  if (ntx) ntx.textContent = nade ? nade.def.名称 : '无道具';
+  const nic = $('#nadeic');
+  if (nic && nade) nic.textContent = nade.def.图标 || '💣';
 
   const d = distXY(p.x, p.y, w.extract.x, w.extract.y);
   const ang = Math.atan2(w.extract.y - p.y, w.extract.x - p.x) * 180 / Math.PI;
@@ -912,12 +1234,18 @@ function updateHud() {
   if (Grids.pouch) meds += Grids.pouch.items.filter(it => itemDef(it.id).治疗).length;
   if (Grids.safe) meds += Grids.safe.items.filter(it => itemDef(it.id).治疗).length;
   $('#medn').textContent = meds;
-  $('#btnheal').disabled = !meds || p.hp >= p.maxhp;
+  const hb = $('#btnheal');
+  hb.disabled = !meds || p.hp >= p.maxhp || !!w.healing;
+  const med = findBestMed();
+  const mtx = $('#medtx');
+  if (mtx) mtx.textContent = w.healing ? '使用中…' : (med ? med.def.名称 : '无医疗');
+  const mic = $('#medic');
+  if (mic) mic.textContent = med ? (med.def.图标 || '🩹') : '🩹';
 
   const rb = $('#btnreload');
   const ammo = ammoLeft(w);
   rb.textContent = w.reloading > 0 ? '换弹中…' : '换弹 ' + ammo;
-  rb.disabled = w.reloading > 0 || w.mag >= w.magCap || ammo <= 0;
+  rb.disabled = w.reloading > 0 || w.mag >= w.magCap || ammo <= 0 || !!w.healing;
 }
 
 /* ---------------- 输入 ---------------- */
@@ -928,22 +1256,28 @@ function setupKeyboard() {
     const k = (e.key || '').toLowerCase();
     Raid.keys[k] = true;
     if (!Raid.on) return;
-    if (k === 'r') {
+    const act = keyToAction(k);
+    if (!act) return;
+    if (act === '换弹') {
       if (Raid.world) tryReload(Raid.world);
-    } else if (k === 'tab' || k === 'b') {
+    } else if (act === '背包') {
       e.preventDefault();
       if (Raid.panel) closePanel(); else openBagPanel();
-    } else if (k === 'e') {
+    } else if (act === '交互') {
       if (Raid.nearCrate) openLoot(Raid.nearCrate);
       else if (Raid.nearDoor) tryUnlockDoor(Raid.nearDoor);
       else if (Raid.panel) closePanel();
-    } else if (k === 'f') {
+    } else if (act === '开门') {
       if (Raid.nearDoor) tryUnlockDoor(Raid.nearDoor);
-    } else if (k === '1') {
+    } else if (act === '手雷') {
+      throwGrenade();
+    } else if (act === '治疗') {
+      healBest();
+    } else if (act === '主武器') {
       switchGun('gun');
-    } else if (k === '2') {
+    } else if (act === '副武器') {
       switchGun('gun2');
-    } else if (k === 'escape') {
+    } else if (act === '关闭') {
       if (Raid.panel) closePanel();
     }
   });
@@ -989,7 +1323,7 @@ function setupCanvas() {
     const s = Raid.sticks[e.pointerId];
     if (!s) return;
     s.x = px; s.y = py;
-    const R = 54;
+    const R = Settings().摇杆半径 || 54;
     const dx = s.x - s.ox, dy = s.y - s.oy;
     const d = Math.hypot(dx, dy);
     s.mag = Math.min(1, d / R);
@@ -998,7 +1332,7 @@ function setupCanvas() {
       Raid.input.move = { x: s.nx * s.mag, y: s.ny * s.mag };
     } else {
       if (d > 8) Raid.input.aim = { x: s.nx, y: s.ny };
-      Raid.input.firing = d > 18;
+      Raid.input.firing = d > (Settings().摇杆死区 || 18);
     }
     e.preventDefault();
   }, { passive: false });
@@ -1075,14 +1409,16 @@ function drawRaid() {
   drawExtract(ctx, w);
   drawGroundItems(ctx, w);
   drawCrates(ctx, w);
-  for (const e of w.enemies) drawEnemy(ctx, e);
+  drawGrenades(ctx, w);
+  for (const e of w.enemies) drawEnemy(ctx, e, w);
   drawBullets(ctx, w);
+  drawBlasts(ctx, w);
   drawPlayer(ctx, w);
   drawOverlaysWorld(ctx, w);
   ctx.restore();
 
   drawSticks(ctx);
-  drawMinimap(ctx, w, cw, ch);
+  if (Settings().小地图) drawMinimap(ctx, w, cw, ch);
 
   if (w.hurt > 0) {
     ctx.fillStyle = 'rgba(170,32,32,' + (0.32 * w.hurt) + ')';
@@ -1093,12 +1429,14 @@ function drawRaid() {
     ctx.fillStyle = 'rgba(200,40,40,' + a + ')';
     ctx.fillRect(0, 0, cw, ch);
   }
-  /* 暗角 */
-  const grd = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.72);
-  grd.addColorStop(0, 'rgba(0,0,0,0)');
-  grd.addColorStop(1, 'rgba(0,0,0,.5)');
-  ctx.fillStyle = grd;
-  ctx.fillRect(0, 0, cw, ch);
+  /* 暗角（设置里可以关掉） */
+  if (Settings().暗角) {
+    const grd = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.72);
+    grd.addColorStop(0, 'rgba(0,0,0,0)');
+    grd.addColorStop(1, 'rgba(0,0,0,.5)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, cw, ch);
+  }
 }
 
 function drawExtract(ctx, w) {
@@ -1150,7 +1488,7 @@ function drawGroundItems(ctx, w) {
     ctx.stroke();
     const img = getTexImage(d.贴图);
     if (img) {
-      ctx.drawImage(img, gi.x - 14, gi.y - 8, 28, 16);
+      drawItemFit(ctx, img, gi.x, gi.y, 30, 18);
     } else {
       ctx.font = '13px sans-serif';
       ctx.textAlign = 'center';
@@ -1158,6 +1496,16 @@ function drawGroundItems(ctx, w) {
       ctx.fillText(d.图标 || '❓', gi.x, gi.y + 1);
     }
   }
+}
+
+/* 按图片比例塞进目标框，贴图不会拉变形 */
+function drawItemFit(ctx, img, cx, cy, maxW, maxH) {
+  const iw = img.naturalWidth || maxW;
+  const ih = img.naturalHeight || maxH;
+  const ar = iw / ih || 2;
+  let dw = maxW, dh = maxW / ar;
+  if (dh > maxH) { dh = maxH; dw = maxH * ar; }
+  ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
 }
 
 function drawCrates(ctx, w) {
@@ -1207,13 +1555,83 @@ function drawCrates(ctx, w) {
   }
 }
 
-function drawEnemy(ctx, e) {
+function drawGrenades(ctx, w) {
+  for (const g of w.grenades) {
+    const blink = g.fuse < 0.45 && Math.sin(performance.now() / 55) > 0;
+    ctx.beginPath();
+    ctx.arc(g.x, g.y, 5, 0, 6.2832);
+    ctx.fillStyle = blink ? '#dfe86a' : '#5f7040';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#2a3320';
+    ctx.stroke();
+    const total = g.fuseMax || 1.2;
+    const frac = 1 - clamp(g.fuse / total, 0, 1);
+    ctx.beginPath();
+    ctx.arc(g.x, g.y, 9, -Math.PI / 2, -Math.PI / 2 + frac * 6.2832);
+    ctx.strokeStyle = '#ffd48a';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+function drawBlasts(ctx, w) {
+  for (const b of w.blasts) {
+    const k = clamp(b.life / (b.lifeMax || 0.32), 0, 1);
+    ctx.save();
+    ctx.globalAlpha = k;
+    const rr = b.r * (1.05 - 0.3 * k);
+    const grd = ctx.createRadialGradient(b.x, b.y, rr * 0.2, b.x, b.y, rr);
+    grd.addColorStop(0, 'rgba(255,236,160,.55)');
+    grd.addColorStop(0.55, 'rgba(255,150,70,.35)');
+    grd.addColorStop(1, 'rgba(255,100,40,0)');
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, rr, 0, 6.2832);
+    ctx.fillStyle = grd;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,200,120,.7)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawEnemy(ctx, e, w) {
   const col = e.def.颜色 || '#c9a06a';
   const bob = Math.sin(e.walk || 0) * 1.2;
   ctx.fillStyle = 'rgba(0,0,0,.32)';
   ctx.beginPath();
   ctx.ellipse(e.x, e.y + 7, e.r * 0.95, e.r * 0.45, 0, 0, 6.2832);
   ctx.fill();
+
+  /* 燃烧状态：身上冒橙色光 */
+  if (e.burn > 0) {
+    const fl = 0.14 + 0.08 * Math.sin(performance.now() / 70);
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.r + 6, 0, 6.2832);
+    ctx.fillStyle = 'rgba(255,140,60,' + fl.toFixed(3) + ')';
+    ctx.fill();
+  }
+  /* 狙击手瞄准：朝玩家打一条红色虚线，看到就换位置 */
+  if (e.aiming > 0 && w) {
+    const p = w.player;
+    if (lineClear(w, e.x, e.y, p.x, p.y)) {
+      const a = 0.22 + 0.3 * Math.abs(Math.sin(performance.now() / 170));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,90,90,' + a.toFixed(3) + ')';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([9, 7]);
+      ctx.beginPath();
+      ctx.moveTo(e.x, e.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, 4, 0, 6.2832);
+      ctx.fillStyle = 'rgba(255,110,110,.85)';
+      ctx.fill();
+    }
+  }
 
   ctx.save();
   ctx.translate(e.x, e.y + bob);
@@ -1257,12 +1675,23 @@ function drawEnemy(ctx, e) {
 
 function drawBullets(ctx, w) {
   for (const b of w.bullets) {
+    const big = b.boomR;
+    const col = b.own === 'p'
+      ? (b.q ? bulletType(b.q).颜色 : (big ? '#ffb347' : '#ffe9a8'))
+      : (b.home ? '#ffa6c8' : (b.sniper ? '#ff9090' : '#ff9a8a'));
+    const len = big ? 0.024 : (b.pellet ? 0.008 : 0.014);
     ctx.beginPath();
     ctx.moveTo(b.x, b.y);
-    ctx.lineTo(b.x - b.vx * 0.014, b.y - b.vy * 0.014);
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = b.own === 'p' ? '#ffe9a8' : '#ff9a8a';
+    ctx.lineTo(b.x - b.vx * len, b.y - b.vy * len);
+    ctx.lineWidth = big ? 5 : (b.pellet ? 1.4 : (b.sniper ? 3.2 : 2.5));
+    ctx.strokeStyle = col;
     ctx.stroke();
+    if (b.sniper) {
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 2.4, 0, 6.2832);
+      ctx.fillStyle = '#ffd6d6';
+      ctx.fill();
+    }
   }
 }
 
@@ -1304,7 +1733,7 @@ function drawPlayer(ctx, w) {
   /* 枪 */
   const gtex = getTexImage(w.gun && w.gun.贴图);
   if (gtex) {
-    ctx.drawImage(gtex, p.r * 0.45, -p.r * 0.65, p.r * 2.1, p.r * 1.3);
+    drawItemFit(ctx, gtex, p.r * 1.5, 0, p.r * 2.4, p.r * 1.5);
   } else {
     ctx.fillStyle = '#2c313a';
     ctx.fillRect(p.r * 0.55, -2, p.r * 1.7, 4);
@@ -1337,6 +1766,19 @@ function drawPlayer(ctx, w) {
     ctx.textAlign = 'center';
     ctx.fillText('撤离中…', p.x, p.y - 34);
   }
+  if (w.healing) {
+    const h = w.healing;
+    const frac = clamp(1 - h.time / (h.total || 1), 0, 1);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 34, -Math.PI / 2, -Math.PI / 2 + frac * 6.2832);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#8fe6c0';
+    ctx.stroke();
+    ctx.fillStyle = '#8fe6c0';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('使用 ' + h.def.名称 + ' ' + Math.max(0, h.time).toFixed(1) + 's', p.x, p.y - 46);
+  }
 }
 
 function drawOverlaysWorld(ctx, w) {
@@ -1361,7 +1803,7 @@ function drawOverlaysWorld(ctx, w) {
 function drawSticks(ctx) {
   for (const k in Raid.sticks) {
     const s = Raid.sticks[k];
-    const R = 54;
+    const R = Settings().摇杆半径 || 54;
     ctx.beginPath();
     ctx.arc(s.ox, s.oy, R, 0, 6.2832);
     ctx.strokeStyle = '#ffffff2e';

@@ -94,6 +94,7 @@ function renderShelter() {
   if (!root) return;
   root.innerHTML = '';
   if (App.page === 'market') { renderMarket(root); return; }
+  if (App.page === 'history') { renderHistory(root); return; }
 
   const s = Save.data.stats;
   const top = el('div', 'topbar');
@@ -104,7 +105,8 @@ function renderShelter() {
     `</div>` +
     `<div class="tb-right">` +
     `<button class="btn buy" id="btnmarket">黑市</button>` +
-    `<button class="btn" id="btnreset">重置</button>` +
+    `<button class="btn" id="btnhistory">历史</button>` +
+    `<button class="btn" id="btnsettings">设置</button>` +
     `</div>`;
   root.appendChild(top);
 
@@ -141,11 +143,13 @@ function renderShelter() {
   if (!mapIds.length) maps.appendChild(el('div', 'hintline', '还没有地图数据，去 data/maps/ 里加一个。'));
   for (const id of mapIds) {
     const m = Maps[id];
+    /* 随机地图：卡片里给一张示例布局，真正开始时会重新生成 */
+    const mv = m.随机生成 ? genRandomMapDef(m) : m;
     const expanded = App.mapSel === id;
     const card = el('div', 'mapcard' + (expanded ? ' open' : ''));
     const head = el('button', 'mapbtn');
     head.innerHTML =
-      `<div class="mp-ic">${m.尺寸[0] > 80 ? '🗺️' : '🧭'}</div>` +
+      `<div class="mp-ic">${m.随机生成 ? '🎲' : (m.尺寸[0] > 80 ? '🗺️' : '🧭')}</div>` +
       `<div class="mp-main"><div class="mn">${m.名称}</div>` +
       `<div class="md">${m.难度 || ''} · ${m.提示 || ''}</div></div>` +
       `<div class="go">${expanded ? '收起' : '详情 ▸'}</div>`;
@@ -154,12 +158,16 @@ function renderShelter() {
 
     if (expanded) {
       const detail = el('div', 'mapdetail');
-      detail.appendChild(mapPreview(m));
-      const enemies = (m.敌人 || []).reduce((a, e) => a + (e.数量 || 0), 0);
-      const kinds = (m.敌人 || []).map(e => (Enemies[e.类型] ? Enemies[e.类型].名称 : e.类型) + '×' + e.数量).join('、');
+      const pv = mapPreview(mv);
+      detail.appendChild(pv);
+      if (m.随机生成) detail.appendChild(el('div', 'hintline', '↑ 示例布局：每局开始时会重新生成房间、箱子、敌人和撤离点。'));
+      const enemies = (mv.敌人 || []).reduce((a, e) => a + (e.数量 || 0), 0);
+      const kinds = (mv.敌人 || []).map(e => (Enemies[e.类型] ? Enemies[e.类型].名称 : e.类型) + '×' + e.数量).join('、');
+      const exN = (mv.撤离点 && mv.撤离点.length) ? mv.撤离点.length : (mv.撤离 ? 1 : 0);
       detail.appendChild(el('div', 'hintline',
-        `地图 ${m.尺寸[0]}×${m.尺寸[1]} 格 · ${Math.round((m.时长 || 0) / 60)} 分钟 · ` +
-        `${(m.箱子 || []).length} 个箱子 · 敌人 ${enemies} 个（${kinds}）`));
+        `地图 ${mv.尺寸[0]}×${mv.尺寸[1]} 格 · ${Math.round((mv.时长 || 0) / 60)} 分钟 · ` +
+        `${(mv.箱子 || []).length} 个箱子 · 敌人 ${enemies} 个（${kinds}） · ` +
+        `撤离点 ${exN} 个（每局随机启用一个）`));
       const start = el('button', 'btn primary big', '▶ 开始游戏');
       start.onclick = () => startRaid(id);
       detail.appendChild(start);
@@ -206,17 +214,10 @@ function renderShelter() {
 
   const mk = $('#btnmarket');
   if (mk) mk.onclick = () => { App.page = 'market'; App.selected = null; renderShelter(); renderActions(); };
-  const rb = $('#btnreset');
-  if (rb) rb.onclick = () => {
-    if (!confirm('重置存档会清空资金、仓库和战绩，确定吗？')) return;
-    Save.reset();
-    initGrids();
-    App.selected = null;
-    App.mapSel = null;
-    renderShelter();
-    renderActions();
-    toast('存档已重置');
-  };
+  const hb = $('#btnhistory');
+  if (hb) hb.onclick = () => { App.page = 'history'; App.selected = null; renderShelter(); renderActions(); };
+  const sb = $('#btnsettings');
+  if (sb) sb.onclick = () => openSettingsPanel();
 }
 
 function renderMarket(root) {
@@ -228,7 +229,7 @@ function renderMarket(root) {
   root.appendChild(top);
 
   /* 按类别分栏 */
-  const order = ['武器', '弹药', '配件', '护甲', '背包', '弹药袋', '保险箱', '医疗', '钥匙', '变卖物', '其他'];
+  const order = ['武器', '弹药', '道具', '配件', '护甲', '背包', '弹药袋', '保险箱', '医疗', '钥匙', '变卖物', '其他'];
   const offers = Market.出售 || [];
   const cats = [];
   for (const o of offers) {
@@ -259,9 +260,10 @@ function renderMarket(root) {
   }).sort((a, b) => a.价格 - b.价格);
   for (const o of shown) {
     const d = Items[o.物品];
+    const tex = itemTexture(d);
     const row = el('div', 'mk-row');
     row.innerHTML =
-      `<div class="mk-ic">${d.图标 || '📦'}</div>` +
+      `<div class="mk-ic">${tex ? `<img class="mk-tex" src="${tex}" alt="">` : (d.图标 || '📦')}</div>` +
       `<div class="mk-nm">${d.名称}<span>${d.类别} · ${d.尺寸[0]}×${d.尺寸[1]} · 回收 ${money(Math.round(o.价格 * (Market.回收系数 || 0.6)))}</span></div>` +
       `<div class="mk-pr">${money(o.价格)}</div>`;
     const btn = el('button', 'btn buy ' + (Save.data.money < o.价格 ? 'off' : ''), '买入');

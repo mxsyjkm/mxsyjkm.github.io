@@ -65,14 +65,16 @@ h2.sec::after{content:"";flex:1;height:1px;background:#232833}
 .eq-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfd6e0}
 .eq-on{font-size:10px;color:#7ee2a8;border:1px solid #3c5a48;border-radius:6px;padding:2px 6px}
 
-/* 局内两个枪位 */
-.gunrow{display:flex;gap:8px}
+/* 局内两个枪位：手机端也能直接点 */
+.gunrow{display:flex;gap:8px;pointer-events:auto}
 .gunchip{background:#00000088;border:1px solid #39404e;color:#cfd6e0;border-radius:10px;
-  padding:6px 10px;font-size:11px;font-family:inherit;display:flex;align-items:center;gap:6px;
-  min-width:0;max-width:49%;overflow:hidden;white-space:nowrap}
+  padding:8px 10px;font-size:11px;font-family:inherit;display:flex;align-items:center;gap:6px;
+  min-width:0;max-width:49%;overflow:hidden;white-space:nowrap;pointer-events:auto;touch-action:manipulation}
 .gunchip.on{border-color:#7ee2a8;color:#eaffef;background:#16241cdd}
 .gunchip .gk{background:#2b303b;border-radius:5px;padding:1px 5px;font-size:10px;color:#9aa4b4}
 .gunchip b{color:#ffd48a;font-weight:600}
+.gunchip .gk-tex{height:18px;max-width:44px;object-fit:contain;flex:0 0 auto}
+.gunchip .gk-ic{flex:0 0 auto;font-size:13px;line-height:1}
 
 /* ---------- 格子 ---------- */
 .gp{margin:10px 0}
@@ -97,6 +99,7 @@ h2.sec::after{content:"";flex:1;height:1px;background:#232833}
 .mk-row{display:flex;align-items:center;gap:10px;background:#171b23;border:1px solid #262c37;
   border-radius:10px;padding:8px 10px;margin-bottom:6px}
 .mk-ic{font-size:20px;width:26px;text-align:center}
+.mk-ic .mk-tex{width:26px;height:26px;object-fit:contain;display:block}
 .mk-nm{flex:1;min-width:0;font-size:13px}
 .mk-nm span{display:block;font-size:10px;color:#7d8798;margin-top:2px}
 .mk-pr{font-size:13px;color:#d8c98a;font-variant-numeric:tabular-nums}
@@ -205,6 +208,56 @@ h2.sec::after{content:"";flex:1;height:1px;background:#232833}
 .mod-info{flex:1;min-width:0;font-size:12px;color:#cfd6e0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mod-info .dim{color:#5f6979}
 .mod-avail{display:flex;flex-wrap:wrap;gap:6px;padding:7px 0 9px 50px}
+
+/* ---------- 局内底部快捷栏：左道具/回血，右双武器 ---------- */
+.hud-ctx{margin-top:auto;display:flex;gap:8px;justify-content:flex-end;pointer-events:auto}
+.hud-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none}
+.quickrow{display:flex;gap:8px;pointer-events:auto;flex:0 0 auto}
+.qslot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:64px;padding:8px 10px;background:#000000aa;border:1px solid #39404e;color:#e7ecf4;
+  border-radius:14px;font-family:inherit;touch-action:manipulation}
+.qslot .qic{font-size:22px;line-height:1.1}
+.qslot .qtx{font-size:10px;color:#aab4c4;max-width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qslot b{position:absolute;right:5px;top:3px;font-size:10px;background:#2b303b;color:#ffd48a;
+  border-radius:7px;padding:0 5px}
+.qslot:disabled{opacity:.5}
+.qslot.heal{border-color:#3f7a58}
+.weaprow{display:flex;align-items:center;gap:6px;pointer-events:auto;flex-wrap:wrap;
+  justify-content:flex-end;min-width:0;flex:1 1 auto}
+.weaprow .gunchip{max-width:150px}
+.qdot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.raidbtn.mini{padding:8px 10px;font-size:12px;min-width:0;border-radius:10px}
+.hud-tools{display:flex;gap:8px;justify-content:flex-end;pointer-events:auto;
+  margin-bottom:calc(6px + env(safe-area-inset-bottom))}
+
+/* ---------- 历史记录 ---------- */
+.hist-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.hist-row{background:#151922;border:1px solid #232833;border-radius:10px;padding:9px 11px}
+.hist-row.good{border-left:3px solid #3f7a58}
+.hist-row.bad{border-left:3px solid #7a4a3f}
+.hist-top{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.hist-sub{font-size:11px;color:#7d8798;margin-top:4px;line-height:1.5}
+.hist-res{font-size:12px}
+
+/* ---------- 设置面板 ---------- */
+.modal-box h2.sec{font-size:12px;margin:14px 0 6px}
+.set-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #232833;font-size:13px}
+.set-lb{flex:0 0 96px;font-size:12px;color:#9aa4b4}
+.set-range{flex:1;min-width:0;accent-color:#7ee2a8}
+.set-val{flex:0 0 48px;text-align:right;font-size:12px;color:#cfd6e0}
+.seg{display:flex;gap:6px;flex:1}
+.segbtn{flex:1;background:#1f242e;border:1px solid #2a303c;color:#9aa4b4;border-radius:9px;
+  padding:8px 0;font-family:inherit;font-size:12px}
+.segbtn.on{background:#243a2c;border-color:#3f7a58;color:#dcffe9}
+.toggle{min-width:62px;background:#1f242e;border:1px solid #2a303c;color:#9aa4b4;border-radius:9px;
+  padding:8px 12px;font-family:inherit;font-size:12px;margin-left:auto}
+.toggle.on{background:#243a2c;border-color:#3f7a58;color:#dcffe9}
+.keylist{display:flex;flex-direction:column}
+.keyrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed #232833}
+.keybtn{flex:1;background:#1f242e;border:1px solid #2a303c;color:#dfe3e8;border-radius:9px;
+  padding:8px 10px;font-family:inherit;font-size:12px;text-align:center}
+.keybtn.capturing{background:#243a2c;border-color:#7ee2a8;color:#dcffe9}
+.tb-right{flex-wrap:wrap;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -220,7 +273,7 @@ h2.sec::after{content:"";flex:1;height:1px;background:#232833}
   <div id="toast"></div>
 </div>
 <script>window.GAME_KEY="zedGpTqazWSwSwJyAR7Y5hrn";</script>
-<script>window.GAME_DATA={"items":[{"id":"ak74","名称":"AK-74","类别":"武器","尺寸":[4,2],"价格":18000,"图标":"🔫","颜色":"#c9a06a","描述":"经典突击步枪，伤害和射速都够看。","伤害":27,"射速":480,"弹速":720,"散布":0.055,"口径":"5.45","弹匣容量":30},{"id":"akm","名称":"AKM","类别":"武器","尺寸":[4,2],"价格":24000,"图标":"🔫","颜色":"#c08a5a","描述":"7.62 的打击感，后坐也大。","口径":"7.62","弹匣容量":30,"伤害":34,"射速":420,"弹速":700,"散布":0.07},{"id":"ammo_545","名称":"5.45×39 子弹","类别":"弹药","尺寸":[1,1],"价格":780,"图标":"🔸","颜色":"#c9a06a","口径":"5.45","数量":30,"描述":"5.45，一盒 30 发。"},{"id":"ammo_556","名称":"5.56×45 子弹","类别":"弹药","尺寸":[1,1],"价格":950,"图标":"🔸","颜色":"#a0c06a","口径":"5.56","数量":30,"描述":"5.56，一盒 30 发。"},{"id":"ammo_762","名称":"7.62×54 子弹","类别":"弹药","尺寸":[1,1],"价格":1400,"图标":"🔸","颜色":"#c07a5a","口径":"7.62","数量":10,"描述":"7.62，一盒 10 发。"},{"id":"ammo_9mm","名称":"9×19 子弹","类别":"弹药","尺寸":[1,1],"价格":420,"图标":"🔸","颜色":"#c9b06a","口径":"9mm","数量":30,"描述":"9mm，一盒 30 发。"},{"id":"att_boltsmooth","名称":"顺滑枪机","类别":"配件","配件类型":"枪机","尺寸":[1,1],"价格":9500,"图标":"⚙️","颜色":"#9a9a8a","描述":"拉栓时间 -25%，射速 +10%。","适配":["mosin","svd"],"属性":{"拉栓":0.75,"射速":1.1}},{"id":"att_compensator","名称":"制退器","类别":"配件","配件类型":"枪口","尺寸":[1,1],"价格":6500,"图标":"🔩","颜色":"#8a8a8a","描述":"散布 -15%，射速 +3%。","适配口径":["5.45","5.56","7.62"],"属性":{"散布":0.85,"射速":1.03}},{"id":"att_grip","名称":"垂直握把","类别":"配件","配件类型":"握把","尺寸":[1,1],"价格":5200,"图标":"🪝","颜色":"#7a8a6a","描述":"散布 -15%，射速 +4%。","适配":["mp5","bizon","ak74","akm","m4","aug","rpk","svd","mosin"],"属性":{"散布":0.85,"射速":1.04}},{"id":"att_magext","名称":"扩容弹匣","类别":"配件","配件类型":"弹匣","尺寸":[1,1],"价格":6800,"图标":"📦","颜色":"#a08a5a","描述":"弹匣 +10 发，换弹慢 10%。","适配口径":["9mm","5.45","5.56","7.62"],"属性":{"弹匣容量":10,"换弹":1.1}},{"id":"att_reddot","名称":"红点瞄具","类别":"配件","配件类型":"瞄具","尺寸":[1,1],"价格":3800,"图标":"🎯","颜色":"#8a9ac9","描述":"散布 -18%。","适配":["glock17","pm_pistol","mp5","bizon","ak74","akm","m4","aug","rpk","svd","mosin"],"属性":{"散布":0.82}},{"id":"att_scope4","名称":"4× 瞄准镜","类别":"配件","配件类型":"瞄具","尺寸":[1,1],"价格":14000,"图标":"🔭","颜色":"#7a8ab0","描述":"散布 -45%，弹速 +5%。","适配":["ak74","akm","m4","aug","rpk","svd","mosin"],"属性":{"散布":0.55,"弹速":1.05}},{"id":"att_stock","名称":"重型枪托","类别":"配件","配件类型":"枪托","尺寸":[2,1],"价格":7800,"图标":"🪵","颜色":"#8a7a5a","描述":"散布 -22%，换弹慢 5%。","适配":["mp5","bizon","ak74","akm","m4","aug","rpk","svd","mosin"],"属性":{"散布":0.78,"换弹":1.05}},{"id":"att_suppressor","名称":"消音器","类别":"配件","配件类型":"枪口","尺寸":[1,1],"价格":9000,"图标":"🔇","颜色":"#6a7a8a","描述":"散布 -10%，弹速 -5%。","适配口径":["9mm","5.45","5.56","7.62"],"属性":{"散布":0.9,"弹速":0.95}},{"id":"aug","名称":"AUG A3","类别":"武器","尺寸":[4,2],"价格":34000,"图标":"🔫","颜色":"#a9b48a","描述":"无托结构，又准又快，贵。","口径":"5.56","弹匣容量":30,"伤害":26,"射速":580,"弹速":780,"散布":0.035},{"id":"backpack","名称":"军用背包","类别":"背包","尺寸":[3,3],"价格":8000,"图标":"🎒","颜色":"#7a8a5a","描述":"背包格 6×4。","容量":[6,4]},{"id":"bandage","名称":"绷带","类别":"医疗","尺寸":[1,1],"价格":800,"图标":"🩹","颜色":"#d98a8a","描述":"回 22 点生命。","治疗":22},{"id":"bizon","名称":"PP-19 野牛","类别":"武器","尺寸":[3,2],"价格":16000,"图标":"🔫","颜色":"#7fa8a0","描述":"64 发弹筒，近距离不用停。","口径":"9mm","弹匣容量":64,"伤害":12,"射速":700,"弹速":620,"散布":0.11},{"id":"bolt","名称":"螺栓","类别":"变卖物","尺寸":[1,1],"价格":160,"图标":"🔩","颜色":"#8a8f98","描述":"废品，卖给黑市。"},{"id":"chip","名称":"芯片","类别":"变卖物","尺寸":[1,1],"价格":950,"图标":"💾","颜色":"#6a9ab0","描述":"电子元件，抢手。"},{"id":"coffee","名称":"咖啡","类别":"变卖物","尺寸":[1,1],"价格":260,"图标":"☕","颜色":"#a07a5a","描述":"谁都想喝一口。"},{"id":"duffel","名称":"大行李袋","类别":"背包","尺寸":[4,3],"价格":16000,"图标":"🧳","颜色":"#8a7a5a","描述":"背包格 8×5，跑起来像个搬家工。","容量":[8,5]},{"id":"fuel","名称":"燃料罐","类别":"变卖物","尺寸":[2,2],"价格":1150,"图标":"🛢️","颜色":"#b06a4a","描述":"有点占地方。"},{"id":"glock17","名称":"格洛克 17","类别":"武器","尺寸":[2,1],"价格":5200,"图标":"🔫","颜色":"#9aa8c9","描述":"好用的手枪，17 发够挥霍一下。","口径":"9mm","弹匣容量":17,"伤害":16,"射速":400,"弹速":640,"散布":0.06,"音效":"glock17.mp3"},{"id":"gold","名称":"金条","类别":"变卖物","尺寸":[2,1],"价格":6500,"图标":"🧱","颜色":"#d4b24a","描述":"沉甸甸的安全感。"},{"id":"gpu","名称":"显卡","类别":"变卖物","尺寸":[2,2],"价格":13000,"图标":"🖥️","颜色":"#5a9a8a","描述":"黑市最爱的东西。"},{"id":"key_bunker","名称":"军械库钥匙","类别":"钥匙","尺寸":[1,1],"价格":12000,"图标":"🔑","颜色":"#c9a85a","描述":"打开地下掩体军械库的门。","开锁":"bunker_armory","耐久":2},{"id":"key_factory","名称":"工厂库房钥匙","类别":"钥匙","尺寸":[1,1],"价格":8000,"图标":"🔑","颜色":"#c0b07a","描述":"打开废弃工厂库房的门。","开锁":"factory_armory","耐久":2},{"id":"key_mall","名称":"商场金库门卡","类别":"钥匙","尺寸":[1,1],"价格":26000,"图标":"💳","颜色":"#7a9ac9","描述":"打开商业中心金库的一次性门卡。","开锁":"mall_vault","耐久":1},{"id":"key_port","名称":"港口库房钥匙","类别":"钥匙","尺寸":[1,1],"价格":20000,"图标":"🔑","颜色":"#b09a7a","描述":"打开港口库房的门。","开锁":"port_vault","耐久":2},{"id":"keys","名称":"保险箱钥匙","类别":"变卖物","尺寸":[1,1],"价格":12000,"图标":"🔑","颜色":"#c0c07a","描述":"总有人愿意高价收。"},{"id":"ledx","名称":"医疗样本","类别":"变卖物","尺寸":[2,1],"价格":15000,"图标":"🧪","颜色":"#6ad0a0","描述":"白色小箱子，值一大笔钱。"},{"id":"m4","名称":"M4A1","类别":"武器","尺寸":[4,2],"价格":26000,"图标":"🔫","颜色":"#9fb3a0","描述":"射速快、后坐小，就是贵。","伤害":24,"射速":620,"弹速":760,"散布":0.04,"口径":"5.56","弹匣容量":30},{"id":"medkit","名称":"急救包","类别":"医疗","尺寸":[2,1],"价格":2600,"图标":"🧰","颜色":"#d96a6a","描述":"回 65 点生命。","治疗":65},{"id":"mosin","名称":"莫辛-纳甘 M91","类别":"武器","尺寸":[5,2],"价格":38000,"图标":"🔫","颜色":"#b09a7a","描述":"栓动狙击步枪，单发威力极高；每打一发都要拉栓，适合远距离点杀。","伤害":125,"射速":30,"弹速":1050,"散布":0.006,"口径":"7.62","弹匣容量":5,"拉栓":1.35},{"id":"mp5","名称":"MP5 冲锋枪","类别":"武器","尺寸":[3,2],"价格":9500,"图标":"🔫","颜色":"#7fa8c9","描述":"近距离泼水一样，精度一般。","伤害":13,"射速":680,"弹速":640,"散布":0.1,"口径":"9mm","弹匣容量":30},{"id":"painkiller","名称":"止痛药","类别":"医疗","尺寸":[1,1],"价格":1500,"图标":"💊","颜色":"#b9a0e0","描述":"回 38 点生命。","治疗":38},{"id":"pm_pistol","名称":"马卡洛夫手枪","类别":"武器","尺寸":[2,1],"价格":3200,"图标":"🔫","颜色":"#8b9dc3","描述":"便宜耐用的手枪，打不穿什么，但能保命。","伤害":18,"射速":320,"弹速":620,"散布":0.07,"口径":"9mm","弹匣容量":8},{"id":"pouch","名称":"战术挎包","类别":"背包","尺寸":[2,2],"价格":1500,"图标":"🎒","颜色":"#8a9a6a","描述":"背包格 4×3。","容量":[4,3]},{"id":"pouch_ammo1","名称":"小弹药袋","类别":"弹药袋","尺寸":[2,2],"价格":2000,"图标":"🥡","颜色":"#8a8a6a","描述":"弹药袋 2×2，装得下两盒。","容量":[2,2]},{"id":"pouch_ammo2","名称":"战术弹药袋","类别":"弹药袋","尺寸":[2,2],"价格":7000,"图标":"🥡","颜色":"#7a8a6a","描述":"弹药袋 3×2，六盒子弹。","容量":[3,2]},{"id":"pouch_ammo3","名称":"突击弹药袋","类别":"弹药袋","尺寸":[3,2],"价格":15000,"图标":"🥡","颜色":"#6a7a5a","描述":"弹药袋 4×3，十二盒子弹随便打。","容量":[4,3]},{"id":"raidbag","名称":"突击背包","类别":"背包","尺寸":[4,3],"价格":22000,"图标":"🎒","颜色":"#6a7a4a","描述":"背包格 7×5，能背走一整个仓库。","容量":[7,5]},{"id":"rpk","名称":"RPK 轻机枪","类别":"武器","尺寸":[5,3],"价格":38000,"图标":"🔫","颜色":"#a08050","描述":"45 发弹匣，能一直压着打。","口径":"5.45","弹匣容量":45,"伤害":30,"射速":520,"弹速":720,"散布":0.075},{"id":"safe_large","名称":"大型保险箱","类别":"保险箱","尺寸":[3,3],"价格":52000,"图标":"🔐","颜色":"#6a7a8a","描述":"安全格 3×3，阵亡时里面的东西不掉。","容量":[3,3]},{"id":"safe_small","名称":"小型保险箱","类别":"保险箱","尺寸":[2,2],"价格":14000,"图标":"🔒","颜色":"#7a8a9a","描述":"安全格 2×2，阵亡时里面的东西不掉。","容量":[2,2]},{"id":"scoutbag","名称":"侦察背包","类别":"背包","尺寸":[3,2],"价格":3500,"图标":"🎒","颜色":"#7a8a7a","描述":"背包格 6×3，比挎包能装。","容量":[6,3]},{"id":"svd","名称":"SVD 狙击步枪","类别":"武器","尺寸":[5,2],"价格":42000,"图标":"🔫","颜色":"#b08a5a","描述":"一枪一个大洞，但拉栓很慢。","伤害":78,"射速":95,"弹速":980,"散布":0.012,"口径":"7.62","弹匣容量":10},{"id":"vest1","名称":"轻型防弹衣","类别":"护甲","尺寸":[2,2],"价格":6000,"图标":"🦺","颜色":"#9a8a6a","描述":"减伤 18%。","减伤":0.18},{"id":"vest2","名称":"重型护甲","类别":"护甲","尺寸":[3,3],"价格":20000,"图标":"🦺","颜色":"#8a7a5a","描述":"减伤 34%，很值钱也很重。","减伤":0.34},{"id":"vest3","名称":"特警护甲","类别":"护甲","尺寸":[2,2],"价格":12000,"图标":"🦺","颜色":"#7a8aa0","描述":"减伤 25%，轻便。","减伤":0.25},{"id":"vest4","名称":"重型胸甲","类别":"护甲","尺寸":[3,3],"价格":30000,"图标":"🛡️","颜色":"#8a6a6a","描述":"减伤 42%，跑不动是真难受。","减伤":0.42},{"id":"watch","名称":"名表","类别":"变卖物","尺寸":[1,1],"价格":4800,"图标":"⌚","颜色":"#d0b46a","描述":"小而贵。"},{"id":"wire","名称":"铜线卷","类别":"变卖物","尺寸":[1,2],"价格":420,"图标":"🔌","颜色":"#c08a5a","描述":"能卖点钱。"}],"enemies":[{"id":"boss","名称":"策划的残影","血量":300,"速度":200,"伤害":80,"攻击距离":340,"攻击间隔":0.4,"远程":true,"视野":700,"弹速":520,"颜色":"#FF0000","掉落":"loot_boss_2","奖励箱尺寸":[6,6]},{"id":"heavy","名称":"重装兵","血量":300,"速度":62,"伤害":34,"攻击距离":340,"攻击间隔":1.5,"远程":true,"视野":560,"弹速":520,"颜色":"#b06a6a","掉落":"loot_boss","奖励箱尺寸":[6,6]},{"id":"scav","名称":"拾荒者","血量":65,"速度":74,"伤害":11,"攻击距离":38,"攻击间隔":0.95,"远程":false,"视野":300,"颜色":"#c9a06a","掉落":"loot_scav","奖励箱尺寸":[5,4]},{"id":"soldier","名称":"武装人员","血量":110,"速度":86,"伤害":20,"攻击距离":300,"攻击间隔":1.15,"远程":true,"视野":470,"弹速":430,"颜色":"#7fa88a","掉落":"loot_soldier","奖励箱尺寸":[5,5]}],"loot":[{"id":"loot_boss","名称":"重装兵奖励箱","尺寸":[6,6],"掉落":[{"物品":"svd","几率":0.5,"数量":[1,1]},{"物品":"m4","几率":0.5,"数量":[1,1]},{"物品":"vest2","几率":0.5,"数量":[1,1]},{"物品":"raidbag","几率":0.3,"数量":[1,1]},{"物品":"ledx","几率":0.4,"数量":[1,2]},{"物品":"gpu","几率":0.5,"数量":[1,1]},{"物品":"gold","几率":0.6,"数量":[1,2]},{"物品":"keys","几率":0.3,"数量":[1,1]},{"物品":"medkit","几率":0.8,"数量":[1,2]},{"物品":"ammo_762","几率":0.7,"数量":[1,2]},{"物品":"ammo_556","几率":0.6,"数量":[1,3]},{"物品":"rpk","几率":0.35,"数量":[1,1]},{"物品":"pouch_ammo3","几率":0.5,"数量":[1,1]},{"物品":"ammo_545","几率":0.6,"数量":[1,2]},{"物品":"key_mall","几率":0.1,"数量":[1,1]},{"物品":"key_port","几率":0.1,"数量":[1,1]},{"物品":"key_bunker","几率":0.12,"数量":[1,1]},{"物品":"key_factory","几率":0.08,"数量":[1,1]},{"物品":"mosin","几率":0.15,"数量":[1,1]},{"物品":"att_scope4","几率":0.2,"数量":[1,1]},{"物品":"att_boltsmooth","几率":0.12,"数量":[1,1]},{"物品":"att_suppressor","几率":0.2,"数量":[1,1]},{"物品":"att_compensator","几率":0.2,"数量":[1,1]},{"物品":"att_stock","几率":0.2,"数量":[1,1]},{"物品":"att_grip","几率":0.2,"数量":[1,1]},{"物品":"att_magext","几率":0.2,"数量":[1,1]},{"物品":"safe_small","几率":0.08,"数量":[1,1]}]},{"id":"loot_boss","名称":"残影奖励箱","尺寸":[6,6],"掉落":[{"物品":"svd","几率":0.5,"数量":[1,1]},{"物品":"m4","几率":0.5,"数量":[1,1]},{"物品":"vest2","几率":0.5,"数量":[1,1]},{"物品":"raidbag","几率":0.3,"数量":[1,1]},{"物品":"ledx","几率":0.4,"数量":[1,2]},{"物品":"gpu","几率":0.5,"数量":[1,1]},{"物品":"gold","几率":0.6,"数量":[1,2]},{"物品":"keys","几率":0.3,"数量":[1,1]},{"物品":"medkit","几率":0.8,"数量":[1,2]},{"物品":"ammo_762","几率":0.7,"数量":[1,2]},{"物品":"ammo_556","几率":0.6,"数量":[1,3]},{"物品":"rpk","几率":0.35,"数量":[1,1]},{"物品":"pouch_ammo3","几率":0.5,"数量":[1,1]},{"物品":"ammo_545","几率":0.6,"数量":[1,2]},{"物品":"key_mall","几率":0.1,"数量":[1,1]},{"物品":"key_port","几率":0.1,"数量":[1,1]},{"物品":"key_bunker","几率":0.12,"数量":[1,1]},{"物品":"key_factory","几率":0.08,"数量":[1,1]},{"物品":"mosin","几率":0.15,"数量":[1,1]},{"物品":"att_scope4","几率":0.2,"数量":[1,1]},{"物品":"att_boltsmooth","几率":0.12,"数量":[1,1]},{"物品":"att_suppressor","几率":0.2,"数量":[1,1]},{"物品":"att_compensator","几率":0.2,"数量":[1,1]},{"物品":"att_stock","几率":0.2,"数量":[1,1]},{"物品":"att_grip","几率":0.2,"数量":[1,1]},{"物品":"att_magext","几率":0.2,"数量":[1,1]},{"物品":"safe_small","几率":0.08,"数量":[1,1]}]},{"id":"loot_common","名称":"普通物资箱","尺寸":[5,5],"掉落":[{"物品":"bandage","几率":0.9,"数量":[1,2]},{"物品":"painkiller","几率":0.35,"数量":[1,1]},{"物品":"medkit","几率":0.3,"数量":[1,1]},{"物品":"coffee","几率":0.7,"数量":[1,2]},{"物品":"bolt","几率":0.8,"数量":[1,3]},{"物品":"wire","几率":0.5,"数量":[1,2]},{"物品":"chip","几率":0.45,"数量":[1,1]},{"物品":"fuel","几率":0.25,"数量":[1,1]},{"物品":"watch","几率":0.12,"数量":[1,1]},{"物品":"gold","几率":0.06,"数量":[1,1]},{"物品":"gpu","几率":0.04,"数量":[1,1]},{"物品":"pouch","几率":0.15,"数量":[1,1]},{"物品":"backpack","几率":0.05,"数量":[1,1]},{"物品":"vest1","几率":0.06,"数量":[1,1]},{"物品":"ammo_9mm","几率":0.55,"数量":[1,2]},{"物品":"ammo_545","几率":0.25,"数量":[1,1]},{"物品":"pouch_ammo1","几率":0.12,"数量":[1,1]},{"物品":"key_factory","几率":0.035,"数量":[1,1]},{"物品":"key_bunker","几率":0.015,"数量":[1,1]},{"物品":"att_reddot","几率":0.04,"数量":[1,1]},{"物品":"att_grip","几率":0.03,"数量":[1,1]},{"物品":"att_magext","几率":0.02,"数量":[1,1]}]},{"id":"loot_locked","名称":"上锁房间物资箱","尺寸":[5,5],"掉落":[{"物品":"gpu","几率":0.55,"数量":[1,1]},{"物品":"ledx","几率":0.3,"数量":[1,1]},{"物品":"gold","几率":0.7,"数量":[1,2]},{"物品":"watch","几率":0.5,"数量":[1,2]},{"物品":"medkit","几率":0.7,"数量":[1,2]},{"物品":"ammo_762","几率":0.6,"数量":[1,2]},{"物品":"ammo_556","几率":0.5,"数量":[1,2]},{"物品":"mosin","几率":0.12,"数量":[1,1]},{"物品":"att_scope4","几率":0.2,"数量":[1,1]},{"物品":"safe_small","几率":0.05,"数量":[1,1]}]},{"id":"loot_scav","名称":"拾荒者奖励箱","尺寸":[5,4],"掉落":[{"物品":"bandage","几率":0.6,"数量":[1,2]},{"物品":"pm_pistol","几率":0.4,"数量":[1,1]},{"物品":"mp5","几率":0.2,"数量":[1,1]},{"物品":"bolt","几率":0.6,"数量":[1,2]},{"物品":"wire","几率":0.4,"数量":[1,1]},{"物品":"chip","几率":0.35,"数量":[1,1]},{"物品":"coffee","几率":0.5,"数量":[1,1]},{"物品":"watch","几率":0.1,"数量":[1,1]},{"物品":"gold","几率":0.08,"数量":[1,1]},{"物品":"ammo_9mm","几率":0.5,"数量":[1,2]},{"物品":"glock17","几率":0.2,"数量":[1,1]},{"物品":"key_factory","几率":0.04,"数量":[1,1]},{"物品":"att_reddot","几率":0.04,"数量":[1,1]},{"物品":"att_suppressor","几率":0.02,"数量":[1,1]}]},{"id":"loot_soldier","名称":"武装人员奖励箱","尺寸":[5,5],"掉落":[{"物品":"ak74","几率":0.4,"数量":[1,1]},{"物品":"m4","几率":0.22,"数量":[1,1]},{"物品":"mp5","几率":0.35,"数量":[1,1]},{"物品":"medkit","几率":0.5,"数量":[1,1]},{"物品":"vest1","几率":0.3,"数量":[1,1]},{"物品":"vest2","几率":0.08,"数量":[1,1]},{"物品":"watch","几率":0.2,"数量":[1,1]},{"物品":"gold","几率":0.15,"数量":[1,1]},{"物品":"gpu","几率":0.1,"数量":[1,1]},{"物品":"ledx","几率":0.05,"数量":[1,1]},{"物品":"ammo_545","几率":0.7,"数量":[1,3]},{"物品":"ammo_556","几率":0.4,"数量":[1,2]},{"物品":"akm","几率":0.15,"数量":[1,1]},{"物品":"key_bunker","几率":0.05,"数量":[1,1]},{"物品":"key_port","几率":0.03,"数量":[1,1]},{"物品":"key_mall","几率":0.02,"数量":[1,1]},{"物品":"att_scope4","几率":0.04,"数量":[1,1]},{"物品":"att_compensator","几率":0.05,"数量":[1,1]},{"物品":"att_stock","几率":0.04,"数量":[1,1]},{"物品":"att_grip","几率":0.04,"数量":[1,1]},{"物品":"att_magext","几率":0.04,"数量":[1,1]}]},{"id":"loot_weapon","名称":"武器箱","尺寸":[5,4],"掉落":[{"物品":"pm_pistol","几率":0.6,"数量":[1,1]},{"物品":"mp5","几率":0.35,"数量":[1,1]},{"物品":"ak74","几率":0.25,"数量":[1,1]},{"物品":"m4","几率":0.12,"数量":[1,1]},{"物品":"svd","几率":0.05,"数量":[1,1]},{"物品":"bandage","几率":0.5,"数量":[1,2]},{"物品":"medkit","几率":0.4,"数量":[1,1]},{"物品":"vest1","几率":0.2,"数量":[1,1]},{"物品":"ammo_545","几率":0.7,"数量":[1,2]},{"物品":"ammo_556","几率":0.5,"数量":[1,2]},{"物品":"ammo_762","几率":0.3,"数量":[1,1]},{"物品":"bizon","几率":0.2,"数量":[1,1]},{"物品":"glock17","几率":0.4,"数量":[1,1]},{"物品":"aug","几率":0.1,"数量":[1,1]},{"物品":"pouch_ammo2","几率":0.2,"数量":[1,1]},{"物品":"key_factory","几率":0.03,"数量":[1,1]},{"物品":"key_port","几率":0.02,"数量":[1,1]},{"物品":"mosin","几率":0.04,"数量":[1,1]},{"物品":"att_scope4","几率":0.05,"数量":[1,1]},{"物品":"att_boltsmooth","几率":0.03,"数量":[1,1]},{"物品":"att_stock","几率":0.05,"数量":[1,1]},{"物品":"att_grip","几率":0.05,"数量":[1,1]},{"物品":"att_magext","几率":0.05,"数量":[1,1]}]}],"maps":[{"id":"bunker","名称":"地下掩体","难度":"困难","提示":"空间窄、重装兵守在里面","瓦片":40,"尺寸":[48,48],"底色":"#1e2429","墙色":"#0f1216","时长":260,"出生":{"x":5,"y":22},"撤离":{"x":42,"y":5,"半径":1.6},"房间":[{"x":3,"y":20,"w":10,"h":8},{"x":13,"y":22,"w":20,"h":5},{"x":33,"y":3,"w":12,"h":12},{"x":33,"y":26,"w":12,"h":14},{"x":3,"y":4,"w":12,"h":10}],"走廊":[{"x":9,"y":14,"w":4,"h":6},{"x":36,"y":15,"w":4,"h":7},{"x":33,"y":22,"w":6,"h":4}],"箱子":[{"x":6,"y":6,"表":"loot_common"},{"x":10,"y":7,"表":"loot_weapon"},{"x":38,"y":7,"表":"loot_common"},{"x":40,"y":10,"表":"loot_weapon"},{"x":8,"y":23,"表":"loot_common"},{"x":22,"y":24,"表":"loot_common"},{"x":16,"y":24,"表":"loot_common"},{"x":38,"y":32,"表":"loot_weapon"},{"x":41,"y":36,"表":"loot_common"},{"x":12,"y":11,"表":"loot_locked"}],"敌人":[{"类型":"scav","数量":5},{"类型":"soldier","数量":4},{"类型":"heavy","数量":1}],"锁门":[{"id":"bunker_armory","名称":"军械库","门":{"x":9,"y":14,"w":4,"h":1},"钥匙":"key_bunker"}]},{"id":"factory","名称":"废弃工厂","难度":"普通","提示":"范围大、好躲，适合练手","瓦片":40,"尺寸":[60,60],"底色":"#232a33","墙色":"#12161c","时长":300,"出生":{"x":5,"y":5},"撤离":{"x":54,"y":6,"半径":1.8},"房间":[{"x":3,"y":3,"w":20,"h":16},{"x":27,"y":3,"w":14,"h":10},{"x":45,"y":4,"w":12,"h":20},{"x":4,"y":24,"w":14,"h":12},{"x":30,"y":28,"w":20,"h":10},{"x":52,"y":26,"w":8,"h":10}],"走廊":[{"x":22,"y":8,"w":6,"h":4},{"x":41,"y":10,"w":5,"h":6},{"x":10,"y":18,"w":6,"h":7},{"x":18,"y":26,"w":12,"h":4},{"x":46,"y":24,"w":4,"h":4},{"x":48,"y":30,"w":4,"h":3}],"箱子":[{"x":6,"y":6,"表":"loot_common"},{"x":12,"y":10,"表":"loot_common"},{"x":20,"y":5,"表":"loot_common"},{"x":30,"y":6,"表":"loot_common"},{"x":36,"y":9,"表":"loot_weapon"},{"x":50,"y":10,"表":"loot_common"},{"x":52,"y":18,"表":"loot_common"},{"x":7,"y":30,"表":"loot_common"},{"x":34,"y":32,"表":"loot_common"},{"x":44,"y":34,"表":"loot_weapon"},{"x":55,"y":29,"表":"loot_locked"},{"x":57,"y":33,"表":"loot_locked"}],"敌人":[{"类型":"scav","数量":6},{"类型":"soldier","数量":3},{"类型":"heavy","数量":1}],"锁门":[{"id":"factory_armory","名称":"工厂库房","门":{"x":50,"y":30,"w":1,"h":3},"钥匙":"key_factory"}]},{"id":"factory_boss","名称":"废弃工厂_boss战","难度":"较大","提示":"一个小挑战","瓦片":40,"尺寸":[60,60],"底色":"#232a33","墙色":"#12161c","时长":300,"出生":{"x":5,"y":5},"撤离":{"x":54,"y":6,"半径":1.8},"房间":[{"x":3,"y":3,"w":20,"h":16},{"x":27,"y":3,"w":14,"h":10},{"x":45,"y":4,"w":12,"h":20},{"x":4,"y":24,"w":14,"h":12},{"x":30,"y":28,"w":20,"h":10},{"x":52,"y":26,"w":8,"h":10}],"走廊":[{"x":22,"y":8,"w":6,"h":4},{"x":41,"y":10,"w":5,"h":6},{"x":10,"y":18,"w":6,"h":7},{"x":18,"y":26,"w":12,"h":4},{"x":46,"y":24,"w":4,"h":4},{"x":48,"y":30,"w":4,"h":3}],"箱子":[{"x":6,"y":6,"表":"loot_common"},{"x":12,"y":10,"表":"loot_common"},{"x":20,"y":5,"表":"loot_common"},{"x":30,"y":6,"表":"loot_common"},{"x":36,"y":9,"表":"loot_weapon"},{"x":50,"y":10,"表":"loot_common"},{"x":52,"y":18,"表":"loot_common"},{"x":7,"y":30,"表":"loot_common"},{"x":34,"y":32,"表":"loot_common"},{"x":44,"y":34,"表":"loot_weapon"},{"x":55,"y":29,"表":"loot_locked"},{"x":57,"y":33,"表":"loot_locked"}],"敌人":[{"类型":"boss","数量":6},{"类型":"boss","数量":3},{"类型":"boss","数量":1}],"锁门":[{"id":"factory_armory","名称":"工厂库房","门":{"x":50,"y":30,"w":1,"h":3},"钥匙":"key_factory"}]},{"id":"mall","名称":"商业中心","难度":"困难","提示":"房间多、转角多，适合摸金但要小心埋伏","瓦片":40,"尺寸":[96,80],"底色":"#2b2f38","墙色":"#141821","时长":420,"出生":{"x":8,"y":8},"撤离":{"x":88,"y":68,"半径":1.8},"房间":[{"x":4,"y":4,"w":26,"h":20},{"x":4,"y":30,"w":26,"h":20},{"x":4,"y":56,"w":26,"h":18},{"x":36,"y":4,"w":24,"h":24},{"x":36,"y":30,"w":24,"h":20},{"x":36,"y":56,"w":24,"h":20},{"x":66,"y":4,"w":26,"h":20},{"x":66,"y":30,"w":26,"h":20},{"x":66,"y":56,"w":26,"h":18},{"x":60,"y":24,"w":6,"h":6}],"走廊":[{"x":10,"y":24,"w":6,"h":6},{"x":10,"y":50,"w":6,"h":6},{"x":46,"y":28,"w":6,"h":28},{"x":76,"y":24,"w":6,"h":6},{"x":76,"y":50,"w":6,"h":6},{"x":30,"y":26,"w":6,"h":10},{"x":28,"y":10,"w":8,"h":6},{"x":60,"y":10,"w":6,"h":6},{"x":60,"y":38,"w":6,"h":6},{"x":28,"y":62,"w":8,"h":6},{"x":60,"y":62,"w":6,"h":6}],"箱子":[{"x":8,"y":8,"表":"loot_common"},{"x":20,"y":6,"表":"loot_common"},{"x":26,"y":18,"表":"loot_weapon"},{"x":8,"y":34,"表":"loot_common"},{"x":22,"y":44,"表":"loot_common"},{"x":8,"y":64,"表":"loot_common"},{"x":24,"y":70,"表":"loot_weapon"},{"x":42,"y":8,"表":"loot_common"},{"x":52,"y":20,"表":"loot_weapon"},{"x":46,"y":34,"表":"loot_common"},{"x":54,"y":44,"表":"loot_weapon"},{"x":42,"y":64,"表":"loot_common"},{"x":54,"y":70,"表":"loot_common"},{"x":70,"y":8,"表":"loot_common"},{"x":86,"y":18,"表":"loot_weapon"},{"x":70,"y":36,"表":"loot_common"},{"x":86,"y":44,"表":"loot_common"},{"x":70,"y":64,"表":"loot_weapon"},{"x":62,"y":26,"表":"loot_locked"},{"x":64,"y":28,"表":"loot_locked"}],"敌人":[{"类型":"scav","数量":10},{"类型":"soldier","数量":6},{"类型":"heavy","数量":2}],"锁门":[{"id":"mall_vault","名称":"商场金库","门":{"x":60,"y":24,"w":1,"h":4},"钥匙":"key_mall"}]},{"id":"port","名称":"港口","难度":"极难","提示":"最长的一张图，重装兵巡逻，撤离点在最里面","瓦片":40,"尺寸":[88,96],"底色":"#26303a","墙色":"#0f141a","时长":480,"出生":{"x":8,"y":8},"撤离":{"x":78,"y":84,"半径":1.8},"房间":[{"x":4,"y":4,"w":36,"h":20},{"x":4,"y":30,"w":30,"h":22},{"x":4,"y":60,"w":30,"h":24},{"x":60,"y":4,"w":22,"h":22},{"x":60,"y":30,"w":24,"h":26},{"x":60,"y":62,"w":22,"h":26},{"x":40,"y":26,"w":20,"h":8}],"走廊":[{"x":10,"y":24,"w":6,"h":6},{"x":10,"y":52,"w":6,"h":8},{"x":40,"y":10,"w":20,"h":6},{"x":34,"y":36,"w":26,"h":6},{"x":34,"y":66,"w":26,"h":6},{"x":70,"y":26,"w":6,"h":4},{"x":70,"y":56,"w":6,"h":6}],"箱子":[{"x":8,"y":8,"表":"loot_common"},{"x":22,"y":10,"表":"loot_weapon"},{"x":34,"y":20,"表":"loot_common"},{"x":8,"y":34,"表":"loot_common"},{"x":20,"y":46,"表":"loot_weapon"},{"x":30,"y":36,"表":"loot_common"},{"x":8,"y":66,"表":"loot_common"},{"x":22,"y":78,"表":"loot_weapon"},{"x":30,"y":70,"表":"loot_common"},{"x":64,"y":8,"表":"loot_common"},{"x":76,"y":20,"表":"loot_weapon"},{"x":64,"y":36,"表":"loot_common"},{"x":78,"y":44,"表":"loot_weapon"},{"x":70,"y":52,"表":"loot_common"},{"x":64,"y":68,"表":"loot_common"},{"x":76,"y":80,"表":"loot_weapon"},{"x":45,"y":29,"表":"loot_locked"},{"x":55,"y":32,"表":"loot_locked"}],"敌人":[{"类型":"scav","数量":12},{"类型":"soldier","数量":8},{"类型":"heavy","数量":3}],"锁门":[{"id":"port_vault","名称":"港口库房","门":{"x":59,"y":30,"w":1,"h":4},"钥匙":"key_port"}]}],"market":{"名称":"黑市","回收系数":0.62,"出售":[{"物品":"pm_pistol","价格":3600},{"物品":"mp5","价格":10500},{"物品":"ak74","价格":20000},{"物品":"m4","价格":29000},{"物品":"svd","价格":46000},{"物品":"bandage","价格":900},{"物品":"painkiller","价格":1700},{"物品":"medkit","价格":2900},{"物品":"pouch","价格":1700},{"物品":"backpack","价格":9000},{"物品":"raidbag","价格":24000},{"物品":"vest1","价格":6800},{"物品":"vest2","价格":22000},{"物品":"ammo_9mm","价格":460},{"物品":"ammo_545","价格":860},{"物品":"ammo_556","价格":1050},{"物品":"ammo_762","价格":1550},{"物品":"glock17","价格":5600},{"物品":"bizon","价格":17500},{"物品":"akm","价格":26000},{"物品":"aug","价格":37000},{"物品":"rpk","价格":41000},{"物品":"scoutbag","价格":3800},{"物品":"duffel","价格":17500},{"物品":"vest3","价格":13000},{"物品":"vest4","价格":32000},{"物品":"pouch_ammo1","价格":2200},{"物品":"pouch_ammo2","价格":7600},{"物品":"pouch_ammo3","价格":16000},{"物品":"mosin","价格":42000},{"物品":"att_reddot","价格":4400},{"物品":"att_scope4","价格":16000},{"物品":"att_suppressor","价格":10500},{"物品":"att_compensator","价格":7600},{"物品":"att_grip","价格":6000},{"物品":"att_stock","价格":9000},{"物品":"att_magext","价格":7800},{"物品":"att_boltsmooth","价格":11000},{"物品":"safe_small","价格":16000},{"物品":"safe_large","价格":60000},{"物品":"key_bunker","价格":18000},{"物品":"key_factory","价格":12000},{"物品":"key_mall","价格":36000},{"物品":"key_port","价格":28000}]},"audio":{"glock17.mp3":"data:audio/mpeg;base64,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"},"textures":{}};</script>
+<script>window.GAME_DATA={"items":[{"id":"aa12","名称":"AA-12 自动霰弹","类别":"武器","尺寸":[5,3],"价格":52000,"图标":"🔫","颜色":"#7f8a9a","描述":"全自动霰弹枪，20 发弹鼓，按住不放能把走廊清空。","伤害":9,"弹丸":8,"射速":240,"弹速":600,"散布":0.13,"口径":"12mm","弹匣容量":20,"换弹时间":3.6},{"id":"ak74","名称":"AK-74","类别":"武器","尺寸":[4,2],"价格":18000,"图标":"🔫","颜色":"#c9a06a","描述":"经典突击步枪，伤害和射速都够看。","伤害":27,"射速":480,"弹速":720,"散布":0.055,"口径":"5.45","弹匣容量":30},{"id":"akm","名称":"AKM","类别":"武器","尺寸":[4,2],"价格":24000,"图标":"🔫","颜色":"#c08a5a","描述":"7.62 的打击感，后坐也大。","口径":"7.62","弹匣容量":30,"伤害":34,"射速":420,"弹速":700,"散布":0.07},{"id":"ammo_12","名称":"12mm 霰弹","类别":"弹药","尺寸":[1,1],"价格":1100,"图标":"🔸","颜色":"#d08a4a","口径":"12mm","数量":20,"品质":"普通","描述":"12mm 霰弹，一盒 20 发，霰弹枪通用。"},{"id":"ammo_12_fine","名称":"12mm 精致弹","类别":"弹药","尺寸":[1,1],"价格":1485,"图标":"🔹","颜色":"#8ab8d0","口径":"12mm","数量":20,"品质":"精致","描述":"伤害 +15%，弹道更稳。"},{"id":"ammo_12_fire","名称":"12mm 燃烧弹","类别":"弹药","尺寸":[1,1],"价格":1650,"图标":"🔥","颜色":"#e07a4a","口径":"12mm","数量":20,"品质":"燃烧","描述":"命中后持续灼烧，直接伤害略低。"},{"id":"ammo_12_perfect","名称":"12mm 完美弹","类别":"弹药","尺寸":[1,1],"价格":2090,"图标":"💠","颜色":"#c9a8e0","口径":"12mm","数量":20,"品质":"完美","描述":"伤害 +35%，高价值弹药。"},{"id":"ammo_12_rust","名称":"12mm 锈蚀弹","类别":"弹药","尺寸":[1,1],"价格":605,"图标":"🟤","颜色":"#9a7a5a","口径":"12mm","数量":20,"品质":"锈蚀","描述":"伤害 -18%，便宜，打杂兵够用。"},{"id":"ammo_545","名称":"5.45×39 子弹","类别":"弹药","尺寸":[1,1],"价格":780,"图标":"🔸","颜色":"#c9a06a","口径":"5.45","数量":30,"描述":"5.45，一盒 30 发。","品质":"普通"},{"id":"ammo_545_fine","名称":"5.45×39 精致弹","类别":"弹药","尺寸":[1,1],"价格":1053,"图标":"🔹","颜色":"#8ab8d0","口径":"5.45","数量":30,"品质":"精致","描述":"伤害 +15%，弹道更稳。"},{"id":"ammo_545_fire","名称":"5.45×39 燃烧弹","类别":"弹药","尺寸":[1,1],"价格":1170,"图标":"🔥","颜色":"#e07a4a","口径":"5.45","数量":30,"品质":"燃烧","描述":"命中后持续灼烧，直接伤害略低。"},{"id":"ammo_545_perfect","名称":"5.45×39 完美弹","类别":"弹药","尺寸":[1,1],"价格":1482,"图标":"💠","颜色":"#c9a8e0","口径":"5.45","数量":30,"品质":"完美","描述":"伤害 +35%，高价值弹药。"},{"id":"ammo_545_rust","名称":"5.45×39 锈蚀弹","类别":"弹药","尺寸":[1,1],"价格":429,"图标":"🟤","颜色":"#9a7a5a","口径":"5.45","数量":30,"品质":"锈蚀","描述":"伤害 -18%，便宜，打杂兵够用。"},{"id":"ammo_556","名称":"5.56×45 子弹","类别":"弹药","尺寸":[1,1],"价格":950,"图标":"🔸","颜色":"#a0c06a","口径":"5.56","数量":30,"描述":"5.56，一盒 30 发。","品质":"普通"},{"id":"ammo_556_fine","名称":"5.56×45 精致弹","类别":"弹药","尺寸":[1,1],"价格":1282,"图标":"🔹","颜色":"#8ab8d0","口径":"5.56","数量":30,"品质":"精致","描述":"伤害 +15%，弹道更稳。"},{"id":"ammo_556_fire","名称":"5.56×45 燃烧弹","类别":"弹药","尺寸":[1,1],"价格":1425,"图标":"🔥","颜色":"#e07a4a","口径":"5.56","数量":30,"品质":"燃烧","描述":"命中后持续灼烧，直接伤害略低。"},{"id":"ammo_556_perfect","名称":"5.56×45 完美弹","类别":"弹药","尺寸":[1,1],"价格":1805,"图标":"💠","颜色":"#c9a8e0","口径":"5.56","数量":30,"品质":"完美","描述":"伤害 +35%，高价值弹药。"},{"id":"ammo_556_rust","名称":"5.56×45 锈蚀弹","类别":"弹药","尺寸":[1,1],"价格":522,"图标":"🟤","颜色":"#9a7a5a","口径":"5.56","数量":30,"品质":"锈蚀","描述":"伤害 -18%，便宜，打杂兵够用。"},{"id":"ammo_762","名称":"7.62×54 子弹","类别":"弹药","尺寸":[1,1],"价格":1400,"图标":"🔸","颜色":"#c07a5a","口径":"7.62","数量":10,"描述":"7.62，一盒 10 发。","品质":"普通"},{"id":"ammo_762_fine","名称":"7.62×54 精致弹","类别":"弹药","尺寸":[1,1],"价格":1890,"图标":"🔹","颜色":"#8ab8d0","口径":"7.62","数量":10,"品质":"精致","描述":"伤害 +15%，弹道更稳。"},{"id":"ammo_762_fire","名称":"7.62×54 燃烧弹","类别":"弹药","尺寸":[1,1],"价格":2100,"图标":"🔥","颜色":"#e07a4a","口径":"7.62","数量":10,"品质":"燃烧","描述":"命中后持续灼烧，直接伤害略低。"},{"id":"ammo_762_perfect","名称":"7.62×54 完美弹","类别":"弹药","尺寸":[1,1],"价格":2660,"图标":"💠","颜色":"#c9a8e0","口径":"7.62","数量":10,"品质":"完美","描述":"伤害 +35%，高价值弹药。"},{"id":"ammo_762_rust","名称":"7.62×54 锈蚀弹","类别":"弹药","尺寸":[1,1],"价格":770,"图标":"🟤","颜色":"#9a7a5a","口径":"7.62","数量":10,"品质":"锈蚀","描述":"伤害 -18%，便宜，打杂兵够用。"},{"id":"ammo_9mm","名称":"9×19 子弹","类别":"弹药","尺寸":[1,1],"价格":420,"图标":"🔸","颜色":"#c9b06a","口径":"9mm","数量":30,"描述":"9mm，一盒 30 发。","品质":"普通"},{"id":"ammo_9mm_fine","名称":"9×19 精致弹","类别":"弹药","尺寸":[1,1],"价格":567,"图标":"🔹","颜色":"#8ab8d0","口径":"9mm","数量":30,"品质":"精致","描述":"伤害 +15%，弹道更稳。"},{"id":"ammo_9mm_fire","名称":"9×19 燃烧弹","类别":"弹药","尺寸":[1,1],"价格":630,"图标":"🔥","颜色":"#e07a4a","口径":"9mm","数量":30,"品质":"燃烧","描述":"命中后持续灼烧，直接伤害略低。"},{"id":"ammo_9mm_perfect","名称":"9×19 完美弹","类别":"弹药","尺寸":[1,1],"价格":798,"图标":"💠","颜色":"#c9a8e0","口径":"9mm","数量":30,"品质":"完美","描述":"伤害 +35%，高价值弹药。"},{"id":"ammo_9mm_rust","名称":"9×19 锈蚀弹","类别":"弹药","尺寸":[1,1],"价格":231,"图标":"🟤","颜色":"#9a7a5a","口径":"9mm","数量":30,"品质":"锈蚀","描述":"伤害 -18%，便宜，打杂兵够用。"},{"id":"att_boltsmooth","名称":"顺滑枪机","类别":"配件","配件类型":"枪机","尺寸":[1,1],"价格":9500,"图标":"⚙️","颜色":"#9a9a8a","描述":"拉栓时间 -25%，射速 +10%。","适配":["mosin","svd"],"属性":{"拉栓":0.75,"射速":1.1}},{"id":"att_compensator","名称":"制退器","类别":"配件","配件类型":"枪口","尺寸":[1,1],"价格":6500,"图标":"🔩","颜色":"#8a8a8a","描述":"散布 -15%，射速 +3%。","适配口径":["5.45","5.56","7.62"],"属性":{"散布":0.85,"射速":1.03}},{"id":"att_grip","名称":"垂直握把","类别":"配件","配件类型":"握把","尺寸":[1,1],"价格":5200,"图标":"🪝","颜色":"#7a8a6a","描述":"散布 -15%，射速 +4%。","适配":["mp5","bizon","ak74","akm","m4","aug","rpk","svd","mosin"],"属性":{"散布":0.85,"射速":1.04}},{"id":"att_magext","名称":"扩容弹匣","类别":"配件","配件类型":"弹匣","尺寸":[1,1],"价格":6800,"图标":"📦","颜色":"#a08a5a","描述":"弹匣 +10 发，换弹慢 10%。","适配口径":["9mm","5.45","5.56","7.62"],"属性":{"弹匣容量":10,"换弹":1.1}},{"id":"att_reddot","名称":"红点瞄具","类别":"配件","配件类型":"瞄具","尺寸":[1,1],"价格":3800,"图标":"🎯","颜色":"#8a9ac9","描述":"散布 -18%。","适配":["glock17","pm_pistol","mp5","bizon","ak74","akm","m4","aug","rpk","svd","mosin"],"属性":{"散布":0.82}},{"id":"att_scope4","名称":"4× 瞄准镜","类别":"配件","配件类型":"瞄具","尺寸":[1,1],"价格":14000,"图标":"🔭","颜色":"#7a8ab0","描述":"散布 -45%，弹速 +5%。","适配":["ak74","akm","m4","aug","rpk","svd","mosin"],"属性":{"散布":0.55,"弹速":1.05}},{"id":"att_stock","名称":"重型枪托","类别":"配件","配件类型":"枪托","尺寸":[2,1],"价格":7800,"图标":"🪵","颜色":"#8a7a5a","描述":"散布 -22%，换弹慢 5%。","适配":["mp5","bizon","ak74","akm","m4","aug","rpk","svd","mosin"],"属性":{"散布":0.78,"换弹":1.05}},{"id":"att_suppressor","名称":"消音器","类别":"配件","配件类型":"枪口","尺寸":[1,1],"价格":9000,"图标":"🔇","颜色":"#6a7a8a","描述":"散布 -10%，弹速 -5%。","适配口径":["9mm","5.45","5.56","7.62"],"属性":{"散布":0.9,"弹速":0.95}},{"id":"aug","名称":"AUG A3","类别":"武器","尺寸":[4,2],"价格":34000,"图标":"🔫","颜色":"#a9b48a","描述":"无托结构，又准又快，贵。","口径":"5.56","弹匣容量":30,"伤害":26,"射速":580,"弹速":780,"散布":0.035},{"id":"backpack","名称":"军用背包","类别":"背包","尺寸":[3,3],"价格":8000,"图标":"🎒","颜色":"#7a8a5a","描述":"背包格 6×4。","容量":[6,4]},{"id":"bandage","名称":"绷带","类别":"医疗","尺寸":[1,1],"价格":800,"图标":"🩹","颜色":"#d98a8a","描述":"回 22 点生命。（使用需要 1.2 秒，移动或受伤会打断）","治疗":22,"使用时间":1.2},{"id":"bizon","名称":"PP-19 野牛","类别":"武器","尺寸":[3,2],"价格":16000,"图标":"🔫","颜色":"#7fa8a0","描述":"64 发弹筒，近距离不用停。","口径":"9mm","弹匣容量":64,"伤害":12,"射速":700,"弹速":620,"散布":0.11},{"id":"bolt","名称":"螺栓","类别":"变卖物","尺寸":[1,1],"价格":160,"图标":"🔩","颜色":"#8a8f98","描述":"废品，卖给黑市。"},{"id":"chip","名称":"芯片","类别":"变卖物","尺寸":[1,1],"价格":950,"图标":"💾","颜色":"#6a9ab0","描述":"电子元件，抢手。"},{"id":"coffee","名称":"咖啡","类别":"变卖物","尺寸":[1,1],"价格":260,"图标":"☕","颜色":"#a07a5a","描述":"谁都想喝一口。"},{"id":"duffel","名称":"大行李袋","类别":"背包","尺寸":[4,3],"价格":16000,"图标":"🧳","颜色":"#8a7a5a","描述":"背包格 8×5，跑起来像个搬家工。","容量":[8,5]},{"id":"fuel","名称":"燃料罐","类别":"变卖物","尺寸":[2,2],"价格":1150,"图标":"🛢️","颜色":"#b06a4a","描述":"有点占地方。"},{"id":"glock17","名称":"格洛克 17","类别":"武器","尺寸":[2,1],"价格":5200,"图标":"🔫","颜色":"#9aa8c9","描述":"好用的手枪，17 发够挥霍一下。","口径":"9mm","弹匣容量":17,"伤害":16,"射速":400,"弹速":640,"散布":0.06,"音效":"glock17.mp3"},{"id":"gold","名称":"金条","类别":"变卖物","尺寸":[2,1],"价格":6500,"图标":"🧱","颜色":"#d4b24a","描述":"沉甸甸的安全感。"},{"id":"gpu","名称":"显卡","类别":"变卖物","尺寸":[2,2],"价格":13000,"图标":"🖥️","颜色":"#5a9a8a","描述":"黑市最爱的东西。"},{"id":"grenade","名称":"破片手榴弹","类别":"道具","尺寸":[1,1],"价格":3200,"图标":"💣","颜色":"#7a8a5a","描述":"朝准星方向投出，1.2 秒后范围爆炸。不占用武器栏。","爆炸伤害":110,"爆炸半径":130,"引信":1.2,"投掷距离":280,"投掷速度":520},{"id":"key_bunker","名称":"军械库钥匙","类别":"钥匙","尺寸":[1,1],"价格":12000,"图标":"🔑","颜色":"#c9a85a","描述":"打开地下掩体军械库的门。","开锁":"bunker_armory","耐久":2},{"id":"key_factory","名称":"工厂库房钥匙","类别":"钥匙","尺寸":[1,1],"价格":8000,"图标":"🔑","颜色":"#c0b07a","描述":"打开废弃工厂库房的门。","开锁":"factory_armory","耐久":2},{"id":"key_mall","名称":"商场金库门卡","类别":"钥匙","尺寸":[1,1],"价格":26000,"图标":"💳","颜色":"#7a9ac9","描述":"打开商业中心金库的一次性门卡。","开锁":"mall_vault","耐久":1},{"id":"key_port","名称":"港口库房钥匙","类别":"钥匙","尺寸":[1,1],"价格":20000,"图标":"🔑","颜色":"#b09a7a","描述":"打开港口库房的门。","开锁":"port_vault","耐久":2},{"id":"keys","名称":"保险箱钥匙","类别":"变卖物","尺寸":[1,1],"价格":12000,"图标":"🔑","颜色":"#c0c07a","描述":"总有人愿意高价收。"},{"id":"ledx","名称":"医疗样本","类别":"变卖物","尺寸":[2,1],"价格":15000,"图标":"🧪","颜色":"#6ad0a0","描述":"白色小箱子，值一大笔钱。"},{"id":"m4","名称":"M4A1","类别":"武器","尺寸":[4,2],"价格":26000,"图标":"🔫","颜色":"#9fb3a0","描述":"射速快、后坐小，就是贵。","伤害":24,"射速":620,"弹速":760,"散布":0.04,"口径":"5.56","弹匣容量":30},{"id":"m870","名称":"雷明顿 870","类别":"武器","尺寸":[4,2],"价格":24000,"图标":"🔫","颜色":"#9a7f5f","描述":"泵动霰弹枪，6 发弹仓，每发之间要推拉护木；中近距离最可靠。","伤害":13,"弹丸":9,"射速":80,"弹速":620,"散布":0.105,"口径":"12mm","弹匣容量":6,"换弹时间":2.8,"拉栓":0.55},{"id":"medkit","名称":"急救包","类别":"医疗","尺寸":[2,1],"价格":2600,"图标":"🧰","颜色":"#d96a6a","描述":"回 65 点生命。（使用需要 2.6 秒，移动或受伤会打断）","治疗":65,"使用时间":2.6},{"id":"mosin","名称":"莫辛-纳甘 M91","类别":"武器","尺寸":[5,2],"价格":38000,"图标":"🔫","颜色":"#b09a7a","描述":"栓动狙击步枪，单发威力极高；每打一发都要拉栓，适合远距离点杀。","伤害":125,"射速":30,"弹速":1050,"散布":0.006,"口径":"7.62","弹匣容量":5,"拉栓":1.35},{"id":"mp5","名称":"MP5 冲锋枪","类别":"武器","尺寸":[3,2],"价格":9500,"图标":"🔫","颜色":"#7fa8c9","描述":"近距离泼水一样，精度一般。","伤害":13,"射速":680,"弹速":640,"散布":0.1,"口径":"9mm","弹匣容量":30},{"id":"painkiller","名称":"止痛药","类别":"医疗","尺寸":[1,1],"价格":1500,"图标":"💊","颜色":"#b9a0e0","描述":"回 38 点生命。（使用需要 0.8 秒，移动或受伤会打断）","治疗":38,"使用时间":0.8},{"id":"pm_pistol","名称":"马卡洛夫手枪","类别":"武器","尺寸":[2,1],"价格":3200,"图标":"🔫","颜色":"#8b9dc3","描述":"便宜耐用的手枪，打不穿什么，但能保命。","伤害":18,"射速":320,"弹速":620,"散布":0.07,"口径":"9mm","弹匣容量":8},{"id":"pouch","名称":"战术挎包","类别":"背包","尺寸":[2,2],"价格":1500,"图标":"🎒","颜色":"#8a9a6a","描述":"背包格 4×3。","容量":[4,3]},{"id":"pouch_ammo1","名称":"小弹药袋","类别":"弹药袋","尺寸":[2,2],"价格":2000,"图标":"🥡","颜色":"#8a8a6a","描述":"弹药袋 2×2，装得下两盒。","容量":[2,2]},{"id":"pouch_ammo2","名称":"战术弹药袋","类别":"弹药袋","尺寸":[2,2],"价格":7000,"图标":"🥡","颜色":"#7a8a6a","描述":"弹药袋 3×2，六盒子弹。","容量":[3,2]},{"id":"pouch_ammo3","名称":"突击弹药袋","类别":"弹药袋","尺寸":[3,2],"价格":15000,"图标":"🥡","颜色":"#6a7a5a","描述":"弹药袋 4×3，十二盒子弹随便打。","容量":[4,3]},{"id":"raidbag","名称":"突击背包","类别":"背包","尺寸":[4,3],"价格":22000,"图标":"🎒","颜色":"#6a7a4a","描述":"背包格 7×5，能背走一整个仓库。","容量":[7,5]},{"id":"rpg","名称":"RPG-7","类别":"武器","尺寸":[5,2],"价格":52000,"图标":"🚀","颜色":"#8a7a5a","描述":"单发火箭筒，命中后范围爆炸；换弹慢，别贴脸打。","伤害":150,"射速":40,"弹速":430,"散布":0.02,"口径":"rpg","弹匣容量":1,"换弹时间":2.4,"爆炸伤害":120,"爆炸半径":120,"子弹寿命":2.4},{"id":"rpg_ammo","名称":"PG-7 火箭弹","类别":"弹药","尺寸":[1,1],"价格":4200,"图标":"🚀","颜色":"#c07a4a","口径":"rpg","数量":1,"描述":"RPG-7 专用，一发一盒。"},{"id":"rpk","名称":"RPK 轻机枪","类别":"武器","尺寸":[5,3],"价格":38000,"图标":"🔫","颜色":"#a08050","描述":"45 发弹匣，能一直压着打。","口径":"5.45","弹匣容量":45,"伤害":30,"射速":520,"弹速":720,"散布":0.075},{"id":"safe_large","名称":"大型保险箱","类别":"保险箱","尺寸":[3,3],"价格":52000,"图标":"🔐","颜色":"#6a7a8a","描述":"安全格 3×3，阵亡时里面的东西不掉。","容量":[3,3]},{"id":"safe_small","名称":"小型保险箱","类别":"保险箱","尺寸":[2,2],"价格":14000,"图标":"🔒","颜色":"#7a8a9a","描述":"安全格 2×2，阵亡时里面的东西不掉。","容量":[2,2]},{"id":"sawnoff","名称":"双管短喷","类别":"武器","尺寸":[3,2],"价格":9000,"图标":"🔫","颜色":"#b08a6a","描述":"锯短的双管霰弹枪，贴脸一发能把人掀翻，两发之后就得装填。","伤害":10,"弹丸":9,"射速":110,"弹速":520,"散布":0.17,"口径":"12mm","弹匣容量":2,"换弹时间":2},{"id":"scoutbag","名称":"侦察背包","类别":"背包","尺寸":[3,2],"价格":3500,"图标":"🎒","颜色":"#7a8a7a","描述":"背包格 6×3，比挎包能装。","容量":[6,3]},{"id":"spas12","名称":"SPAS-12","类别":"武器","尺寸":[4,2],"价格":36000,"图标":"🔫","颜色":"#8fa0a8","描述":"半自动霰弹枪，8 发弹匣，射速比泵动快一截，价格也贵一截。","伤害":12,"弹丸":8,"射速":120,"弹速":640,"散布":0.1,"口径":"12mm","弹匣容量":8,"换弹时间":3},{"id":"svd","名称":"SVD 狙击步枪","类别":"武器","尺寸":[5,2],"价格":42000,"图标":"🔫","颜色":"#b08a5a","描述":"一枪一个大洞，但拉栓很慢。","伤害":78,"射速":95,"弹速":980,"散布":0.012,"口径":"7.62","弹匣容量":10},{"id":"vest1","名称":"轻型防弹衣","类别":"护甲","尺寸":[2,2],"价格":6000,"图标":"🦺","颜色":"#9a8a6a","描述":"减伤 18%。","减伤":0.18},{"id":"vest2","名称":"重型护甲","类别":"护甲","尺寸":[3,3],"价格":20000,"图标":"🦺","颜色":"#8a7a5a","描述":"减伤 34%，很值钱也很重。","减伤":0.34},{"id":"vest3","名称":"特警护甲","类别":"护甲","尺寸":[2,2],"价格":12000,"图标":"🦺","颜色":"#7a8aa0","描述":"减伤 25%，轻便。","减伤":0.25},{"id":"vest4","名称":"重型胸甲","类别":"护甲","尺寸":[3,3],"价格":30000,"图标":"🛡️","颜色":"#8a6a6a","描述":"减伤 42%，跑不动是真难受。","减伤":0.42},{"id":"watch","名称":"名表","类别":"变卖物","尺寸":[1,1],"价格":4800,"图标":"⌚","颜色":"#d0b46a","描述":"小而贵。"},{"id":"wire","名称":"铜线卷","类别":"变卖物","尺寸":[1,2],"价格":420,"图标":"🔌","颜色":"#c08a5a","描述":"能卖点钱。"}],"enemies":[{"id":"boss","名称":"策划的残影","血量":300,"速度":200,"伤害":80,"攻击距离":340,"攻击间隔":0.4,"远程":true,"视野":700,"弹速":520,"颜色":"#FF0000","掉落":"loot_boss_1","奖励箱尺寸":[6,6],"追踪":0.55},{"id":"heavy","名称":"重装兵","血量":300,"速度":62,"伤害":34,"攻击距离":340,"攻击间隔":1.5,"远程":true,"视野":560,"弹速":520,"颜色":"#b06a6a","掉落":"loot_boss","奖励箱尺寸":[6,6]},{"id":"scav","名称":"拾荒者","血量":65,"速度":74,"伤害":11,"攻击距离":38,"攻击间隔":0.95,"远程":false,"视野":300,"颜色":"#c9a06a","掉落":"loot_scav","奖励箱尺寸":[5,4]},{"id":"sniper","名称":"狙击手","血量":85,"速度":58,"伤害":55,"攻击距离":820,"攻击间隔":3.6,"远程":true,"视野":1100,"弹速":1350,"体型":12,"颜色":"#9a7ad0","掉落":"loot_soldier","奖励箱尺寸":[5,5],"瞄准时间":1.15,"描述":"远距离点杀，开火前会亮起红线；看到红线就换位置。"},{"id":"soldier","名称":"武装人员","血量":110,"速度":86,"伤害":20,"攻击距离":300,"攻击间隔":1.15,"远程":true,"视野":470,"弹速":430,"颜色":"#7fa88a","掉落":"loot_soldier","奖励箱尺寸":[5,5]}],"loot":[{"id":"loot_boss","名称":"重装兵奖励箱","尺寸":[6,6],"掉落":[{"物品":"svd","几率":0.5,"数量":[1,1]},{"物品":"m4","几率":0.5,"数量":[1,1]},{"物品":"vest2","几率":0.5,"数量":[1,1]},{"物品":"raidbag","几率":0.3,"数量":[1,1]},{"物品":"ledx","几率":0.4,"数量":[1,2]},{"物品":"gpu","几率":0.5,"数量":[1,1]},{"物品":"gold","几率":0.6,"数量":[1,2]},{"物品":"keys","几率":0.3,"数量":[1,1]},{"物品":"medkit","几率":0.8,"数量":[1,2]},{"物品":"ammo_762","几率":0.7,"数量":[1,2]},{"物品":"ammo_556","几率":0.6,"数量":[1,3]},{"物品":"rpk","几率":0.35,"数量":[1,1]},{"物品":"pouch_ammo3","几率":0.5,"数量":[1,1]},{"物品":"ammo_545","几率":0.6,"数量":[1,2]},{"物品":"key_mall","几率":0.1,"数量":[1,1]},{"物品":"key_port","几率":0.1,"数量":[1,1]},{"物品":"key_bunker","几率":0.12,"数量":[1,1]},{"物品":"key_factory","几率":0.08,"数量":[1,1]},{"物品":"mosin","几率":0.15,"数量":[1,1]},{"物品":"att_scope4","几率":0.2,"数量":[1,1]},{"物品":"att_boltsmooth","几率":0.12,"数量":[1,1]},{"物品":"att_suppressor","几率":0.2,"数量":[1,1]},{"物品":"att_compensator","几率":0.2,"数量":[1,1]},{"物品":"att_stock","几率":0.2,"数量":[1,1]},{"物品":"att_grip","几率":0.2,"数量":[1,1]},{"物品":"att_magext","几率":0.2,"数量":[1,1]},{"物品":"safe_small","几率":0.08,"数量":[1,1]},{"物品":"rpg","几率":0.12,"数量":[1,1]},{"物品":"rpg_ammo","几率":0.28,"数量":[1,2]},{"物品":"grenade","几率":0.35,"数量":[1,2]}]},{"id":"loot_boss_1","名称":"残影奖励箱","尺寸":[6,6],"掉落":[{"物品":"svd","几率":0.5,"数量":[1,1]},{"物品":"m4","几率":0.5,"数量":[1,1]},{"物品":"vest2","几率":0.5,"数量":[1,1]},{"物品":"raidbag","几率":0.3,"数量":[1,1]},{"物品":"ledx","几率":0.4,"数量":[1,2]},{"物品":"gpu","几率":0.5,"数量":[1,1]},{"物品":"gold","几率":0.6,"数量":[1,2]},{"物品":"keys","几率":0.3,"数量":[1,1]},{"物品":"medkit","几率":0.8,"数量":[1,2]},{"物品":"ammo_762","几率":0.7,"数量":[1,2]},{"物品":"ammo_556","几率":0.6,"数量":[1,3]},{"物品":"rpk","几率":0.35,"数量":[1,1]},{"物品":"pouch_ammo3","几率":0.5,"数量":[1,1]},{"物品":"ammo_545","几率":0.6,"数量":[1,2]},{"物品":"key_mall","几率":0.1,"数量":[1,1]},{"物品":"key_port","几率":0.1,"数量":[1,1]},{"物品":"key_bunker","几率":0.12,"数量":[1,1]},{"物品":"key_factory","几率":0.08,"数量":[1,1]},{"物品":"mosin","几率":0.15,"数量":[1,1]},{"物品":"att_scope4","几率":0.2,"数量":[1,1]},{"物品":"att_boltsmooth","几率":0.12,"数量":[1,1]},{"物品":"att_suppressor","几率":0.2,"数量":[1,1]},{"物品":"att_compensator","几率":0.2,"数量":[1,1]},{"物品":"att_stock","几率":0.2,"数量":[1,1]},{"物品":"att_grip","几率":0.2,"数量":[1,1]},{"物品":"att_magext","几率":0.2,"数量":[1,1]},{"物品":"safe_small","几率":0.08,"数量":[1,1]},{"物品":"rpg","几率":0.18,"数量":[1,1]},{"物品":"rpg_ammo","几率":0.35,"数量":[1,2]},{"物品":"grenade","几率":0.4,"数量":[1,2]}]},{"id":"loot_common","名称":"普通物资箱","尺寸":[5,5],"掉落":[{"物品":"bandage","几率":0.9,"数量":[1,2]},{"物品":"painkiller","几率":0.35,"数量":[1,1]},{"物品":"medkit","几率":0.3,"数量":[1,1]},{"物品":"coffee","几率":0.7,"数量":[1,2]},{"物品":"bolt","几率":0.8,"数量":[1,3]},{"物品":"wire","几率":0.5,"数量":[1,2]},{"物品":"chip","几率":0.45,"数量":[1,1]},{"物品":"fuel","几率":0.25,"数量":[1,1]},{"物品":"watch","几率":0.12,"数量":[1,1]},{"物品":"gold","几率":0.06,"数量":[1,1]},{"物品":"gpu","几率":0.04,"数量":[1,1]},{"物品":"pouch","几率":0.15,"数量":[1,1]},{"物品":"backpack","几率":0.05,"数量":[1,1]},{"物品":"vest1","几率":0.06,"数量":[1,1]},{"物品":"ammo_9mm","几率":0.55,"数量":[1,2]},{"物品":"ammo_545","几率":0.25,"数量":[1,1]},{"物品":"pouch_ammo1","几率":0.12,"数量":[1,1]},{"物品":"key_factory","几率":0.035,"数量":[1,1]},{"物品":"key_bunker","几率":0.015,"数量":[1,1]},{"物品":"att_reddot","几率":0.04,"数量":[1,1]},{"物品":"att_grip","几率":0.03,"数量":[1,1]},{"物品":"att_magext","几率":0.02,"数量":[1,1]},{"物品":"grenade","几率":0.12,"数量":[1,1]},{"物品":"ammo_9mm_rust","几率":0.22,"数量":[1,2]},{"物品":"ammo_545_rust","几率":0.12,"数量":[1,1]}]},{"id":"loot_locked","名称":"上锁房间物资箱","尺寸":[5,5],"掉落":[{"物品":"gpu","几率":0.55,"数量":[1,1]},{"物品":"ledx","几率":0.3,"数量":[1,1]},{"物品":"gold","几率":0.7,"数量":[1,2]},{"物品":"watch","几率":0.5,"数量":[1,2]},{"物品":"medkit","几率":0.7,"数量":[1,2]},{"物品":"ammo_762","几率":0.6,"数量":[1,2]},{"物品":"ammo_556","几率":0.5,"数量":[1,2]},{"物品":"mosin","几率":0.12,"数量":[1,1]},{"物品":"att_scope4","几率":0.2,"数量":[1,1]},{"物品":"safe_small","几率":0.05,"数量":[1,1]},{"物品":"ammo_762_perfect","几率":0.35,"数量":[1,2]},{"物品":"ammo_762_fire","几率":0.22,"数量":[1,1]},{"物品":"ammo_12_perfect","几率":0.18,"数量":[1,1]},{"物品":"aa12","几率":0.03,"数量":[1,1]}]},{"id":"loot_scav","名称":"拾荒者奖励箱","尺寸":[5,4],"掉落":[{"物品":"bandage","几率":0.6,"数量":[1,2]},{"物品":"pm_pistol","几率":0.4,"数量":[1,1]},{"物品":"mp5","几率":0.2,"数量":[1,1]},{"物品":"bolt","几率":0.6,"数量":[1,2]},{"物品":"wire","几率":0.4,"数量":[1,1]},{"物品":"chip","几率":0.35,"数量":[1,1]},{"物品":"coffee","几率":0.5,"数量":[1,1]},{"物品":"watch","几率":0.1,"数量":[1,1]},{"物品":"gold","几率":0.08,"数量":[1,1]},{"物品":"ammo_9mm","几率":0.5,"数量":[1,2]},{"物品":"glock17","几率":0.2,"数量":[1,1]},{"物品":"key_factory","几率":0.04,"数量":[1,1]},{"物品":"att_reddot","几率":0.04,"数量":[1,1]},{"物品":"att_suppressor","几率":0.02,"数量":[1,1]},{"物品":"grenade","几率":0.2,"数量":[1,1]},{"物品":"ammo_9mm_rust","几率":0.3,"数量":[1,2]},{"物品":"ammo_12_rust","几率":0.12,"数量":[1,1]},{"物品":"sawnoff","几率":0.08,"数量":[1,1]}]},{"id":"loot_soldier","名称":"武装人员奖励箱","尺寸":[5,5],"掉落":[{"物品":"ak74","几率":0.4,"数量":[1,1]},{"物品":"m4","几率":0.22,"数量":[1,1]},{"物品":"mp5","几率":0.35,"数量":[1,1]},{"物品":"medkit","几率":0.5,"数量":[1,1]},{"物品":"vest1","几率":0.3,"数量":[1,1]},{"物品":"vest2","几率":0.08,"数量":[1,1]},{"物品":"watch","几率":0.2,"数量":[1,1]},{"物品":"gold","几率":0.15,"数量":[1,1]},{"物品":"gpu","几率":0.1,"数量":[1,1]},{"物品":"ledx","几率":0.05,"数量":[1,1]},{"物品":"ammo_545","几率":0.7,"数量":[1,3]},{"物品":"ammo_556","几率":0.4,"数量":[1,2]},{"物品":"akm","几率":0.15,"数量":[1,1]},{"物品":"key_bunker","几率":0.05,"数量":[1,1]},{"物品":"key_port","几率":0.03,"数量":[1,1]},{"物品":"key_mall","几率":0.02,"数量":[1,1]},{"物品":"att_scope4","几率":0.04,"数量":[1,1]},{"物品":"att_compensator","几率":0.05,"数量":[1,1]},{"物品":"att_stock","几率":0.04,"数量":[1,1]},{"物品":"att_grip","几率":0.04,"数量":[1,1]},{"物品":"att_magext","几率":0.04,"数量":[1,1]},{"物品":"grenade","几率":0.35,"数量":[1,1]},{"物品":"rpg_ammo","几率":0.06,"数量":[1,1]},{"物品":"ammo_12","几率":0.25,"数量":[1,2]},{"物品":"ammo_556_fine","几率":0.14,"数量":[1,2]},{"物品":"ammo_545_perfect","几率":0.07,"数量":[1,1]},{"物品":"ammo_762_fire","几率":0.05,"数量":[1,1]},{"物品":"m870","几率":0.05,"数量":[1,1]}]},{"id":"loot_weapon","名称":"武器箱","尺寸":[5,4],"掉落":[{"物品":"pm_pistol","几率":0.6,"数量":[1,1]},{"物品":"mp5","几率":0.35,"数量":[1,1]},{"物品":"ak74","几率":0.25,"数量":[1,1]},{"物品":"m4","几率":0.12,"数量":[1,1]},{"物品":"svd","几率":0.05,"数量":[1,1]},{"物品":"bandage","几率":0.5,"数量":[1,2]},{"物品":"medkit","几率":0.4,"数量":[1,1]},{"物品":"vest1","几率":0.2,"数量":[1,1]},{"物品":"ammo_545","几率":0.7,"数量":[1,2]},{"物品":"ammo_556","几率":0.5,"数量":[1,2]},{"物品":"ammo_762","几率":0.3,"数量":[1,1]},{"物品":"bizon","几率":0.2,"数量":[1,1]},{"物品":"glock17","几率":0.4,"数量":[1,1]},{"物品":"aug","几率":0.1,"数量":[1,1]},{"物品":"pouch_ammo2","几率":0.2,"数量":[1,1]},{"物品":"key_factory","几率":0.03,"数量":[1,1]},{"物品":"key_port","几率":0.02,"数量":[1,1]},{"物品":"mosin","几率":0.04,"数量":[1,1]},{"物品":"att_scope4","几率":0.05,"数量":[1,1]},{"物品":"att_boltsmooth","几率":0.03,"数量":[1,1]},{"物品":"att_stock","几率":0.05,"数量":[1,1]},{"物品":"att_grip","几率":0.05,"数量":[1,1]},{"物品":"att_magext","几率":0.05,"数量":[1,1]},{"物品":"rpg","几率":0.04,"数量":[1,1]},{"物品":"rpg_ammo","几率":0.16,"数量":[1,2]},{"物品":"grenade","几率":0.18,"数量":[1,2]},{"物品":"sawnoff","几率":0.2,"数量":[1,1]},{"物品":"m870","几率":0.1,"数量":[1,1]},{"物品":"spas12","几率":0.05,"数量":[1,1]},{"物品":"aa12","几率":0.02,"数量":[1,1]},{"物品":"ammo_12","几率":0.55,"数量":[1,2]},{"物品":"ammo_12_fine","几率":0.16,"数量":[1,1]},{"物品":"ammo_545_fine","几率":0.22,"数量":[1,2]},{"物品":"ammo_762_perfect","几率":0.08,"数量":[1,1]}]}],"maps":[{"id":"bunker","名称":"地下掩体","难度":"困难","提示":"空间窄、重装兵守在里面","瓦片":40,"尺寸":[48,48],"底色":"#1e2429","墙色":"#0f1216","时长":260,"出生":{"x":5,"y":22},"撤离":{"x":42,"y":5,"半径":1.6},"房间":[{"x":3,"y":20,"w":10,"h":8},{"x":13,"y":22,"w":20,"h":5},{"x":33,"y":3,"w":12,"h":12},{"x":33,"y":26,"w":12,"h":14},{"x":3,"y":4,"w":12,"h":10}],"走廊":[{"x":9,"y":14,"w":4,"h":6},{"x":36,"y":15,"w":4,"h":7},{"x":33,"y":22,"w":6,"h":4}],"箱子":[{"x":6,"y":6,"表":"loot_common"},{"x":10,"y":7,"表":"loot_weapon"},{"x":38,"y":7,"表":"loot_common"},{"x":40,"y":10,"表":"loot_weapon"},{"x":8,"y":23,"表":"loot_common"},{"x":22,"y":24,"表":"loot_common"},{"x":16,"y":24,"表":"loot_common"},{"x":38,"y":32,"表":"loot_weapon"},{"x":41,"y":36,"表":"loot_common"},{"x":12,"y":11,"表":"loot_locked"}],"敌人":[{"类型":"scav","数量":5},{"类型":"soldier","数量":4},{"类型":"heavy","数量":1},{"类型":"sniper","数量":1}],"锁门":[{"id":"bunker_armory","名称":"军械库","门":{"x":9,"y":14,"w":4,"h":1},"钥匙":"key_bunker"}],"撤离点":[{"x":42,"y":5,"半径":1.6},{"x":43,"y":38,"半径":1.6},{"x":33,"y":23,"半径":1.6}]},{"id":"factory","名称":"废弃工厂","难度":"普通","提示":"范围大、好躲，适合练手","瓦片":40,"尺寸":[60,60],"底色":"#232a33","墙色":"#12161c","时长":300,"出生":{"x":5,"y":5},"撤离":{"x":54,"y":6,"半径":1.8},"房间":[{"x":3,"y":3,"w":20,"h":16},{"x":27,"y":3,"w":14,"h":10},{"x":45,"y":4,"w":12,"h":20},{"x":4,"y":24,"w":14,"h":12},{"x":30,"y":28,"w":20,"h":10},{"x":52,"y":26,"w":8,"h":10}],"走廊":[{"x":22,"y":8,"w":6,"h":4},{"x":41,"y":10,"w":5,"h":6},{"x":10,"y":18,"w":6,"h":7},{"x":18,"y":26,"w":12,"h":4},{"x":46,"y":24,"w":4,"h":4},{"x":48,"y":30,"w":4,"h":3}],"箱子":[{"x":6,"y":6,"表":"loot_common"},{"x":12,"y":10,"表":"loot_common"},{"x":20,"y":5,"表":"loot_common"},{"x":30,"y":6,"表":"loot_common"},{"x":36,"y":9,"表":"loot_weapon"},{"x":50,"y":10,"表":"loot_common"},{"x":52,"y":18,"表":"loot_common"},{"x":7,"y":30,"表":"loot_common"},{"x":34,"y":32,"表":"loot_common"},{"x":44,"y":34,"表":"loot_weapon"},{"x":55,"y":29,"表":"loot_locked"},{"x":57,"y":33,"表":"loot_locked"}],"敌人":[{"类型":"scav","数量":6},{"类型":"soldier","数量":3},{"类型":"heavy","数量":1},{"类型":"sniper","数量":1}],"锁门":[{"id":"factory_armory","名称":"工厂库房","门":{"x":50,"y":30,"w":1,"h":3},"钥匙":"key_factory"}],"撤离点":[{"x":54,"y":6,"半径":1.8},{"x":48,"y":36,"半径":1.8},{"x":31,"y":30,"半径":1.8}]},{"id":"factory_boss","名称":"废弃工厂_boss战","难度":"较大","提示":"一个小挑战","瓦片":40,"尺寸":[60,60],"底色":"#232a33","墙色":"#12161c","时长":300,"出生":{"x":5,"y":5},"撤离":{"x":54,"y":6,"半径":1.8},"房间":[{"x":3,"y":3,"w":20,"h":16},{"x":27,"y":3,"w":14,"h":10},{"x":45,"y":4,"w":12,"h":20},{"x":4,"y":24,"w":14,"h":12},{"x":30,"y":28,"w":20,"h":10},{"x":52,"y":26,"w":8,"h":10}],"走廊":[{"x":22,"y":8,"w":6,"h":4},{"x":41,"y":10,"w":5,"h":6},{"x":10,"y":18,"w":6,"h":7},{"x":18,"y":26,"w":12,"h":4},{"x":46,"y":24,"w":4,"h":4},{"x":48,"y":30,"w":4,"h":3}],"箱子":[{"x":6,"y":6,"表":"loot_common"},{"x":12,"y":10,"表":"loot_common"},{"x":20,"y":5,"表":"loot_common"},{"x":30,"y":6,"表":"loot_common"},{"x":36,"y":9,"表":"loot_weapon"},{"x":50,"y":10,"表":"loot_common"},{"x":52,"y":18,"表":"loot_common"},{"x":7,"y":30,"表":"loot_common"},{"x":34,"y":32,"表":"loot_common"},{"x":44,"y":34,"表":"loot_weapon"},{"x":55,"y":29,"表":"loot_locked"},{"x":57,"y":33,"表":"loot_locked"}],"敌人":[{"类型":"boss","数量":6},{"类型":"boss","数量":3},{"类型":"boss","数量":1}],"锁门":[{"id":"factory_armory","名称":"工厂库房","门":{"x":50,"y":30,"w":1,"h":3},"钥匙":"key_factory"}],"撤离点":[{"x":54,"y":6,"半径":1.8},{"x":48,"y":36,"半径":1.8},{"x":31,"y":30,"半径":1.8}]},{"id":"mall","名称":"商业中心","难度":"困难","提示":"房间多、转角多，适合摸金但要小心埋伏","瓦片":40,"尺寸":[96,80],"底色":"#2b2f38","墙色":"#141821","时长":420,"出生":{"x":8,"y":8},"撤离":{"x":88,"y":68,"半径":1.8},"房间":[{"x":4,"y":4,"w":26,"h":20},{"x":4,"y":30,"w":26,"h":20},{"x":4,"y":56,"w":26,"h":18},{"x":36,"y":4,"w":24,"h":24},{"x":36,"y":30,"w":24,"h":20},{"x":36,"y":56,"w":24,"h":20},{"x":66,"y":4,"w":26,"h":20},{"x":66,"y":30,"w":26,"h":20},{"x":66,"y":56,"w":26,"h":18},{"x":60,"y":24,"w":6,"h":6}],"走廊":[{"x":10,"y":24,"w":6,"h":6},{"x":10,"y":50,"w":6,"h":6},{"x":46,"y":28,"w":6,"h":28},{"x":76,"y":24,"w":6,"h":6},{"x":76,"y":50,"w":6,"h":6},{"x":30,"y":26,"w":6,"h":10},{"x":28,"y":10,"w":8,"h":6},{"x":60,"y":10,"w":6,"h":6},{"x":60,"y":38,"w":6,"h":6},{"x":28,"y":62,"w":8,"h":6},{"x":60,"y":62,"w":6,"h":6}],"箱子":[{"x":8,"y":8,"表":"loot_common"},{"x":20,"y":6,"表":"loot_common"},{"x":26,"y":18,"表":"loot_weapon"},{"x":8,"y":34,"表":"loot_common"},{"x":22,"y":44,"表":"loot_common"},{"x":8,"y":64,"表":"loot_common"},{"x":24,"y":70,"表":"loot_weapon"},{"x":42,"y":8,"表":"loot_common"},{"x":52,"y":20,"表":"loot_weapon"},{"x":46,"y":34,"表":"loot_common"},{"x":54,"y":44,"表":"loot_weapon"},{"x":42,"y":64,"表":"loot_common"},{"x":54,"y":70,"表":"loot_common"},{"x":70,"y":8,"表":"loot_common"},{"x":86,"y":18,"表":"loot_weapon"},{"x":70,"y":36,"表":"loot_common"},{"x":86,"y":44,"表":"loot_common"},{"x":70,"y":64,"表":"loot_weapon"},{"x":62,"y":26,"表":"loot_locked"},{"x":64,"y":28,"表":"loot_locked"}],"敌人":[{"类型":"scav","数量":10},{"类型":"soldier","数量":6},{"类型":"heavy","数量":2},{"类型":"sniper","数量":1}],"锁门":[{"id":"mall_vault","名称":"商场金库","门":{"x":60,"y":24,"w":1,"h":4},"钥匙":"key_mall"}],"撤离点":[{"x":88,"y":68,"半径":1.8},{"x":70,"y":72,"半径":1.8},{"x":90,"y":48,"半径":1.8}]},{"id":"port","名称":"港口","难度":"极难","提示":"最长的一张图，重装兵巡逻，撤离点在最里面","瓦片":40,"尺寸":[88,96],"底色":"#26303a","墙色":"#0f141a","时长":480,"出生":{"x":8,"y":8},"撤离":{"x":78,"y":84,"半径":1.8},"房间":[{"x":4,"y":4,"w":36,"h":20},{"x":4,"y":30,"w":30,"h":22},{"x":4,"y":60,"w":30,"h":24},{"x":60,"y":4,"w":22,"h":22},{"x":60,"y":30,"w":24,"h":26},{"x":60,"y":62,"w":22,"h":26},{"x":40,"y":26,"w":20,"h":8}],"走廊":[{"x":10,"y":24,"w":6,"h":6},{"x":10,"y":52,"w":6,"h":8},{"x":40,"y":10,"w":20,"h":6},{"x":34,"y":36,"w":26,"h":6},{"x":34,"y":66,"w":26,"h":6},{"x":70,"y":26,"w":6,"h":4},{"x":70,"y":56,"w":6,"h":6}],"箱子":[{"x":8,"y":8,"表":"loot_common"},{"x":22,"y":10,"表":"loot_weapon"},{"x":34,"y":20,"表":"loot_common"},{"x":8,"y":34,"表":"loot_common"},{"x":20,"y":46,"表":"loot_weapon"},{"x":30,"y":36,"表":"loot_common"},{"x":8,"y":66,"表":"loot_common"},{"x":22,"y":78,"表":"loot_weapon"},{"x":30,"y":70,"表":"loot_common"},{"x":64,"y":8,"表":"loot_common"},{"x":76,"y":20,"表":"loot_weapon"},{"x":64,"y":36,"表":"loot_common"},{"x":78,"y":44,"表":"loot_weapon"},{"x":70,"y":52,"表":"loot_common"},{"x":64,"y":68,"表":"loot_common"},{"x":76,"y":80,"表":"loot_weapon"},{"x":45,"y":29,"表":"loot_locked"},{"x":55,"y":32,"表":"loot_locked"}],"敌人":[{"类型":"scav","数量":12},{"类型":"soldier","数量":8},{"类型":"heavy","数量":3},{"类型":"sniper","数量":2}],"锁门":[{"id":"port_vault","名称":"港口库房","门":{"x":59,"y":30,"w":1,"h":4},"钥匙":"key_port"}],"撤离点":[{"x":78,"y":84,"半径":1.8},{"x":80,"y":66,"半径":1.8},{"x":61,"y":78,"半径":1.8}]},{"id":"random","名称":"随机区域","难度":"随机","提示":"结构、箱子、敌人和撤离点每局都不一样","随机生成":true,"生成":{"房间数":[8,11],"敌人":[10,16]},"瓦片":40,"尺寸":[56,56],"底色":"#20262e","墙色":"#10151b","时长":330}],"market":{"名称":"黑市","回收系数":0.62,"出售":[{"物品":"pm_pistol","价格":3600},{"物品":"mp5","价格":10500},{"物品":"ak74","价格":20000},{"物品":"m4","价格":29000},{"物品":"svd","价格":46000},{"物品":"bandage","价格":900},{"物品":"painkiller","价格":1700},{"物品":"medkit","价格":2900},{"物品":"pouch","价格":1700},{"物品":"backpack","价格":9000},{"物品":"raidbag","价格":24000},{"物品":"vest1","价格":6800},{"物品":"vest2","价格":22000},{"物品":"ammo_9mm","价格":460},{"物品":"ammo_545","价格":860},{"物品":"ammo_556","价格":1050},{"物品":"ammo_762","价格":1550},{"物品":"glock17","价格":5600},{"物品":"bizon","价格":17500},{"物品":"akm","价格":26000},{"物品":"aug","价格":37000},{"物品":"rpk","价格":41000},{"物品":"rpg","价格":58000},{"物品":"rpg_ammo","价格":4800},{"物品":"grenade","价格":3600},{"物品":"scoutbag","价格":3800},{"物品":"duffel","价格":17500},{"物品":"vest3","价格":13000},{"物品":"vest4","价格":32000},{"物品":"pouch_ammo1","价格":2200},{"物品":"pouch_ammo2","价格":7600},{"物品":"pouch_ammo3","价格":16000},{"物品":"mosin","价格":42000},{"物品":"att_reddot","价格":4400},{"物品":"att_scope4","价格":16000},{"物品":"att_suppressor","价格":10500},{"物品":"att_compensator","价格":7600},{"物品":"att_grip","价格":6000},{"物品":"att_stock","价格":9000},{"物品":"att_magext","价格":7800},{"物品":"att_boltsmooth","价格":11000},{"物品":"safe_small","价格":16000},{"物品":"safe_large","价格":60000},{"物品":"key_bunker","价格":18000},{"物品":"key_factory","价格":12000},{"物品":"key_mall","价格":36000},{"物品":"key_port","价格":28000},{"物品":"sawnoff","价格":9000},{"物品":"m870","价格":24000},{"物品":"spas12","价格":36000},{"物品":"aa12","价格":52000},{"物品":"ammo_12","价格":1180},{"物品":"ammo_9mm_rust","价格":249},{"物品":"ammo_9mm_fine","价格":612},{"物品":"ammo_9mm_perfect","价格":862},{"物品":"ammo_9mm_fire","价格":680},{"物品":"ammo_545_rust","价格":463},{"物品":"ammo_545_fine","价格":1137},{"物品":"ammo_545_perfect","价格":1601},{"物品":"ammo_545_fire","价格":1264},{"物品":"ammo_556_rust","价格":564},{"物品":"ammo_556_fine","价格":1385},{"物品":"ammo_556_perfect","价格":1949},{"物品":"ammo_556_fire","价格":1539},{"物品":"ammo_762_rust","价格":832},{"物品":"ammo_762_fine","价格":2041},{"物品":"ammo_762_perfect","价格":2873},{"物品":"ammo_762_fire","价格":2268},{"物品":"ammo_12_rust","价格":653},{"物品":"ammo_12_fine","价格":1604},{"物品":"ammo_12_perfect","价格":2257},{"物品":"ammo_12_fire","价格":1782}]},"audio":{"glock17.mp3":"data:audio/mpeg;base64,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"},"textures":{}};</script>
 <script>/* ==== 00-core.js ==== */
 /* ===========================================================
    00-core.js — 数据注册 / 存档 / 小工具
@@ -306,6 +359,64 @@ function itemPrice(it) {
 }
 function sellPrice(it) { return Math.max(1, Math.round(itemPrice(it) * (Market.回收系数 || 0.6))); }
 
+/* ---------------- 设置 / 键位 ---------------- */
+const DEFAULT_SETTINGS = {
+  音量: 70, 画质: '高', 粒子: true, 暗角: true, 小地图: true,
+  摇杆半径: 54, 摇杆死区: 18, 震动: false,
+  键位: {
+    上: 'w', 下: 's', 左: 'a', 右: 'd',
+    换弹: 'r', 背包: 'tab', 交互: 'e', 开门: 'f',
+    手雷: 'g', 治疗: 'h', 主武器: '1', 副武器: '2', 关闭: 'escape'
+  }
+};
+const KEY_ACTION_ORDER = [
+  ['上', '向上移动'], ['下', '向下移动'], ['左', '向左移动'], ['右', '向右移动'],
+  ['换弹', '换弹'], ['背包', '背包'], ['交互', '搜索 / 交互'], ['开门', '开锁门'],
+  ['手雷', '投掷道具'], ['治疗', '使用医疗'], ['主武器', '主武器'], ['副武器', '副武器'], ['关闭', '关闭面板']
+];
+function defaultSettings() {
+  return {
+    音量: DEFAULT_SETTINGS.音量, 画质: DEFAULT_SETTINGS.画质,
+    粒子: DEFAULT_SETTINGS.粒子, 暗角: DEFAULT_SETTINGS.暗角, 小地图: DEFAULT_SETTINGS.小地图,
+    摇杆半径: DEFAULT_SETTINGS.摇杆半径, 摇杆死区: DEFAULT_SETTINGS.摇杆死区, 震动: DEFAULT_SETTINGS.震动,
+    键位: Object.assign({}, DEFAULT_SETTINGS.键位)
+  };
+}
+function normalizeSettings(s) {
+  const d = defaultSettings();
+  if (!s || typeof s !== 'object') return d;
+  if (typeof s.音量 === 'number' && isFinite(s.音量)) d.音量 = clamp(Math.round(s.音量), 0, 100);
+  if (s.画质 === '高' || s.画质 === '中' || s.画质 === '低') d.画质 = s.画质;
+  for (const k of ['粒子', '暗角', '小地图', '震动']) {
+    if (typeof s[k] === 'boolean') d[k] = s[k];
+  }
+  if (typeof s.摇杆半径 === 'number' && isFinite(s.摇杆半径)) d.摇杆半径 = clamp(Math.round(s.摇杆半径), 36, 84);
+  if (typeof s.摇杆死区 === 'number' && isFinite(s.摇杆死区)) d.摇杆死区 = clamp(Math.round(s.摇杆死区), 8, 48);
+  if (s.键位 && typeof s.键位 === 'object') {
+    for (const k in d.键位) {
+      if (typeof s.键位[k] === 'string') d.键位[k] = s.键位[k].toLowerCase();
+    }
+  }
+  return d;
+}
+function Settings() {
+  if (!Save.data) return defaultSettings();
+  if (!Save.data.settings) Save.data.settings = defaultSettings();
+  return Save.data.settings;
+}
+function actionKey(action) {
+  const keys = Settings().键位 || {};
+  return String(keys[action] || '').toLowerCase();
+}
+/* 键盘 key 名称 -> 绑定的动作名（没绑定返回 null） */
+function keyToAction(key) {
+  const k = String(key || '').toLowerCase();
+  if (!k) return null;
+  const keys = Settings().键位 || {};
+  for (const a in keys) if (keys[a] === k) return a;
+  return null;
+}
+
 /* ---------------- 存档 ---------------- */
 const SAVE_KEY = 'shihuang_save_v1';
 const Save = {
@@ -322,6 +433,8 @@ const Save = {
       stashLevel: 0,
       stash: [],
       safe: [],
+      history: [],
+      settings: defaultSettings(),
       bag: [
         { id: 'bandage', rot: 0, x: 0, y: 0 },
         { id: 'bandage', rot: 0, x: 1, y: 0 },
@@ -361,6 +474,9 @@ const Save = {
     if (!Array.isArray(d.bag)) d.bag = [];
     if (!Array.isArray(d.pouch)) d.pouch = [];
     if (!Array.isArray(d.safe)) d.safe = [];
+    if (!Array.isArray(d.history)) d.history = [];
+    d.history = d.history.filter(h => h && typeof h === 'object').slice(0, 30);
+    d.settings = normalizeSettings(d.settings);
     if (typeof d.v !== 'number') d.v = 1;
     return d;
   },
@@ -373,6 +489,14 @@ const Save = {
     this.flush();
   }
 };
+
+/* 战绩历史：只保留最近 30 条 */
+function pushHistory(rec) {
+  if (!Save.data) return;
+  if (!Array.isArray(Save.data.history)) Save.data.history = [];
+  Save.data.history.unshift(rec);
+  if (Save.data.history.length > 30) Save.data.history.length = 30;
+}
 
 /* 网格序列化：只存 id / 旋转 / 坐标 / 剩余发数，尺寸由数据文件决定 */
 function serGrid(g) {
@@ -768,7 +892,8 @@ const Sfx = {
       const s = ctx.createBufferSource();
       s.buffer = buf;
       const g = ctx.createGain();
-      g.gain.value = (typeof volume === 'number') ? volume : 0.55;
+      const master = clamp((Settings().音量 == null ? 70 : Settings().音量) / 100, 0, 1);
+      g.gain.value = ((typeof volume === 'number') ? volume : 0.55) * master;
       s.connect(g);
       g.connect(ctx.destination);
       s.start(0);
@@ -939,6 +1064,18 @@ function stashDims() {
    12-guns.js — 武器配件计算
    =========================================================== */
 
+/* 弹种：伤害 / 弹速 为倍率，散布 为弧度加数；燃烧弹命中后持续灼烧 */
+const BULLET_TYPES = {
+  普通: { 伤害: 1, 弹速: 1, 散布: 0, 颜色: '#ffe9a8' },
+  锈蚀: { 伤害: 0.82, 弹速: 0.95, 散布: 0.012, 颜色: '#d8b48a' },
+  精致: { 伤害: 1.15, 弹速: 1.03, 散布: -0.004, 颜色: '#bfe9ff' },
+  完美: { 伤害: 1.35, 弹速: 1.08, 散布: -0.006, 颜色: '#e6c8ff' },
+  燃烧: { 伤害: 0.88, 弹速: 1, 散布: 0.004, 颜色: '#ff9a5a', 灼烧: 7, 灼烧时间: 3 }
+};
+function bulletType(name) {
+  return BULLET_TYPES[name] || BULLET_TYPES['普通'];
+}
+
 /* 某把枪是否兼容某个配件 */
 function attFits(att, gun) {
   if (!att || att.类别 !== '配件' || !gun || gun.类别 !== '武器') return false;
@@ -1020,6 +1157,166 @@ function getTexImage(name) {
   return (img.complete && img.naturalWidth) ? img : null;
 }
 
+/* 开局前把内嵌贴图都加载好，避免进图后第一帧还是 emoji 画法 */
+function preloadTextures() {
+  const textures = DATA.textures || {};
+  for (const name in textures) getTexImage(name);
+}
+
+/* ==== 15-random-map.js ==== */
+/* ===========================================================
+   15-random-map.js — 随机地图生成（房间 + 走廊 + 随机撤离点）
+   =========================================================== */
+
+/* 纯函数伪随机：同一个种子永远生成同一张图，方便预览 / 复现 */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pickWeighted(R, list) {
+  let total = 0;
+  for (const it of list) total += it[1];
+  let v = R() * total;
+  for (const it of list) {
+    v -= it[1];
+    if (v <= 0) return it[0];
+  }
+  return list[list.length - 1][0];
+}
+
+function roomCenter(r) {
+  return { x: Math.floor(r.x + r.w / 2), y: Math.floor(r.y + r.h / 2) };
+}
+
+/* 返回一张完整的地图定义（和 data/maps/*.json 同构），直接丢给 buildWorld 用 */
+function genRandomMapDef(base, seed) {
+  base = base || {};
+  const R = (seed == null) ? Math.random : mulberry32(seed >>> 0);
+  const W = (base.尺寸 && base.尺寸[0]) || 56;
+  const H = (base.尺寸 && base.尺寸[1]) || 56;
+  const cfg = base.生成 || {};
+  const nMin = (cfg.房间数 && cfg.房间数[0]) || 8;
+  const nMax = (cfg.房间数 && cfg.房间数[1]) || 11;
+  const target = nMin + Math.floor(R() * Math.max(0, nMax - nMin + 1));
+
+  /* 1. 随机不重叠房间 */
+  const rooms = [];
+  let guard = 0;
+  while (rooms.length < target && guard++ < 500) {
+    const rw = 6 + Math.floor(R() * 9);
+    const rh = 5 + Math.floor(R() * 7);
+    const rx = 2 + Math.floor(R() * Math.max(1, W - 4 - rw));
+    const ry = 2 + Math.floor(R() * Math.max(1, H - 4 - rh));
+    const r = { x: rx, y: ry, w: rw, h: rh };
+    let bad = false;
+    for (const o of rooms) {
+      if (r.x < o.x + o.w + 2 && r.x + r.w + 2 > o.x &&
+          r.y < o.y + o.h + 2 && r.y + r.h + 2 > o.y) { bad = true; break; }
+    }
+    if (!bad) rooms.push(r);
+  }
+  /* 极端情况兜底：铺 4 个象限房间，保证每局都有图可打 */
+  if (rooms.length < 4) {
+    rooms.length = 0;
+    const qw = Math.floor(W / 2) - 3, qh = Math.floor(H / 2) - 3;
+    rooms.push({ x: 2, y: 2, w: qw, h: qh });
+    rooms.push({ x: W - qw - 2, y: 2, w: qw, h: qh });
+    rooms.push({ x: 2, y: H - qh - 2, w: qw, h: qh });
+    rooms.push({ x: W - qw - 2, y: H - qh - 2, w: qw, h: qh });
+  }
+
+  /* 2. 房间按顺序用 L 形 2 格宽走廊连起来 */
+  const corridors = [];
+  for (let i = 1; i < rooms.length; i++) {
+    const a = roomCenter(rooms[i - 1]);
+    const b = roomCenter(rooms[i]);
+    const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+    const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+    corridors.push({ x: x0, y: a.y, w: x1 - x0 + 1, h: 2 });
+    corridors.push({ x: b.x, y: y0, w: 2, h: y1 - y0 + 1 });
+  }
+  /* 环线：把第一个房间和中间的房间再连一次，避免只有一条主干 */
+  if (rooms.length >= 5) {
+    const a = roomCenter(rooms[0]);
+    const b = roomCenter(rooms[Math.floor(rooms.length / 2)]);
+    const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+    corridors.push({ x: x0, y: b.y, w: x1 - x0 + 1, h: 2 });
+  }
+
+  /* 3. 出生点 / 撤离候选（离出生最远的几个房间，每局随机启用一个） */
+  const spawn = roomCenter(rooms[0]);
+  const far = rooms.slice(1).map(r => {
+    const c = roomCenter(r);
+    return { c: c, d: Math.hypot(c.x - spawn.x, c.y - spawn.y) };
+  }).sort((p, q) => q.d - p.d);
+  const exList = far.slice(0, 3).map(o => ({ x: o.c.x, y: o.c.y, 半径: 1.8 }));
+  if (!exList.length) exList.push({ x: W - 4, y: H - 4, 半径: 1.8 });
+
+  /* 4. 箱子：每个房间 1~2 个，尽量放在房间内侧随机格，避开房间中心 */
+  const tables = [['loot_common', 60], ['loot_scav', 18], ['loot_weapon', 10], ['loot_soldier', 9], ['loot_locked', 3]];
+  const crates = [];
+  for (let i = 1; i < rooms.length; i++) {
+    const r = rooms[i];
+    const c = roomCenter(r);
+    const spots = [];
+    for (let y = r.y + 1; y < r.y + r.h - 1; y++) {
+      for (let x = r.x + 1; x < r.x + r.w - 1; x++) {
+        if (x === c.x && y === c.y) continue;
+        spots.push({ x: x, y: y });
+      }
+    }
+    for (let k = spots.length - 1; k > 0; k--) {
+      const j = Math.floor(R() * (k + 1));
+      const t = spots[k]; spots[k] = spots[j]; spots[j] = t;
+    }
+    const n = 1 + (R() < 0.45 ? 1 : 0);
+    for (let k = 0; k < n && k < spots.length; k++) {
+      crates.push({ x: spots[k].x, y: spots[k].y, 表: pickWeighted(R, tables) });
+    }
+  }
+
+  /* 5. 敌人：总数随机，按权重分配兵种 */
+  const eMin = (cfg.敌人 && cfg.敌人[0]) || 10;
+  const eMax = (cfg.敌人 && cfg.敌人[1]) || 16;
+  const total = eMin + Math.floor(R() * Math.max(0, eMax - eMin + 1));
+  const pool = [['scav', 58], ['soldier', 26], ['heavy', 9], ['sniper', 7]];
+  const counts = {};
+  for (let i = 0; i < total; i++) {
+    const t = pickWeighted(R, pool);
+    counts[t] = (counts[t] || 0) + 1;
+  }
+  if (!counts.sniper && R() < 0.6) counts.sniper = 1;
+  const enemies = [];
+  for (const t in counts) enemies.push({ 类型: t, 数量: counts[t] });
+
+  const no = seed != null ? (seed >>> 0) % 1000 : Math.floor(R() * 1000);
+  return {
+    id: base.id || 'random',
+    名称: (base.名称 || '随机区域') + ' #' + String(no).padStart(3, '0'),
+    难度: base.难度 || '随机',
+    提示: base.提示 || '',
+    瓦片: base.瓦片 || 40,
+    尺寸: [W, H],
+    底色: base.底色 || '#20262e',
+    墙色: base.墙色 || '#10151b',
+    时长: base.时长 || 330,
+    出生: spawn,
+    撤离: exList[0],
+    撤离点: exList,
+    房间: rooms,
+    走廊: corridors,
+    箱子: crates,
+    敌人: enemies,
+    随机: true
+  };
+}
+
 /* ==== 20-inventory-ui.js ==== */
 /* ===========================================================
    20-inventory-ui.js — 格子渲染 / 拖拽 / 物品操作
@@ -1068,6 +1365,7 @@ function gridPanel(grid, gridId, label, cs, compact) {
 
 /* ---------------- 拖拽 ---------------- */
 let drag = null;
+let lastTap = null;
 
 function onPointerDown(e) {
   if (e.button !== undefined && e.button > 0) return;
@@ -1131,6 +1429,15 @@ function onPointerUp(e) {
   if (d0.ghost) d0.ghost.remove();
 
   if (!d0.moved) {
+    /* 双击 / 双点：打开容器时直接在背包和箱子之间移动 */
+    const now = performance.now();
+    const key = d0.gridId + ':' + d0.it.uid;
+    if (lastTap && lastTap.key === key && now - lastTap.t < 350) {
+      lastTap = null;
+      if (tryDoubleMove(d0.gridId, d0.it)) return;
+    } else {
+      lastTap = { key: key, t: now };
+    }
     App.selected = { gridId: d0.gridId, uid: d0.it.uid };
     renderActions();
     return;
@@ -1201,6 +1508,10 @@ function renderActions() {
 
   if (sz.w !== sz.h) add('旋转', () => rotateItem(cur.grid, it));
   if (d.类别 === '医疗' && Raid.world) add('使用', () => useMed(cur.grid, it), 'primary');
+  if (d.类别 === '道具' && d.爆炸伤害 && Raid.world &&
+      cur.gridId !== 'loot' && cur.gridId !== 'stash') {
+    add('投掷', () => throwGrenadeFromItem(cur.grid, it), 'primary');
+  }
 
   const equipable = ['武器', '护甲', '背包', '弹药袋', '保险箱'].indexOf(d.类别) >= 0;
 
@@ -1251,16 +1562,36 @@ function quickMove(src, it, dst) {
   else toast(gridLabel(dst.id) + ' 放不下了');
 }
 
+/* 容器打开时双击物品：箱子 ↔ 背包 直接移动 */
+function tryDoubleMove(gridId, it) {
+  if (!Raid.world || !Raid.panel || !Grids.loot) return false;
+  const src = getGrid(gridId);
+  if (!src || !it) return false;
+  let dst = null;
+  if (gridId === 'loot') dst = Grids.bag;
+  else if (gridId === 'bag') dst = Grids.loot;
+  else if (gridId === 'safe' || gridId === 'pouch') dst = Grids.bag;
+  if (!dst) return false;
+  if (!transferItem(src, it, dst)) {
+    toast(gridLabel(dst.id) + ' 放不下了');
+    return false;
+  }
+  App.selected = null;
+  toast('移动到 ' + gridLabel(dst.id));
+  refresh();
+  return true;
+}
+
 function useMed(g, it) {
   const d = itemDef(it.id);
   const p = Raid.world && Raid.world.player;
   if (!p) return toast('只能在行动中使用');
   if (!d.治疗) return toast('这个不能使用');
+  if (Raid.world.healing) return toast('正在使用 ' + Raid.world.healing.def.名称);
   if (p.hp >= p.maxhp) return toast('生命值是满的');
-  p.hp = Math.min(p.maxhp, p.hp + d.治疗);
-  g.remove(it);
-  App.selected = null;
-  toast('使用 ' + d.名称 + '，回复 ' + d.治疗 + ' 生命');
+  /* 面板里按「使用」：先关面板，再开始读条（读条期间不能开枪） */
+  if (Raid.panel) closePanel();
+  startHeal(g, it);
   refresh();
 }
 
@@ -1322,6 +1653,9 @@ function syncRaidGun() {
   if (w.gun && w.gun.id) {
     Save.data.mags = Save.data.mags || {};
     Save.data.mags[w.gun.id] = w.mag;
+    /* 把当前弹匣里的子弹品质暂存起来，切回来还能接着用 */
+    if (!w.magQByGun) w.magQByGun = {};
+    w.magQByGun[w.gun.id] = (w.magQ || []).slice();
   }
   const id = activeGunId();
   const gd = id ? (Items[id] || {}) : {};
@@ -1333,6 +1667,11 @@ function syncRaidGun() {
   Save.data.mags = Save.data.mags || {};
   const sm = Save.data.mags[id];
   w.mag = typeof sm === 'number' ? Math.min(sm, w.magCap) : w.magCap;
+  const savedQ = (w.magQByGun && id) ? w.magQByGun[id] : null;
+  w.magQ = [];
+  for (let i = 0; i < w.mag; i++) {
+    w.magQ.push((Array.isArray(savedQ) && savedQ[i]) ? savedQ[i] : '普通');
+  }
   w.reloading = 0;
 }
 
@@ -1530,17 +1869,27 @@ function buildWorld(def) {
     floorB: shade(def.底色 || '#232a33', 1.12),
     wall: def.墙色 || '#12161c',
     bullets: [], enemies: [], crates: [], floaters: [], fx: [], ground: [],
+    grenades: [], blasts: [],
     locks: [],
     time: def.时长 || 240, kills: 0, prog: 0, hurt: 0, cd: 0, muzzle: 0, over: false,
     gun: {}, mag: 0, magCap: 1, cal: '', reloading: 0, noAmmo: 0,
+    magQ: [], magQByGun: {}, healing: null,
     player: {
       x: (def.出生.x + 0.5) * T, y: (def.出生.y + 0.5) * T, r: 13,
       hp: 100, maxhp: 100, ang: 0, walk: 0
-    },
-    extract: {
-      x: (def.撤离.x + 0.5) * T, y: (def.撤离.y + 0.5) * T,
-      r: (def.撤离.半径 || 1.6) * T
     }
+  };
+  /* 撤离点随机：地图配了 撤离点 就在里面随机启用一个；老数据回退到单个 撤离 */
+  const exList = (Array.isArray(def.撤离点) && def.撤离点.length)
+    ? def.撤离点
+    : (def.撤离 ? [def.撤离] : [{ x: def.出生.x, y: def.出生.y, 半径: 1.6 }]);
+  const exPick = exList[randInt(0, exList.length - 1)];
+  w.extractCandidates = exList.map(e => ({
+    x: (e.x + 0.5) * T, y: (e.y + 0.5) * T, r: (e.半径 || 1.6) * T
+  }));
+  w.extract = {
+    x: (exPick.x + 0.5) * T, y: (exPick.y + 0.5) * T,
+    r: (exPick.半径 || 1.6) * T
   };
 
   for (const c of (def.箱子 || [])) {
@@ -1604,6 +1953,16 @@ function isSolidAt(w, x, y) {
   if (tx < 0 || ty < 0 || tx >= w.W || ty >= w.H) return true;
   return !!w.solid[ty * w.W + tx];
 }
+/* 两点之间有没有墙挡着（狙击手开火 / 红线用） */
+function lineClear(w, x1, y1, x2, y2) {
+  const d = distXY(x1, y1, x2, y2);
+  const steps = Math.max(1, Math.ceil(d / 12));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (isSolidAt(w, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+  }
+  return true;
+}
 function moveEnt(w, e, dx, dy) {
   if (dx && !circleHitsSolid(w, e.x + dx, e.y, e.r)) e.x += dx;
   if (dy && !circleHitsSolid(w, e.x, e.y + dy, e.r)) e.y += dy;
@@ -1629,7 +1988,7 @@ function spawnEnemies(w) {
       w.enemies.push({
         def: def, x: pos.x, y: pos.y, r: def.体型 || 12, hp: def.血量, maxhp: def.血量,
         ang: 0, cd: rand(0, 0.8), t: rand(0, 1.5), dir: rand(0, 6.28),
-        moving: false, alert: false, hurt: 0, walk: 0
+        moving: false, alert: false, hurt: 0, walk: 0, aiming: 0, burn: 0, burnDps: 0
       });
     }
   }
@@ -1637,8 +1996,10 @@ function spawnEnemies(w) {
 
 /* ---------------- 开始 / 结束 ---------------- */
 function startRaid(mapId) {
-  const def = Maps[mapId];
-  if (!def) return toast('地图不存在');
+  const base = Maps[mapId];
+  if (!base) return toast('地图不存在');
+  /* 随机地图：每局现场生成一张新的（房间 / 箱子 / 敌人 / 撤离点都随机） */
+  const def = base.随机生成 ? genRandomMapDef(base) : base;
   if (!activeGunId()) return toast('先装备一把武器再出发');
   App.selected = null;
   App.page = 'home';
@@ -1657,6 +2018,8 @@ function startRaid(mapId) {
   syncRaidGun();
   w0.mag = (typeof Save.data.mags[activeGunId()] === 'number')
     ? Math.min(Save.data.mags[activeGunId()], w0.magCap) : w0.magCap;
+  w0.magQ = [];
+  for (let i = 0; i < w0.mag; i++) w0.magQ.push('普通');
   w0.reloading = 0;
 
   $('#shelter').classList.add('hidden');
@@ -1676,7 +2039,9 @@ function startRaid(mapId) {
 function resizeCanvas() {
   const cv = Raid.cv;
   if (!cv) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const q = Settings().画质;
+  const cap = q === '低' ? 1 : (q === '中' ? 1.5 : 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, cap);
   Raid.cw = cv.clientWidth || window.innerWidth;
   Raid.ch = cv.clientHeight || window.innerHeight;
   cv.width = Math.floor(Raid.cw * dpr);
@@ -1709,11 +2074,17 @@ function endRaid(kind) {
     Save.data.mags[gid] = w.mag;
   }
   const lines = [];
+  const elapsed = Math.max(0, Math.round((w.def.时长 || 240) - Math.max(0, w.time)));
 
   if (kind === 'extract') {
     s.extracts++;
     const v = Grids.bag.items.reduce((a, it) => a + itemPrice(it), 0);
     const pv = Grids.pouch ? Grids.pouch.items.reduce((a, it) => a + itemPrice(it), 0) : 0;
+    pushHistory({
+      时间: Date.now(), 地图: w.def.名称 || '未知区域', 结果: '撤离成功',
+      击杀: w.kills, 用时: elapsed, 价值: v + pv,
+      件数: Grids.bag.items.length + (Grids.pouch ? Grids.pouch.items.length : 0)
+    });
     lines.push(`<div class="up">撤离成功，击杀 ${w.kills} 人，带回 ${Grids.bag.items.length} 件物资</div>`);
     lines.push(`<div>本次物资估值 ${money(v + pv)}</div>`);
     showResult('撤离成功', '安全回到避难所，东西都在背包里。', lines);
@@ -1732,7 +2103,13 @@ function endRaid(kind) {
     if (Grids.safe && Grids.safe.items.length) {
       lines.push(`<div class="up">保险箱里的 ${Grids.safe.items.length} 件物品保住了。</div>`);
     }
-    showResult(kind === 'timeout' ? '撤离超时' : '阵亡',
+    pushHistory({
+      时间: Date.now(), 地图: w.def.名称 || '未知区域',
+      结果: kind === 'timeout' ? '超时' : (kind === 'abandon' ? '主动放弃' : '阵亡'),
+      击杀: w.kills, 用时: elapsed,
+      价值: lost.reduce((a, it) => a + itemPrice(it), 0), 件数: lost.length
+    });
+    showResult(kind === 'timeout' ? '撤离超时' : (kind === 'abandon' ? '放弃行动' : '阵亡'),
       '人栽在这里了，背包里的东西全没了。仓库里的资产是安全的。', lines);
   }
   syncAndSave();
@@ -1774,8 +2151,8 @@ function showResult(title, sub, lines) {
 /* ---------------- 更新 ---------------- */
 function keyMove() {
   const k = Raid.keys || {};
-  const x = (k['d'] || k['arrowright'] ? 1 : 0) - (k['a'] || k['arrowleft'] ? 1 : 0);
-  const y = (k['s'] || k['arrowdown'] ? 1 : 0) - (k['w'] || k['arrowup'] ? 1 : 0);
+  const x = (k[actionKey('右')] || k['arrowright'] ? 1 : 0) - (k[actionKey('左')] || k['arrowleft'] ? 1 : 0);
+  const y = (k[actionKey('下')] || k['arrowdown'] ? 1 : 0) - (k[actionKey('上')] || k['arrowup'] ? 1 : 0);
   if (!x && !y) return null;
   const l = Math.hypot(x, y);
   return { x: x / l, y: y / l };
@@ -1799,6 +2176,16 @@ function updRaid(dt) {
     p.walk = 0;
   }
 
+  /* 医疗读条：站着读条，移动 / 受伤会打断 */
+  if (w.healing) {
+    if (mv.x || mv.y) {
+      cancelHeal(w, '移动打断了治疗');
+    } else {
+      w.healing.time -= dt;
+      if (w.healing.time <= 0) finishHeal(w);
+    }
+  }
+
   /* 瞄准：鼠标优先，其次右摇杆 */
   if (Raid.mouse.on) {
     const dx = Raid.mouse.x - Raid.cw / 2, dy = Raid.mouse.y - Raid.ch / 2;
@@ -1815,16 +2202,26 @@ function updRaid(dt) {
   if (w.reloading > 0) {
     w.reloading -= dt;
     if (w.reloading <= 0) { w.reloading = 0; finishReload(w); }
-  } else if (firing && w.cd <= 0) {
+  } else if (firing && w.cd <= 0 && !w.healing) {
     if (w.mag <= 0) {
       tryReload(w);
     } else {
+      /* 这一发用的是什么品质的子弹（没有记录就当普通弹） */
+      const qName = (w.magQ && w.magQ.length) ? w.magQ.shift() : '普通';
+      const bt = bulletType(qName);
       /* 栓动枪每发之间要拉栓，普通枪按射速连发 */
       w.cd = gun.拉栓 ? gun.拉栓 : 60 / (gun.射速 || 300);
       w.mag--;
-      const spread = gun.散布 || 0.05;
-      fireBullet(w, p.x + Math.cos(p.ang) * 16, p.y + Math.sin(p.ang) * 16,
-        p.ang + (Math.random() - 0.5) * 2 * spread, gun.弹速 || 700, gun.伤害 || 10, 'p');
+      const pellets = Math.max(1, Math.round(gun.弹丸 || 1));
+      const spread = Math.max(0, (gun.散布 || 0.05) + (bt.散布 || 0));
+      const dmg = (gun.伤害 || 10) * (bt.伤害 || 1);
+      const spd = (gun.弹速 || 700) * (bt.弹速 || 1);
+      /* 霰弹枪一次打出多颗弹丸，每颗各自算散布 */
+      for (let i = 0; i < pellets; i++) {
+        fireBullet(w, p.x + Math.cos(p.ang) * 16, p.y + Math.sin(p.ang) * 16,
+          p.ang + (Math.random() - 0.5) * 2 * spread, spd, dmg, 'p',
+          { 寿命: gun.子弹寿命, 爆炸半径: gun.爆炸半径, 爆炸伤害: gun.爆炸伤害, 品质: qName, 弹丸: pellets > 1 });
+      }
       w.muzzle = 0.07;
       playGunSound(gun);
       addFx(w, p.x + Math.cos(p.ang) * 20, p.y + Math.sin(p.ang) * 20, '#ffe6a0', 3);
@@ -1834,6 +2231,7 @@ function updRaid(dt) {
 
   updEnemies(w, dt);
   updBullets(w, dt);
+  updGrenades(w, dt);
   updCrates(w);
   updLocks(w);
   updGround(w);
@@ -1862,6 +2260,9 @@ function updRaid(dt) {
 }
 
 function addFx(w, x, y, color, n) {
+  const gs = Settings();
+  if (!gs.粒子) return;
+  if (gs.画质 === '低') n = Math.max(1, Math.ceil(n / 2));
   for (let i = 0; i < n; i++) {
     const a = rand(0, 6.2832), s = rand(30, 150);
     w.fx.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.15, 0.45), color: color, size: rand(1.5, 3) });
@@ -1871,7 +2272,15 @@ function addFx(w, x, y, color, n) {
 function updEnemies(w, dt) {
   const p = w.player;
   for (const e of w.enemies) {
+    if (e._dead) continue;
     if (e.hurt > 0) e.hurt -= dt;
+    /* 燃烧弹持续灼烧 */
+    if (e.burn > 0) {
+      e.burn -= dt;
+      e.hp -= (e.burnDps || 0) * dt;
+      if (Math.random() < dt * 8) addFx(w, e.x + rand(-7, 7), e.y + rand(-7, 7), '#ff9a3a', 1);
+      if (e.hp <= 0) { killEnemy(w, e); continue; }
+    }
     e.cd -= dt;
     const def = e.def;
     const d = distXY(e.x, e.y, p.x, p.y);
@@ -1882,6 +2291,25 @@ function updEnemies(w, dt) {
     if (e.alert) {
       e.ang = Math.atan2(p.y - e.y, p.x - e.x);
       const stop = def.远程 ? def.攻击距离 * 0.55 : def.攻击距离 * 0.75;
+      /* 狙击手：站定瞄准，红线晃一会儿再开枪 */
+      if (e.aiming > 0) {
+        const want = Math.atan2(p.y - e.y, p.x - e.x);
+        let diff = want - e.ang;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        e.ang += clamp(diff, -1.4 * dt, 1.4 * dt);
+        e.aiming -= dt;
+        if (e.aiming <= 0) {
+          e.aiming = 0;
+          if (d <= def.攻击距离 * 1.25 && lineClear(w, e.x, e.y, p.x, p.y)) {
+            fireBullet(w, e.x + Math.cos(e.ang) * 14, e.y + Math.sin(e.ang) * 14,
+              e.ang + rand(-0.02, 0.02), def.弹速 || 420, def.伤害 || 10, 'e',
+              { 追踪: def.追踪, 狙击: true });
+            addFx(w, e.x + Math.cos(e.ang) * 16, e.y + Math.sin(e.ang) * 16, '#ffcf9a', 3);
+          }
+        }
+        continue;
+      }
       if (d > stop) {
         const sp = (def.速度 || 70) * dt;
         moveEnt(w, e, Math.cos(e.ang) * sp, Math.sin(e.ang) * sp);
@@ -1892,16 +2320,25 @@ function updEnemies(w, dt) {
         }
       }
       if (d <= def.攻击距离 && e.cd <= 0) {
-        e.cd = def.攻击间隔 || 1;
-        if (def.远程) {
-          fireBullet(w, e.x + Math.cos(e.ang) * 14, e.y + Math.sin(e.ang) * 14,
-            e.ang + rand(-0.07, 0.07), def.弹速 || 420, def.伤害 || 10, 'e');
-          addFx(w, e.x + Math.cos(e.ang) * 16, e.y + Math.sin(e.ang) * 16, '#ffb87a', 2);
+        if (def.瞄准时间) {
+          if (lineClear(w, e.x, e.y, p.x, p.y)) {
+            e.aiming = def.瞄准时间;
+            e.cd = def.攻击间隔 || 1;
+          }
         } else {
-          damagePlayer(w, def.伤害 || 8);
+          e.cd = def.攻击间隔 || 1;
+          if (def.远程) {
+            fireBullet(w, e.x + Math.cos(e.ang) * 14, e.y + Math.sin(e.ang) * 14,
+              e.ang + rand(-0.07, 0.07), def.弹速 || 420, def.伤害 || 10, 'e',
+              { 追踪: def.追踪 });
+            addFx(w, e.x + Math.cos(e.ang) * 16, e.y + Math.sin(e.ang) * 16, '#ffb87a', 2);
+          } else {
+            damagePlayer(w, def.伤害 || 8);
+          }
         }
       }
     } else {
+      e.aiming = 0;
       e.t -= dt;
       if (e.t <= 0) {
         e.t = rand(0.5, 1.9);
@@ -1923,11 +2360,25 @@ function updEnemies(w, dt) {
   }
 }
 
-function fireBullet(w, x, y, ang, speed, dmg, own) {
-  w.bullets.push({
+function fireBullet(w, x, y, ang, speed, dmg, own, opts) {
+  const extra = opts || {};
+  const b = {
     x: x, y: y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
-    dmg: dmg, own: own, life: 1.6
-  });
+    dmg: dmg, own: own, life: extra.寿命 || 1.6
+  };
+  if (extra.追踪) b.home = extra.追踪;
+  if (extra.爆炸半径) {
+    b.boomR = extra.爆炸半径;
+    b.boom = extra.爆炸伤害 || dmg || 20;
+  }
+  if (extra.品质) {
+    b.q = extra.品质;
+    const bt = bulletType(extra.品质);
+    if (bt.灼烧) { b.burn = bt.灼烧; b.burnT = bt.灼烧时间 || 2; }
+  }
+  if (extra.弹丸) b.pellet = true;
+  if (extra.狙击) b.sniper = true;
+  w.bullets.push(b);
 }
 
 function updBullets(w, dt) {
@@ -1939,22 +2390,41 @@ function updBullets(w, dt) {
     const steps = Math.max(1, Math.ceil((speed * dt) / 9));
     let dead = false;
     for (let s = 0; s < steps && !dead; s++) {
+      /* 追踪弹：每小步只转一点，不能瞬间拐弯 */
+      if (b.home) {
+        const cur = Math.atan2(b.vy, b.vx);
+        const want = Math.atan2(p.y - b.y, p.x - b.x);
+        let diff = want - cur;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const turn = clamp(diff, -b.home * (dt / steps), b.home * (dt / steps));
+        const sp = Math.hypot(b.vx, b.vy);
+        b.vx = Math.cos(cur + turn) * sp;
+        b.vy = Math.sin(cur + turn) * sp;
+      }
       b.x += (b.vx * dt) / steps;
       b.y += (b.vy * dt) / steps;
       if (isSolidAt(w, b.x, b.y)) {
-        addFx(w, b.x, b.y, '#d8d2c0', 3);
+        if (b.boomR) explodeAt(w, b.x, b.y, b.boomR, b.boom, b.own);
+        else addFx(w, b.x, b.y, '#d8d2c0', 3);
         dead = true;
         break;
       }
       if (b.own === 'p') {
         for (const e of w.enemies) {
+          if (e._dead) continue;
           if (distXY(b.x, b.y, e.x, e.y) < e.r + 3) {
             e.hp -= b.dmg;
             e.hurt = 0.18;
             e.alert = true;
+            if (b.burn) {
+              e.burn = Math.max(e.burn || 0, b.burnT || 2);
+              e.burnDps = Math.max(e.burnDps || 0, b.burn);
+            }
             addFx(w, b.x, b.y, '#e06a5a', 5);
             w.floaters.push({ x: e.x + rand(-6, 6), y: e.y - 16, txt: '-' + Math.round(b.dmg), life: 0.7, color: '#ffe08a' });
             if (e.hp <= 0) killEnemy(w, e);
+            if (b.boomR) explodeAt(w, b.x, b.y, b.boomR, b.boom, b.own);
             dead = true;
             break;
           }
@@ -1964,6 +2434,9 @@ function updBullets(w, dt) {
         dead = true;
       }
     }
+    if (!dead && b.life <= 0 && b.boomR) {
+      explodeAt(w, b.x, b.y, b.boomR, b.boom, b.own);
+    }
     if (dead || b.life <= 0) w.bullets.splice(i, 1);
   }
   for (let i = w.enemies.length - 1; i >= 0; i--) {
@@ -1971,7 +2444,116 @@ function updBullets(w, dt) {
   }
 }
 
+/* 范围伤害：手榴弹、RPG 共用 */
+function explodeAt(w, x, y, radius, dmg, own) {
+  radius = Math.max(20, radius || 90);
+  dmg = dmg || 60;
+  w.blasts.push({ x: x, y: y, r: radius, life: 0.32, lifeMax: 0.32 });
+  addFx(w, x, y, '#ffb347', 18);
+  for (const e of w.enemies.slice()) {
+    if (e._dead) continue;
+    const d = distXY(x, y, e.x, e.y);
+    if (d > radius + e.r) continue;
+    const fall = clamp(1 - d / (radius + e.r), 0.4, 1);
+    const real = dmg * fall;
+    e.hp -= real;
+    e.hurt = 0.25;
+    e.alert = true;
+    w.floaters.push({ x: e.x + rand(-6, 6), y: e.y - 20, txt: '-' + Math.round(real), life: 0.8, color: '#ffb347' });
+    if (e.hp <= 0) killEnemy(w, e);
+  }
+}
+
+function itemIsGrenade(d) {
+  return !!d && d.类别 === '道具' && typeof d.爆炸伤害 === 'number';
+}
+
+function findGrenade() {
+  for (const g of [Grids.bag, Grids.pouch, Grids.safe]) {
+    if (!g) continue;
+    for (const it of g.items) {
+      const d = itemDef(it.id);
+      if (itemIsGrenade(d)) return { grid: g, it: it, def: d };
+    }
+  }
+  return null;
+}
+
+function countGrenades() {
+  let n = 0;
+  for (const g of [Grids.bag, Grids.pouch, Grids.safe]) {
+    if (!g) continue;
+    for (const it of g.items) if (itemIsGrenade(itemDef(it.id))) n++;
+  }
+  return n;
+}
+
+function throwGrenadeFromItem(grid, it) {
+  const w = Raid.world;
+  if (!w || !it) return false;
+  const d = itemDef(it.id);
+  if (!itemIsGrenade(d)) return false;
+  const p = w.player;
+  const speed = d.投掷速度 || 520;
+  const fuse = d.引信 || 1.2;
+  w.grenades.push({
+    x: p.x + Math.cos(p.ang) * (p.r + 4),
+    y: p.y + Math.sin(p.ang) * (p.r + 4),
+    vx: Math.cos(p.ang) * speed,
+    vy: Math.sin(p.ang) * speed,
+    traveled: 0,
+    maxDist: d.投掷距离 || 260,
+    fuse: fuse,
+    fuseMax: fuse,
+    radius: d.爆炸半径 || 110,
+    dmg: d.爆炸伤害 || 80
+  });
+  grid.remove(it);
+  App.selected = null;
+  toast('投出 ' + d.名称);
+  refresh();
+  return true;
+}
+
+function throwGrenade() {
+  const f = findGrenade();
+  if (!f) return toast('背包里没有手榴弹');
+  return throwGrenadeFromItem(f.grid, f.it);
+}
+
+function updGrenades(w, dt) {
+  for (let i = w.grenades.length - 1; i >= 0; i--) {
+    const g = w.grenades[i];
+    g.fuse -= dt;
+    const sp = Math.hypot(g.vx, g.vy);
+    if (sp > 0.01 && g.traveled < g.maxDist) {
+      const step = Math.min(sp * dt, g.maxDist - g.traveled);
+      const nx = g.x + (g.vx / sp) * step;
+      const ny = g.y + (g.vy / sp) * step;
+      if (isSolidAt(w, nx, ny)) {
+        g.vx = 0; g.vy = 0;
+      } else {
+        g.x = nx; g.y = ny; g.traveled += step;
+        if (g.traveled >= g.maxDist - 0.01) { g.vx = 0; g.vy = 0; }
+      }
+    }
+    if (g.fuse <= 0) {
+      explodeAt(w, g.x, g.y, g.radius, g.dmg, 'p');
+      w.grenades.splice(i, 1);
+    }
+  }
+  for (let i = w.blasts.length - 1; i >= 0; i--) {
+    w.blasts[i].life -= dt;
+    if (w.blasts[i].life <= 0) w.blasts.splice(i, 1);
+  }
+  for (let i = w.enemies.length - 1; i >= 0; i--) {
+    if (w.enemies[i].hp <= 0) w.enemies.splice(i, 1);
+  }
+}
+
 function killEnemy(w, e) {
+  if (e._dead) return;
+  e._dead = true;
   w.kills++;
   const def = e.def;
   addFx(w, e.x, e.y, '#b04a3a', 12);
@@ -1990,6 +2572,10 @@ function damagePlayer(w, dmg) {
   const real = Math.max(1, dmg * (1 - red));
   p.hp -= real;
   w.hurt = 1;
+  if (w.healing) cancelHeal(w, '受到攻击，治疗中断');
+  if (Settings().震动 && typeof navigator !== 'undefined' && navigator.vibrate) {
+    try { navigator.vibrate(35); } catch (e) {}
+  }
   addFx(w, p.x, p.y, '#c04a3a', 6);
   w.floaters.push({ x: p.x + rand(-6, 6), y: p.y - 18, txt: '-' + Math.round(real), life: 0.7, color: '#ff8a7a' });
   if (p.hp <= 0) { p.hp = 0; endRaid('dead'); }
@@ -2094,6 +2680,7 @@ function tryReload(w) {
 function finishReload(w) {
   let need = w.magCap - w.mag;
   let got = 0;
+  if (!Array.isArray(w.magQ)) w.magQ = [];
   for (const g of ammoGrids()) {
     if (got >= need) break;
     for (const it of g.items.slice()) {
@@ -2103,6 +2690,9 @@ function finishReload(w) {
       const take = Math.min(need - got, it.n || 0);
       it.n = (it.n || 0) - take;
       got += take;
+      /* 记下每一发压进弹匣的子弹品质，开火时依次取出 */
+      const q = d.品质 || '普通';
+      for (let i = 0; i < take; i++) w.magQ.push(q);
       if (it.n <= 0) g.remove(it);
     }
   }
@@ -2161,6 +2751,7 @@ function pauseForPanel() {
   Raid.input.firing = false;
   Raid.input.mouseFire = false;
   Raid.input.move = { x: 0, y: 0 };
+  if (Raid.world) cancelHeal(Raid.world, null);
   App.selected = null;
   $('#overlay').classList.remove('hidden');
   renderActions();
@@ -2245,7 +2836,7 @@ function renderPanel() {
     };
     row.appendChild(take);
     ov.appendChild(row);
-    ov.appendChild(el('div', 'hintline', '拖动物品在两格之间移动，点一下物品也能用下方按钮。'));
+    ov.appendChild(el('div', 'hintline', '拖动物品在两格之间移动；双击物品直接在箱子和背包之间移动，点一下也能用下方按钮。'));
   } else {
     ov.appendChild(el('h2', 'sec', '装备'));
     const list = el('div', 'equip-list');
@@ -2284,18 +2875,33 @@ function buildHud() {
       <div class="hp"><div class="hp-fill" id="hpfill"></div><span id="hptext">100 / 100</span></div>
       <div class="hud-right"><span id="timer">00:00</span><span id="killn">击杀 0</span></div>
     </div>
-    <div class="gunrow">
-      <button class="gunchip" id="chip1"></button>
-      <button class="gunchip" id="chip2"></button>
-    </div>
     <div class="exhint"><span id="exarrow" style="display:inline-block;transition:transform .2s">➤</span> <span id="extxt">撤离点</span></div>
-    <div class="hud-btns">
+    <div class="hud-ctx">
       <button class="raidbtn hot hidden" id="btnsearch">搜索</button>
       <button class="raidbtn hidden" id="btndoor">开门</button>
-      <button class="raidbtn" id="btnreload">换弹</button>
-      <button class="raidbtn" id="btnheal">医疗 <span id="medn">0</span></button>
-      <button class="raidbtn" id="btnbag">背包</button>
-      <button class="raidbtn dim" id="btnabandon">放弃</button>
+    </div>
+    <div class="hud-bottom">
+      <div class="quickrow">
+        <button class="qslot" id="btnnade">
+          <span class="qic" id="nadeic">💣</span>
+          <span class="qtx" id="nadetx">道具</span>
+          <b id="naden">0</b>
+        </button>
+        <button class="qslot heal" id="btnheal">
+          <span class="qic" id="medic">🩹</span>
+          <span class="qtx" id="medtx">回血</span>
+          <b id="medn">0</b>
+        </button>
+      </div>
+      <div class="weaprow">
+        <button class="gunchip" id="chip1"></button>
+        <button class="gunchip" id="chip2"></button>
+        <button class="raidbtn mini" id="btnreload">换弹</button>
+      </div>
+    </div>
+    <div class="hud-tools">
+      <button class="raidbtn mini" id="btnbag">🎒 背包</button>
+      <button class="raidbtn mini dim" id="btnabandon">放弃</button>
     </div>`;
   $('#btnsearch').onclick = () => { if (Raid.nearCrate) openLoot(Raid.nearCrate); };
   $('#btndoor').onclick = () => { if (Raid.nearDoor) tryUnlockDoor(Raid.nearDoor); };
@@ -2304,34 +2910,73 @@ function buildHud() {
     if (Raid.world.mag >= Raid.world.magCap) return toast('弹匣是满的');
     tryReload(Raid.world);
   };
+  $('#btnnade').onclick = () => throwGrenade();
   $('#btnheal').onclick = healBest;
   $('#btnbag').onclick = () => openBagPanel();
   $('#chip1').onclick = () => switchGun('gun');
   $('#chip2').onclick = () => switchGun('gun2');
   $('#btnabandon').onclick = () => {
-    if (Raid.world && confirm('放弃这次行动？背包里的东西会全部丢失。')) endRaid('dead');
+    if (Raid.world && confirm('放弃这次行动？背包里的东西会全部丢失。')) endRaid('abandon');
   };
 }
 
 function healBest() {
   if (!Raid.world) return;
+  const m = findBestMed();
+  if (!m) return toast('背包里没有医疗物资');
+  return startHeal(m.grid, m.it);
+}
+
+/* 挑一种最不浪费的医疗物资（回血溢出最少的那种） */
+function findBestMed() {
+  const p = Raid.world ? Raid.world.player : null;
+  const missing = p ? Math.max(0, p.maxhp - p.hp) : 0;
   const grids = [Grids.bag];
   if (Grids.pouch) grids.push(Grids.pouch);
   if (Grids.safe) grids.push(Grids.safe);
-  let pick = null, pg = null;
+  let best = null;
   for (const g of grids) {
+    if (!g) continue;
     for (const it of g.items) {
-      if (itemDef(it.id).治疗) { pick = it; pg = g; break; }
+      const d = itemDef(it.id);
+      if (!d.治疗) continue;
+      const waste = Math.max(0, d.治疗 - missing);
+      if (!best || waste < best.waste) best = { grid: g, it: it, def: d, waste: waste };
     }
-    if (pick) break;
   }
-  if (!pick) return toast('背包里没有医疗物资');
-  const d = itemDef(pick.id);
-  const p = Raid.world.player;
-  if (p.hp >= p.maxhp) return toast('生命值是满的');
-  p.hp = Math.min(p.maxhp, p.hp + d.治疗);
-  pg.remove(pick);
-  toast('使用 ' + d.名称 + '，回复 ' + d.治疗 + ' 生命');
+  return best;
+}
+
+/* 医疗读条：开始使用（不立刻回血），读条结束才生效 */
+function startHeal(grid, it) {
+  const w = Raid.world;
+  if (!w || !it || !grid) return false;
+  const d = itemDef(it.id);
+  if (!d.治疗) return false;
+  if (w.healing) return toast('正在使用 ' + w.healing.def.名称);
+  if (w.player.hp >= w.player.maxhp) return toast('生命值是满的');
+  const t = (typeof d.使用时间 === 'number' && d.使用时间 > 0) ? d.使用时间 : 1.0;
+  w.healing = { grid: grid, it: it, def: d, time: t, total: t };
+  w.reloading = 0;
+  toast('开始使用 ' + d.名称 + '（' + t + ' 秒）');
+  return true;
+}
+function cancelHeal(w, msg) {
+  if (!w || !w.healing) return;
+  w.healing = null;
+  if (msg) toast(msg);
+}
+function finishHeal(w) {
+  const h = w && w.healing;
+  if (!h) return;
+  w.healing = null;
+  if (!h.grid.items.includes(h.it)) return;
+  const p = w.player;
+  const before = p.hp;
+  p.hp = Math.min(p.maxhp, p.hp + h.def.治疗);
+  h.grid.remove(h.it);
+  App.selected = null;
+  toast('使用 ' + h.def.名称 + '，回复 ' + Math.round(p.hp - before) + ' 生命');
   syncAndSave();
 }
 
@@ -2361,15 +3006,31 @@ function updateHud() {
     if (d) {
       const cap = slot === active ? w.magCap : gunWithMods(d, gunModsOfEquipped(slot)).弹匣容量;
       const m = slot === active ? w.mag : (typeof Save.data.mags[id] === 'number' ? Math.min(Save.data.mags[id], cap) : cap);
-      const sig = slot + '|' + id + '|' + m + '|' + cap + '|' + (on ? 1 : 0);
+      const q = (slot === active && w.magQ && w.magQ.length) ? w.magQ[0] : '普通';
+      const sig = slot + '|' + id + '|' + m + '|' + cap + '|' + (on ? 1 : 0) + '|' + q;
       if (b._sig !== sig) {
         b._sig = sig;
-        b.innerHTML = `<span class="gk">${slot === 'gun' ? '1' : '2'}</span>${d.名称} <b>${m}/${cap}</b>`;
+        const tex = itemTexture(d);
+        const thumb = tex
+          ? `<img class="gk-tex" src="${tex}" alt="">`
+          : `<span class="gk-ic">${d.图标 || ''}</span>`;
+        b.innerHTML = `<span class="gk">${slot === 'gun' ? '1' : '2'}</span>` +
+          thumb + `${d.名称} <b>${m}/${cap}</b>` +
+          `<i class="qdot" title="${q}" style="background:${bulletType(q).颜色}"></i>`;
       }
     }
   };
   chip('#chip1', 'gun');
   chip('#chip2', 'gun2');
+  const nadeN = countGrenades();
+  $('#naden').textContent = nadeN;
+  const nb = $('#btnnade');
+  nb.disabled = nadeN <= 0 || !!w.healing;
+  const nade = findGrenade();
+  const ntx = $('#nadetx');
+  if (ntx) ntx.textContent = nade ? nade.def.名称 : '无道具';
+  const nic = $('#nadeic');
+  if (nic && nade) nic.textContent = nade.def.图标 || '💣';
 
   const d = distXY(p.x, p.y, w.extract.x, w.extract.y);
   const ang = Math.atan2(w.extract.y - p.y, w.extract.x - p.x) * 180 / Math.PI;
@@ -2394,12 +3055,18 @@ function updateHud() {
   if (Grids.pouch) meds += Grids.pouch.items.filter(it => itemDef(it.id).治疗).length;
   if (Grids.safe) meds += Grids.safe.items.filter(it => itemDef(it.id).治疗).length;
   $('#medn').textContent = meds;
-  $('#btnheal').disabled = !meds || p.hp >= p.maxhp;
+  const hb = $('#btnheal');
+  hb.disabled = !meds || p.hp >= p.maxhp || !!w.healing;
+  const med = findBestMed();
+  const mtx = $('#medtx');
+  if (mtx) mtx.textContent = w.healing ? '使用中…' : (med ? med.def.名称 : '无医疗');
+  const mic = $('#medic');
+  if (mic) mic.textContent = med ? (med.def.图标 || '🩹') : '🩹';
 
   const rb = $('#btnreload');
   const ammo = ammoLeft(w);
   rb.textContent = w.reloading > 0 ? '换弹中…' : '换弹 ' + ammo;
-  rb.disabled = w.reloading > 0 || w.mag >= w.magCap || ammo <= 0;
+  rb.disabled = w.reloading > 0 || w.mag >= w.magCap || ammo <= 0 || !!w.healing;
 }
 
 /* ---------------- 输入 ---------------- */
@@ -2410,22 +3077,28 @@ function setupKeyboard() {
     const k = (e.key || '').toLowerCase();
     Raid.keys[k] = true;
     if (!Raid.on) return;
-    if (k === 'r') {
+    const act = keyToAction(k);
+    if (!act) return;
+    if (act === '换弹') {
       if (Raid.world) tryReload(Raid.world);
-    } else if (k === 'tab' || k === 'b') {
+    } else if (act === '背包') {
       e.preventDefault();
       if (Raid.panel) closePanel(); else openBagPanel();
-    } else if (k === 'e') {
+    } else if (act === '交互') {
       if (Raid.nearCrate) openLoot(Raid.nearCrate);
       else if (Raid.nearDoor) tryUnlockDoor(Raid.nearDoor);
       else if (Raid.panel) closePanel();
-    } else if (k === 'f') {
+    } else if (act === '开门') {
       if (Raid.nearDoor) tryUnlockDoor(Raid.nearDoor);
-    } else if (k === '1') {
+    } else if (act === '手雷') {
+      throwGrenade();
+    } else if (act === '治疗') {
+      healBest();
+    } else if (act === '主武器') {
       switchGun('gun');
-    } else if (k === '2') {
+    } else if (act === '副武器') {
       switchGun('gun2');
-    } else if (k === 'escape') {
+    } else if (act === '关闭') {
       if (Raid.panel) closePanel();
     }
   });
@@ -2471,7 +3144,7 @@ function setupCanvas() {
     const s = Raid.sticks[e.pointerId];
     if (!s) return;
     s.x = px; s.y = py;
-    const R = 54;
+    const R = Settings().摇杆半径 || 54;
     const dx = s.x - s.ox, dy = s.y - s.oy;
     const d = Math.hypot(dx, dy);
     s.mag = Math.min(1, d / R);
@@ -2480,7 +3153,7 @@ function setupCanvas() {
       Raid.input.move = { x: s.nx * s.mag, y: s.ny * s.mag };
     } else {
       if (d > 8) Raid.input.aim = { x: s.nx, y: s.ny };
-      Raid.input.firing = d > 18;
+      Raid.input.firing = d > (Settings().摇杆死区 || 18);
     }
     e.preventDefault();
   }, { passive: false });
@@ -2557,14 +3230,16 @@ function drawRaid() {
   drawExtract(ctx, w);
   drawGroundItems(ctx, w);
   drawCrates(ctx, w);
-  for (const e of w.enemies) drawEnemy(ctx, e);
+  drawGrenades(ctx, w);
+  for (const e of w.enemies) drawEnemy(ctx, e, w);
   drawBullets(ctx, w);
+  drawBlasts(ctx, w);
   drawPlayer(ctx, w);
   drawOverlaysWorld(ctx, w);
   ctx.restore();
 
   drawSticks(ctx);
-  drawMinimap(ctx, w, cw, ch);
+  if (Settings().小地图) drawMinimap(ctx, w, cw, ch);
 
   if (w.hurt > 0) {
     ctx.fillStyle = 'rgba(170,32,32,' + (0.32 * w.hurt) + ')';
@@ -2575,12 +3250,14 @@ function drawRaid() {
     ctx.fillStyle = 'rgba(200,40,40,' + a + ')';
     ctx.fillRect(0, 0, cw, ch);
   }
-  /* 暗角 */
-  const grd = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.72);
-  grd.addColorStop(0, 'rgba(0,0,0,0)');
-  grd.addColorStop(1, 'rgba(0,0,0,.5)');
-  ctx.fillStyle = grd;
-  ctx.fillRect(0, 0, cw, ch);
+  /* 暗角（设置里可以关掉） */
+  if (Settings().暗角) {
+    const grd = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.72);
+    grd.addColorStop(0, 'rgba(0,0,0,0)');
+    grd.addColorStop(1, 'rgba(0,0,0,.5)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, cw, ch);
+  }
 }
 
 function drawExtract(ctx, w) {
@@ -2632,7 +3309,7 @@ function drawGroundItems(ctx, w) {
     ctx.stroke();
     const img = getTexImage(d.贴图);
     if (img) {
-      ctx.drawImage(img, gi.x - 14, gi.y - 8, 28, 16);
+      drawItemFit(ctx, img, gi.x, gi.y, 30, 18);
     } else {
       ctx.font = '13px sans-serif';
       ctx.textAlign = 'center';
@@ -2640,6 +3317,16 @@ function drawGroundItems(ctx, w) {
       ctx.fillText(d.图标 || '❓', gi.x, gi.y + 1);
     }
   }
+}
+
+/* 按图片比例塞进目标框，贴图不会拉变形 */
+function drawItemFit(ctx, img, cx, cy, maxW, maxH) {
+  const iw = img.naturalWidth || maxW;
+  const ih = img.naturalHeight || maxH;
+  const ar = iw / ih || 2;
+  let dw = maxW, dh = maxW / ar;
+  if (dh > maxH) { dh = maxH; dw = maxH * ar; }
+  ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
 }
 
 function drawCrates(ctx, w) {
@@ -2689,13 +3376,83 @@ function drawCrates(ctx, w) {
   }
 }
 
-function drawEnemy(ctx, e) {
+function drawGrenades(ctx, w) {
+  for (const g of w.grenades) {
+    const blink = g.fuse < 0.45 && Math.sin(performance.now() / 55) > 0;
+    ctx.beginPath();
+    ctx.arc(g.x, g.y, 5, 0, 6.2832);
+    ctx.fillStyle = blink ? '#dfe86a' : '#5f7040';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#2a3320';
+    ctx.stroke();
+    const total = g.fuseMax || 1.2;
+    const frac = 1 - clamp(g.fuse / total, 0, 1);
+    ctx.beginPath();
+    ctx.arc(g.x, g.y, 9, -Math.PI / 2, -Math.PI / 2 + frac * 6.2832);
+    ctx.strokeStyle = '#ffd48a';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+function drawBlasts(ctx, w) {
+  for (const b of w.blasts) {
+    const k = clamp(b.life / (b.lifeMax || 0.32), 0, 1);
+    ctx.save();
+    ctx.globalAlpha = k;
+    const rr = b.r * (1.05 - 0.3 * k);
+    const grd = ctx.createRadialGradient(b.x, b.y, rr * 0.2, b.x, b.y, rr);
+    grd.addColorStop(0, 'rgba(255,236,160,.55)');
+    grd.addColorStop(0.55, 'rgba(255,150,70,.35)');
+    grd.addColorStop(1, 'rgba(255,100,40,0)');
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, rr, 0, 6.2832);
+    ctx.fillStyle = grd;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,200,120,.7)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawEnemy(ctx, e, w) {
   const col = e.def.颜色 || '#c9a06a';
   const bob = Math.sin(e.walk || 0) * 1.2;
   ctx.fillStyle = 'rgba(0,0,0,.32)';
   ctx.beginPath();
   ctx.ellipse(e.x, e.y + 7, e.r * 0.95, e.r * 0.45, 0, 0, 6.2832);
   ctx.fill();
+
+  /* 燃烧状态：身上冒橙色光 */
+  if (e.burn > 0) {
+    const fl = 0.14 + 0.08 * Math.sin(performance.now() / 70);
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.r + 6, 0, 6.2832);
+    ctx.fillStyle = 'rgba(255,140,60,' + fl.toFixed(3) + ')';
+    ctx.fill();
+  }
+  /* 狙击手瞄准：朝玩家打一条红色虚线，看到就换位置 */
+  if (e.aiming > 0 && w) {
+    const p = w.player;
+    if (lineClear(w, e.x, e.y, p.x, p.y)) {
+      const a = 0.22 + 0.3 * Math.abs(Math.sin(performance.now() / 170));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,90,90,' + a.toFixed(3) + ')';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([9, 7]);
+      ctx.beginPath();
+      ctx.moveTo(e.x, e.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, 4, 0, 6.2832);
+      ctx.fillStyle = 'rgba(255,110,110,.85)';
+      ctx.fill();
+    }
+  }
 
   ctx.save();
   ctx.translate(e.x, e.y + bob);
@@ -2739,12 +3496,23 @@ function drawEnemy(ctx, e) {
 
 function drawBullets(ctx, w) {
   for (const b of w.bullets) {
+    const big = b.boomR;
+    const col = b.own === 'p'
+      ? (b.q ? bulletType(b.q).颜色 : (big ? '#ffb347' : '#ffe9a8'))
+      : (b.home ? '#ffa6c8' : (b.sniper ? '#ff9090' : '#ff9a8a'));
+    const len = big ? 0.024 : (b.pellet ? 0.008 : 0.014);
     ctx.beginPath();
     ctx.moveTo(b.x, b.y);
-    ctx.lineTo(b.x - b.vx * 0.014, b.y - b.vy * 0.014);
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = b.own === 'p' ? '#ffe9a8' : '#ff9a8a';
+    ctx.lineTo(b.x - b.vx * len, b.y - b.vy * len);
+    ctx.lineWidth = big ? 5 : (b.pellet ? 1.4 : (b.sniper ? 3.2 : 2.5));
+    ctx.strokeStyle = col;
     ctx.stroke();
+    if (b.sniper) {
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 2.4, 0, 6.2832);
+      ctx.fillStyle = '#ffd6d6';
+      ctx.fill();
+    }
   }
 }
 
@@ -2786,7 +3554,7 @@ function drawPlayer(ctx, w) {
   /* 枪 */
   const gtex = getTexImage(w.gun && w.gun.贴图);
   if (gtex) {
-    ctx.drawImage(gtex, p.r * 0.45, -p.r * 0.65, p.r * 2.1, p.r * 1.3);
+    drawItemFit(ctx, gtex, p.r * 1.5, 0, p.r * 2.4, p.r * 1.5);
   } else {
     ctx.fillStyle = '#2c313a';
     ctx.fillRect(p.r * 0.55, -2, p.r * 1.7, 4);
@@ -2819,6 +3587,19 @@ function drawPlayer(ctx, w) {
     ctx.textAlign = 'center';
     ctx.fillText('撤离中…', p.x, p.y - 34);
   }
+  if (w.healing) {
+    const h = w.healing;
+    const frac = clamp(1 - h.time / (h.total || 1), 0, 1);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 34, -Math.PI / 2, -Math.PI / 2 + frac * 6.2832);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#8fe6c0';
+    ctx.stroke();
+    ctx.fillStyle = '#8fe6c0';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('使用 ' + h.def.名称 + ' ' + Math.max(0, h.time).toFixed(1) + 's', p.x, p.y - 46);
+  }
 }
 
 function drawOverlaysWorld(ctx, w) {
@@ -2843,7 +3624,7 @@ function drawOverlaysWorld(ctx, w) {
 function drawSticks(ctx) {
   for (const k in Raid.sticks) {
     const s = Raid.sticks[k];
-    const R = 54;
+    const R = Settings().摇杆半径 || 54;
     ctx.beginPath();
     ctx.arc(s.ox, s.oy, R, 0, 6.2832);
     ctx.strokeStyle = '#ffffff2e';
@@ -3021,6 +3802,7 @@ function renderShelter() {
   if (!root) return;
   root.innerHTML = '';
   if (App.page === 'market') { renderMarket(root); return; }
+  if (App.page === 'history') { renderHistory(root); return; }
 
   const s = Save.data.stats;
   const top = el('div', 'topbar');
@@ -3031,7 +3813,8 @@ function renderShelter() {
     `</div>` +
     `<div class="tb-right">` +
     `<button class="btn buy" id="btnmarket">黑市</button>` +
-    `<button class="btn" id="btnreset">重置</button>` +
+    `<button class="btn" id="btnhistory">历史</button>` +
+    `<button class="btn" id="btnsettings">设置</button>` +
     `</div>`;
   root.appendChild(top);
 
@@ -3068,11 +3851,13 @@ function renderShelter() {
   if (!mapIds.length) maps.appendChild(el('div', 'hintline', '还没有地图数据，去 data/maps/ 里加一个。'));
   for (const id of mapIds) {
     const m = Maps[id];
+    /* 随机地图：卡片里给一张示例布局，真正开始时会重新生成 */
+    const mv = m.随机生成 ? genRandomMapDef(m) : m;
     const expanded = App.mapSel === id;
     const card = el('div', 'mapcard' + (expanded ? ' open' : ''));
     const head = el('button', 'mapbtn');
     head.innerHTML =
-      `<div class="mp-ic">${m.尺寸[0] > 80 ? '🗺️' : '🧭'}</div>` +
+      `<div class="mp-ic">${m.随机生成 ? '🎲' : (m.尺寸[0] > 80 ? '🗺️' : '🧭')}</div>` +
       `<div class="mp-main"><div class="mn">${m.名称}</div>` +
       `<div class="md">${m.难度 || ''} · ${m.提示 || ''}</div></div>` +
       `<div class="go">${expanded ? '收起' : '详情 ▸'}</div>`;
@@ -3081,12 +3866,16 @@ function renderShelter() {
 
     if (expanded) {
       const detail = el('div', 'mapdetail');
-      detail.appendChild(mapPreview(m));
-      const enemies = (m.敌人 || []).reduce((a, e) => a + (e.数量 || 0), 0);
-      const kinds = (m.敌人 || []).map(e => (Enemies[e.类型] ? Enemies[e.类型].名称 : e.类型) + '×' + e.数量).join('、');
+      const pv = mapPreview(mv);
+      detail.appendChild(pv);
+      if (m.随机生成) detail.appendChild(el('div', 'hintline', '↑ 示例布局：每局开始时会重新生成房间、箱子、敌人和撤离点。'));
+      const enemies = (mv.敌人 || []).reduce((a, e) => a + (e.数量 || 0), 0);
+      const kinds = (mv.敌人 || []).map(e => (Enemies[e.类型] ? Enemies[e.类型].名称 : e.类型) + '×' + e.数量).join('、');
+      const exN = (mv.撤离点 && mv.撤离点.length) ? mv.撤离点.length : (mv.撤离 ? 1 : 0);
       detail.appendChild(el('div', 'hintline',
-        `地图 ${m.尺寸[0]}×${m.尺寸[1]} 格 · ${Math.round((m.时长 || 0) / 60)} 分钟 · ` +
-        `${(m.箱子 || []).length} 个箱子 · 敌人 ${enemies} 个（${kinds}）`));
+        `地图 ${mv.尺寸[0]}×${mv.尺寸[1]} 格 · ${Math.round((mv.时长 || 0) / 60)} 分钟 · ` +
+        `${(mv.箱子 || []).length} 个箱子 · 敌人 ${enemies} 个（${kinds}） · ` +
+        `撤离点 ${exN} 个（每局随机启用一个）`));
       const start = el('button', 'btn primary big', '▶ 开始游戏');
       start.onclick = () => startRaid(id);
       detail.appendChild(start);
@@ -3133,17 +3922,10 @@ function renderShelter() {
 
   const mk = $('#btnmarket');
   if (mk) mk.onclick = () => { App.page = 'market'; App.selected = null; renderShelter(); renderActions(); };
-  const rb = $('#btnreset');
-  if (rb) rb.onclick = () => {
-    if (!confirm('重置存档会清空资金、仓库和战绩，确定吗？')) return;
-    Save.reset();
-    initGrids();
-    App.selected = null;
-    App.mapSel = null;
-    renderShelter();
-    renderActions();
-    toast('存档已重置');
-  };
+  const hb = $('#btnhistory');
+  if (hb) hb.onclick = () => { App.page = 'history'; App.selected = null; renderShelter(); renderActions(); };
+  const sb = $('#btnsettings');
+  if (sb) sb.onclick = () => openSettingsPanel();
 }
 
 function renderMarket(root) {
@@ -3155,7 +3937,7 @@ function renderMarket(root) {
   root.appendChild(top);
 
   /* 按类别分栏 */
-  const order = ['武器', '弹药', '配件', '护甲', '背包', '弹药袋', '保险箱', '医疗', '钥匙', '变卖物', '其他'];
+  const order = ['武器', '弹药', '道具', '配件', '护甲', '背包', '弹药袋', '保险箱', '医疗', '钥匙', '变卖物', '其他'];
   const offers = Market.出售 || [];
   const cats = [];
   for (const o of offers) {
@@ -3186,9 +3968,10 @@ function renderMarket(root) {
   }).sort((a, b) => a.价格 - b.价格);
   for (const o of shown) {
     const d = Items[o.物品];
+    const tex = itemTexture(d);
     const row = el('div', 'mk-row');
     row.innerHTML =
-      `<div class="mk-ic">${d.图标 || '📦'}</div>` +
+      `<div class="mk-ic">${tex ? `<img class="mk-tex" src="${tex}" alt="">` : (d.图标 || '📦')}</div>` +
       `<div class="mk-nm">${d.名称}<span>${d.类别} · ${d.尺寸[0]}×${d.尺寸[1]} · 回收 ${money(Math.round(o.价格 * (Market.回收系数 || 0.6)))}</span></div>` +
       `<div class="mk-pr">${money(o.价格)}</div>`;
     const btn = el('button', 'btn buy ' + (Save.data.money < o.价格 ? 'off' : ''), '买入');
@@ -3347,6 +4130,241 @@ function uninstallMod(target, modId) {
   renderModPanel(target);
 }
 
+/* ==== 46-history-ui.js ==== */
+/* ===========================================================
+   46-history-ui.js — 战绩历史页面（避难所 → 历史）
+   =========================================================== */
+
+function fmtClock(sec) {
+  const s = Math.max(0, Math.round(sec || 0));
+  return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
+}
+function fmtDate(ts) {
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return '—';
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+    ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+
+function renderHistory(root) {
+  const list = Array.isArray(Save.data.history) ? Save.data.history : [];
+  const top = el('div', 'topbar');
+  top.innerHTML =
+    `<div class="tb-left"><div class="money">战绩历史<small>最近 ${list.length} 条 / 最多 30 条</small></div>` +
+    `<div class="stats">撤离成功显示带回估值；阵亡 / 超时 / 放弃显示丢失估值</div></div>` +
+    `<div class="tb-right"><button class="btn" id="btnback">← 返回</button></div>`;
+  root.appendChild(top);
+
+  if (!list.length) {
+    root.appendChild(el('div', 'hintline', '还没有行动记录。进图打一局，无论撤离还是阵亡，这里都会留下一条。'));
+  }
+  const wrap = el('div', 'hist-list');
+  for (const h of list) {
+    const bad = h.结果 !== '撤离成功';
+    const row = el('div', 'hist-row ' + (bad ? 'bad' : 'good'));
+    row.innerHTML =
+      `<div class="hist-top"><b>${h.地图 || '未知区域'}</b>` +
+      `<span class="hist-res ${bad ? 'down' : 'up'}">${h.结果 || '—'}</span></div>` +
+      `<div class="hist-sub">${fmtDate(h.时间)} · 用时 ${fmtClock(h.用时)} · 击杀 ${h.击杀 || 0} · ` +
+      `${bad ? '丢失' : '带回'} ${money(h.价值 || 0)} · ${h.件数 || 0} 件</div>`;
+    wrap.appendChild(row);
+  }
+  root.appendChild(wrap);
+
+  if (list.length) {
+    const clr = el('button', 'btn small sell', '清空历史');
+    clr.onclick = () => {
+      if (!confirm('清空所有行动历史记录？')) return;
+      Save.data.history = [];
+      syncAndSave();
+      renderShelter();
+    };
+    root.appendChild(el('div', 'savebar')).appendChild(clr);
+  }
+
+  const back = $('#btnback');
+  if (back) back.onclick = () => { App.page = 'home'; renderShelter(); renderActions(); };
+}
+
+/* ==== 47-settings-ui.js ==== */
+/* ===========================================================
+   47-settings-ui.js — 设置面板（音量 / 特效 / 画质 / 触屏 / 键位）
+   =========================================================== */
+
+let keyCaptureAction = null;
+let keyCaptureHandler = null;
+
+function keyLabel(k) {
+  const names = {
+    ' ': '空格', tab: 'Tab', escape: 'Esc', enter: 'Enter', backspace: '退格',
+    arrowup: '↑', arrowdown: '↓', arrowleft: '←', arrowright: '→',
+    shift: 'Shift', control: 'Ctrl', alt: 'Alt'
+  };
+  if (!k) return '未设置';
+  return names[k] || (k.length === 1 ? k.toUpperCase() : k);
+}
+
+function cancelKeyCapture() {
+  keyCaptureAction = null;
+  if (keyCaptureHandler) {
+    window.removeEventListener('keydown', keyCaptureHandler, true);
+    keyCaptureHandler = null;
+  }
+}
+
+function beginKeyCapture(act) {
+  cancelKeyCapture();
+  keyCaptureAction = act;
+  renderSettingsPanel();
+  keyCaptureHandler = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const k = (e.key || '').toLowerCase();
+    const target = keyCaptureAction;
+    if (!target) return;
+    if (k === 'escape' && target !== '关闭') {
+      cancelKeyCapture();
+      renderSettingsPanel();
+      return;
+    }
+    const keys = Settings().键位;
+    for (const a in keys) {
+      if (a !== target && keys[a] === k) keys[a] = '';
+    }
+    keys[target] = k;
+    cancelKeyCapture();
+    Save.flush();
+    renderSettingsPanel();
+    toast('「' + target + '」已绑定到 ' + keyLabel(k));
+  };
+  window.addEventListener('keydown', keyCaptureHandler, true);
+}
+
+function settingsRangeRow(label, key, min, max, step, fmt) {
+  const gs = Settings();
+  const row = el('div', 'set-row');
+  row.appendChild(el('div', 'set-lb', label));
+  const val = el('span', 'set-val', fmt(gs[key]));
+  const inp = document.createElement('input');
+  inp.type = 'range';
+  inp.min = String(min);
+  inp.max = String(max);
+  inp.step = String(step);
+  inp.value = gs[key];
+  inp.className = 'set-range';
+  inp.oninput = () => {
+    gs[key] = clamp(Math.round(+inp.value), min, max);
+    val.textContent = fmt(gs[key]);
+    Save.flush();
+  };
+  row.appendChild(inp);
+  row.appendChild(val);
+  return row;
+}
+
+function renderSettingsPanel() {
+  const modal = $('#modal');
+  if (!modal) return;
+  modal.innerHTML = '';
+  const gs = Settings();
+  const box = el('div', 'modal-box');
+
+  const head = el('div', 'modal-head');
+  head.innerHTML = '<b>⚙️ 设置</b>';
+  const x = el('button', 'close-x', '✕');
+  x.onclick = closeSettingsPanel;
+  head.appendChild(x);
+  box.appendChild(head);
+
+  box.appendChild(el('h2', 'sec', '画面与特效'));
+  const qrow = el('div', 'set-row');
+  qrow.appendChild(el('div', 'set-lb', '画质'));
+  const qbtns = el('div', 'seg');
+  for (const q of ['高', '中', '低']) {
+    const b = el('button', 'segbtn' + (gs.画质 === q ? ' on' : ''), q);
+    b.onclick = () => { gs.画质 = q; Save.flush(); renderSettingsPanel(); };
+    qbtns.appendChild(b);
+  }
+  qrow.appendChild(qbtns);
+  box.appendChild(qrow);
+  box.appendChild(el('div', 'hintline',
+    '画质：高 = 原始分辨率 + 完整粒子；中 = 最高 1.5 倍像素比；低 = 1 倍像素比 + 一半粒子（省电稳帧）。'));
+  for (const pair of [['粒子', '粒子特效'], ['暗角', '屏幕暗角'], ['小地图', '小地图'], ['震动', '受击震动（手机）']]) {
+    const row = el('div', 'set-row');
+    row.appendChild(el('div', 'set-lb', pair[1]));
+    const t = el('button', 'toggle' + (gs[pair[0]] ? ' on' : ''), gs[pair[0]] ? '开' : '关');
+    t.onclick = () => { gs[pair[0]] = !gs[pair[0]]; Save.flush(); renderSettingsPanel(); };
+    row.appendChild(t);
+    box.appendChild(row);
+  }
+
+  box.appendChild(el('h2', 'sec', '声音'));
+  box.appendChild(settingsRangeRow('音量', '音量', 0, 100, 5, v => v + '%'));
+
+  box.appendChild(el('h2', 'sec', '触屏操作'));
+  box.appendChild(settingsRangeRow('摇杆大小', '摇杆半径', 36, 84, 2, v => v + 'px'));
+  box.appendChild(settingsRangeRow('开火死区', '摇杆死区', 8, 48, 2, v => v + 'px'));
+
+  box.appendChild(el('h2', 'sec', '键盘快捷键（电脑端）'));
+  box.appendChild(el('div', 'hintline',
+    '点按键按钮后直接按新键；同一按键绑定新动作时旧动作会自动解除。Esc 取消（「关闭面板」除外）。'));
+  const klist = el('div', 'keylist');
+  for (const pair of KEY_ACTION_ORDER) {
+    const act = pair[0], label = pair[1];
+    const row = el('div', 'keyrow');
+    row.appendChild(el('div', 'set-lb', label));
+    const capturing = keyCaptureAction === act;
+    const b = el('button', 'keybtn' + (capturing ? ' capturing' : ''),
+      capturing ? '按一个键…' : keyLabel(gs.键位[act]));
+    b.onclick = () => beginKeyCapture(act);
+    row.appendChild(b);
+    klist.appendChild(row);
+  }
+  box.appendChild(klist);
+  const def = el('button', 'btn small', '恢复默认键位');
+  def.onclick = () => {
+    cancelKeyCapture();
+    gs.键位 = Object.assign({}, DEFAULT_SETTINGS.键位);
+    Save.flush();
+    renderSettingsPanel();
+    toast('键位已恢复默认');
+  };
+  box.appendChild(el('div', 'savebar')).appendChild(def);
+
+  box.appendChild(el('h2', 'sec', '存档'));
+  const reset = el('button', 'btn sell small', '重置存档（清空资金 / 仓库 / 战绩）');
+  reset.onclick = () => {
+    if (!confirm('重置存档会清空资金、仓库和战绩，确定吗？')) return;
+    Save.reset();
+    initGrids();
+    App.selected = null;
+    App.mapSel = null;
+    closeSettingsPanel();
+    renderShelter();
+    renderActions();
+    toast('存档已重置');
+  };
+  box.appendChild(reset);
+  modal.appendChild(box);
+}
+
+function openSettingsPanel() {
+  const modal = $('#modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  modal.onclick = e => { if (e.target === modal) closeSettingsPanel(); };
+  renderSettingsPanel();
+}
+
+function closeSettingsPanel() {
+  cancelKeyCapture();
+  const modal = $('#modal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.innerHTML = '';
+  modal.onclick = null;
+}
+
 /* ==== 50-main.js ==== */
 /* ===========================================================
    50-main.js — 启动 / 存档同步 / 全局刷新
@@ -3399,6 +4417,7 @@ window.addEventListener('error', e => {
 function boot() {
   Save.load();
   initGrids();
+  preloadTextures();
   renderShelter();
   renderActions();
   syncAndSave();

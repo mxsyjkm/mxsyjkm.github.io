@@ -82,6 +82,64 @@ function itemPrice(it) {
 }
 function sellPrice(it) { return Math.max(1, Math.round(itemPrice(it) * (Market.回收系数 || 0.6))); }
 
+/* ---------------- 设置 / 键位 ---------------- */
+const DEFAULT_SETTINGS = {
+  音量: 70, 画质: '高', 粒子: true, 暗角: true, 小地图: true,
+  摇杆半径: 54, 摇杆死区: 18, 震动: false,
+  键位: {
+    上: 'w', 下: 's', 左: 'a', 右: 'd',
+    换弹: 'r', 背包: 'tab', 交互: 'e', 开门: 'f',
+    手雷: 'g', 治疗: 'h', 主武器: '1', 副武器: '2', 关闭: 'escape'
+  }
+};
+const KEY_ACTION_ORDER = [
+  ['上', '向上移动'], ['下', '向下移动'], ['左', '向左移动'], ['右', '向右移动'],
+  ['换弹', '换弹'], ['背包', '背包'], ['交互', '搜索 / 交互'], ['开门', '开锁门'],
+  ['手雷', '投掷道具'], ['治疗', '使用医疗'], ['主武器', '主武器'], ['副武器', '副武器'], ['关闭', '关闭面板']
+];
+function defaultSettings() {
+  return {
+    音量: DEFAULT_SETTINGS.音量, 画质: DEFAULT_SETTINGS.画质,
+    粒子: DEFAULT_SETTINGS.粒子, 暗角: DEFAULT_SETTINGS.暗角, 小地图: DEFAULT_SETTINGS.小地图,
+    摇杆半径: DEFAULT_SETTINGS.摇杆半径, 摇杆死区: DEFAULT_SETTINGS.摇杆死区, 震动: DEFAULT_SETTINGS.震动,
+    键位: Object.assign({}, DEFAULT_SETTINGS.键位)
+  };
+}
+function normalizeSettings(s) {
+  const d = defaultSettings();
+  if (!s || typeof s !== 'object') return d;
+  if (typeof s.音量 === 'number' && isFinite(s.音量)) d.音量 = clamp(Math.round(s.音量), 0, 100);
+  if (s.画质 === '高' || s.画质 === '中' || s.画质 === '低') d.画质 = s.画质;
+  for (const k of ['粒子', '暗角', '小地图', '震动']) {
+    if (typeof s[k] === 'boolean') d[k] = s[k];
+  }
+  if (typeof s.摇杆半径 === 'number' && isFinite(s.摇杆半径)) d.摇杆半径 = clamp(Math.round(s.摇杆半径), 36, 84);
+  if (typeof s.摇杆死区 === 'number' && isFinite(s.摇杆死区)) d.摇杆死区 = clamp(Math.round(s.摇杆死区), 8, 48);
+  if (s.键位 && typeof s.键位 === 'object') {
+    for (const k in d.键位) {
+      if (typeof s.键位[k] === 'string') d.键位[k] = s.键位[k].toLowerCase();
+    }
+  }
+  return d;
+}
+function Settings() {
+  if (!Save.data) return defaultSettings();
+  if (!Save.data.settings) Save.data.settings = defaultSettings();
+  return Save.data.settings;
+}
+function actionKey(action) {
+  const keys = Settings().键位 || {};
+  return String(keys[action] || '').toLowerCase();
+}
+/* 键盘 key 名称 -> 绑定的动作名（没绑定返回 null） */
+function keyToAction(key) {
+  const k = String(key || '').toLowerCase();
+  if (!k) return null;
+  const keys = Settings().键位 || {};
+  for (const a in keys) if (keys[a] === k) return a;
+  return null;
+}
+
 /* ---------------- 存档 ---------------- */
 const SAVE_KEY = 'shihuang_save_v1';
 const Save = {
@@ -98,6 +156,8 @@ const Save = {
       stashLevel: 0,
       stash: [],
       safe: [],
+      history: [],
+      settings: defaultSettings(),
       bag: [
         { id: 'bandage', rot: 0, x: 0, y: 0 },
         { id: 'bandage', rot: 0, x: 1, y: 0 },
@@ -137,6 +197,9 @@ const Save = {
     if (!Array.isArray(d.bag)) d.bag = [];
     if (!Array.isArray(d.pouch)) d.pouch = [];
     if (!Array.isArray(d.safe)) d.safe = [];
+    if (!Array.isArray(d.history)) d.history = [];
+    d.history = d.history.filter(h => h && typeof h === 'object').slice(0, 30);
+    d.settings = normalizeSettings(d.settings);
     if (typeof d.v !== 'number') d.v = 1;
     return d;
   },
@@ -149,6 +212,14 @@ const Save = {
     this.flush();
   }
 };
+
+/* 战绩历史：只保留最近 30 条 */
+function pushHistory(rec) {
+  if (!Save.data) return;
+  if (!Array.isArray(Save.data.history)) Save.data.history = [];
+  Save.data.history.unshift(rec);
+  if (Save.data.history.length > 30) Save.data.history.length = 30;
+}
 
 /* 网格序列化：只存 id / 旋转 / 坐标 / 剩余发数，尺寸由数据文件决定 */
 function serGrid(g) {

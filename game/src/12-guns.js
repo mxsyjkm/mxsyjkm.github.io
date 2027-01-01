@@ -2,6 +2,18 @@
    12-guns.js — 武器配件计算
    =========================================================== */
 
+/* 弹种：伤害 / 弹速 为倍率，散布 为弧度加数；燃烧弹命中后持续灼烧 */
+const BULLET_TYPES = {
+  普通: { 伤害: 1, 弹速: 1, 散布: 0, 颜色: '#ffe9a8' },
+  锈蚀: { 伤害: 0.82, 弹速: 0.95, 散布: 0.012, 颜色: '#d8b48a' },
+  精致: { 伤害: 1.15, 弹速: 1.03, 散布: -0.004, 颜色: '#bfe9ff' },
+  完美: { 伤害: 1.35, 弹速: 1.08, 散布: -0.006, 颜色: '#e6c8ff' },
+  燃烧: { 伤害: 0.88, 弹速: 1, 散布: 0.004, 颜色: '#ff9a5a', 灼烧: 7, 灼烧时间: 3 }
+};
+function bulletType(name) {
+  return BULLET_TYPES[name] || BULLET_TYPES['普通'];
+}
+
 /* 某把枪是否兼容某个配件 */
 function attFits(att, gun) {
   if (!att || att.类别 !== '配件' || !gun || gun.类别 !== '武器') return false;
@@ -81,4 +93,10 @@ function getTexImage(name) {
     TexImages[name] = img;
   }
   return (img.complete && img.naturalWidth) ? img : null;
+}
+
+/* 开局前把内嵌贴图都加载好，避免进图后第一帧还是 emoji 画法 */
+function preloadTextures() {
+  const textures = DATA.textures || {};
+  for (const name in textures) getTexImage(name);
 }

@@ -65,7 +65,8 @@ const Sfx = {
       const s = ctx.createBufferSource();
       s.buffer = buf;
       const g = ctx.createGain();
-      g.gain.value = (typeof volume === 'number') ? volume : 0.55;
+      const master = clamp((Settings().音量 == null ? 70 : Settings().音量) / 100, 0, 1);
+      g.gain.value = ((typeof volume === 'number') ? volume : 0.55) * master;
       s.connect(g);
       g.connect(ctx.destination);
       s.start(0);

@@ -45,6 +45,7 @@ function gridPanel(grid, gridId, label, cs, compact) {
 
 /* ---------------- 拖拽 ---------------- */
 let drag = null;
+let lastTap = null;
 
 function onPointerDown(e) {
   if (e.button !== undefined && e.button > 0) return;
@@ -108,6 +109,15 @@ function onPointerUp(e) {
   if (d0.ghost) d0.ghost.remove();
 
   if (!d0.moved) {
+    /* 双击 / 双点：打开容器时直接在背包和箱子之间移动 */
+    const now = performance.now();
+    const key = d0.gridId + ':' + d0.it.uid;
+    if (lastTap && lastTap.key === key && now - lastTap.t < 350) {
+      lastTap = null;
+      if (tryDoubleMove(d0.gridId, d0.it)) return;
+    } else {
+      lastTap = { key: key, t: now };
+    }
     App.selected = { gridId: d0.gridId, uid: d0.it.uid };
     renderActions();
     return;
@@ -178,6 +188,10 @@ function renderActions() {
 
   if (sz.w !== sz.h) add('旋转', () => rotateItem(cur.grid, it));
   if (d.类别 === '医疗' && Raid.world) add('使用', () => useMed(cur.grid, it), 'primary');
+  if (d.类别 === '道具' && d.爆炸伤害 && Raid.world &&
+      cur.gridId !== 'loot' && cur.gridId !== 'stash') {
+    add('投掷', () => throwGrenadeFromItem(cur.grid, it), 'primary');
+  }
 
   const equipable = ['武器', '护甲', '背包', '弹药袋', '保险箱'].indexOf(d.类别) >= 0;
 
@@ -228,16 +242,36 @@ function quickMove(src, it, dst) {
   else toast(gridLabel(dst.id) + ' 放不下了');
 }
 
+/* 容器打开时双击物品：箱子 ↔ 背包 直接移动 */
+function tryDoubleMove(gridId, it) {
+  if (!Raid.world || !Raid.panel || !Grids.loot) return false;
+  const src = getGrid(gridId);
+  if (!src || !it) return false;
+  let dst = null;
+  if (gridId === 'loot') dst = Grids.bag;
+  else if (gridId === 'bag') dst = Grids.loot;
+  else if (gridId === 'safe' || gridId === 'pouch') dst = Grids.bag;
+  if (!dst) return false;
+  if (!transferItem(src, it, dst)) {
+    toast(gridLabel(dst.id) + ' 放不下了');
+    return false;
+  }
+  App.selected = null;
+  toast('移动到 ' + gridLabel(dst.id));
+  refresh();
+  return true;
+}
+
 function useMed(g, it) {
   const d = itemDef(it.id);
   const p = Raid.world && Raid.world.player;
   if (!p) return toast('只能在行动中使用');
   if (!d.治疗) return toast('这个不能使用');
+  if (Raid.world.healing) return toast('正在使用 ' + Raid.world.healing.def.名称);
   if (p.hp >= p.maxhp) return toast('生命值是满的');
-  p.hp = Math.min(p.maxhp, p.hp + d.治疗);
-  g.remove(it);
-  App.selected = null;
-  toast('使用 ' + d.名称 + '，回复 ' + d.治疗 + ' 生命');
+  /* 面板里按「使用」：先关面板，再开始读条（读条期间不能开枪） */
+  if (Raid.panel) closePanel();
+  startHeal(g, it);
   refresh();
 }
 
@@ -299,6 +333,9 @@ function syncRaidGun() {
   if (w.gun && w.gun.id) {
     Save.data.mags = Save.data.mags || {};
     Save.data.mags[w.gun.id] = w.mag;
+    /* 把当前弹匣里的子弹品质暂存起来，切回来还能接着用 */
+    if (!w.magQByGun) w.magQByGun = {};
+    w.magQByGun[w.gun.id] = (w.magQ || []).slice();
   }
   const id = activeGunId();
   const gd = id ? (Items[id] || {}) : {};
@@ -310,6 +347,11 @@ function syncRaidGun() {
   Save.data.mags = Save.data.mags || {};
   const sm = Save.data.mags[id];
   w.mag = typeof sm === 'number' ? Math.min(sm, w.magCap) : w.magCap;
+  const savedQ = (w.magQByGun && id) ? w.magQByGun[id] : null;
+  w.magQ = [];
+  for (let i = 0; i < w.mag; i++) {
+    w.magQ.push((Array.isArray(savedQ) && savedQ[i]) ? savedQ[i] : '普通');
+  }
   w.reloading = 0;
 }
 
