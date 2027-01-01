@@ -14,6 +14,14 @@ for (const d of DATA.enemies) Enemies[d.id] = d;
 for (const d of DATA.loot) Loot[d.id] = d;
 for (const d of DATA.maps) Maps[d.id] = d;
 const Market = DATA.market || { 出售: [], 回收系数: 0.6 };
+const Changelog = DATA.changelog || { 当前版本: '1.6.0', 日志: [] };
+const GAME_VERSION = Changelog.当前版本 || '1.6.0';
+const MAX_LEVEL = 30;
+const LEVEL_BASE_XP = 80;
+const LEVEL_STEP_XP = 30;
+const ContactDefs = (DATA.contacts && DATA.contacts.联络人) || [];
+const Contacts = Object.create(null);
+for (const c of ContactDefs) Contacts[c.id] = c;
 
 const $ = (s, r) => (r || document).querySelector(s);
 function el(tag, cls, html) {
@@ -80,7 +88,138 @@ function itemPrice(it) {
   }
   return base;
 }
-function sellPrice(it) { return Math.max(1, Math.round(itemPrice(it) * (Market.回收系数 || 0.6))); }
+function categorySellRate(cat) {
+  const custom = Market.类别回收系数 && Market.类别回收系数[cat];
+  if (typeof custom === 'number' && custom > 0) return custom;
+  return Market.回收系数 || 0.62;
+}
+function sellPrice(it) {
+  return Math.max(1, Math.round(itemPrice(it) * categorySellRate(itemDef(it.id).类别)));
+}
+
+/* ---------------- 等级 ---------------- */
+function expNeed(level) {
+  const lv = clamp(Math.floor(level || 1), 1, MAX_LEVEL);
+  if (lv >= MAX_LEVEL) return 0;
+  return LEVEL_BASE_XP + (lv - 1) * LEVEL_STEP_XP;
+}
+function levelNumber() {
+  if (!Save.data) return 1;
+  if (typeof Save.data.level !== 'number' || !isFinite(Save.data.level)) Save.data.level = 1;
+  Save.data.level = clamp(Math.floor(Save.data.level), 1, MAX_LEVEL);
+  return Save.data.level;
+}
+function levelProgress() {
+  const lv = levelNumber();
+  const need = expNeed(lv);
+  return { level: lv, exp: Math.max(0, Math.floor(Save.data.exp || 0)), need: need, max: MAX_LEVEL };
+}
+function levelUnlockEntries() {
+  const arr = [];
+  for (const id in Maps) {
+    const m = Maps[id];
+    if (typeof m.需求等级 === 'number' && m.需求等级 > 1) {
+      arr.push({ 等级: m.需求等级, 类型: '地图', 名称: m.名称 });
+    }
+  }
+  for (const id in Items) {
+    const it = Items[id];
+    if (typeof it.需求等级 === 'number' && it.需求等级 > 1) {
+      arr.push({ 等级: it.需求等级, 类型: '物品', 名称: it.名称 });
+    }
+  }
+  arr.sort((a, b) => a.等级 - b.等级 || a.类型.localeCompare(b.类型));
+  return arr;
+}
+function addLevelExp(gain) {
+  const before = levelNumber();
+  const gainN = Math.max(0, Math.round(gain || 0));
+  const res = { before: before, after: before, gain: gainN, maxed: before >= MAX_LEVEL, unlocked: [] };
+  if (before >= MAX_LEVEL) {
+    Save.data.exp = 0;
+    return res;
+  }
+  Save.data.exp = Math.max(0, Math.floor(Save.data.exp || 0)) + gainN;
+  while (Save.data.level < MAX_LEVEL && Save.data.exp >= expNeed(Save.data.level)) {
+    Save.data.exp -= expNeed(Save.data.level);
+    Save.data.level++;
+  }
+  Save.data.level = clamp(Save.data.level, 1, MAX_LEVEL);
+  if (Save.data.level >= MAX_LEVEL) Save.data.exp = 0;
+  res.after = Save.data.level;
+  res.maxed = res.after >= MAX_LEVEL;
+  for (const u of levelUnlockEntries()) {
+    if (u.等级 > before && u.等级 <= res.after) res.unlocked.push(u);
+  }
+  return res;
+}
+function itemRequireLevel(d) {
+  return d && typeof d.需求等级 === 'number' ? d.需求等级 : 0;
+}
+function mapRequireLevel(def) {
+  return def && typeof def.需求等级 === 'number' ? def.需求等级 : 0;
+}
+
+/* ---------------- 联络人 / 好感度 ---------------- */
+function contactDef(id) { return Contacts[id] || null; }
+function contactMaxFavor(id) {
+  const def = contactDef(id);
+  if (!def) return 0;
+  return (def.任务 || []).reduce((a, t) => a + (t.好感 || 0), 0);
+}
+function contactState(id) {
+  if (!Save.data.contacts || typeof Save.data.contacts !== 'object') Save.data.contacts = {};
+  let st = Save.data.contacts[id];
+  if (!st || typeof st !== 'object') st = { favor: 0, tasks: {} };
+  if (typeof st.favor !== 'number' || !isFinite(st.favor) || st.favor < 0) st.favor = 0;
+  if (!st.tasks || typeof st.tasks !== 'object') st.tasks = {};
+  Save.data.contacts[id] = st;
+  const def = contactDef(id);
+  for (const t of ((def && def.任务) || [])) {
+    let ts = st.tasks[t.id];
+    if (!ts || typeof ts !== 'object') ts = { progress: 0, done: false, claimed: false };
+    const target = Math.max(1, t.目标 || 1);
+    if (typeof ts.progress !== 'number' || !isFinite(ts.progress)) ts.progress = 0;
+    ts.progress = clamp(Math.floor(ts.progress), 0, target);
+    if (typeof ts.claimed !== 'boolean') ts.claimed = false;
+    if (typeof ts.done !== 'boolean') ts.done = ts.claimed || ts.progress >= target;
+    if (ts.claimed) ts.done = true;
+    st.tasks[t.id] = ts;
+  }
+  return st;
+}
+function advanceContacts(summary) {
+  const doneList = [];
+  const sum = summary || {};
+  for (const c of ContactDefs) {
+    const st = contactState(c.id);
+    for (const task of (c.任务 || [])) {
+      const ts = st.tasks[task.id];
+      if (!ts || ts.done || ts.claimed) continue;
+      const inc = Number(sum[task.类型]) || 0;
+      if (inc <= 0) continue;
+      ts.progress = Math.min(task.目标 || 1, (ts.progress || 0) + inc);
+      if (ts.progress >= (task.目标 || 1)) {
+        ts.done = true;
+        doneList.push({ 联系人: c.id, 联系: c.名称, 任务: task.id, 名称: task.名称 });
+      }
+    }
+  }
+  return doneList;
+}
+function claimContactTask(contactId, taskId) {
+  const def = contactDef(contactId);
+  if (!def) return false;
+  const task = (def.任务 || []).find(t => t.id === taskId);
+  if (!task) return false;
+  const st = contactState(contactId);
+  const ts = st.tasks[taskId];
+  if (!ts || ts.claimed || !ts.done) return false;
+  ts.claimed = true;
+  st.favor += task.好感 || 0;
+  if (task.奖励) Save.data.money += task.奖励;
+  return true;
+}
 
 /* ---------------- 设置 / 键位 ---------------- */
 const DEFAULT_SETTINGS = {
@@ -148,6 +287,9 @@ const Save = {
     return {
       v: 1,
       money: 12000,
+      level: 1,
+      exp: 0,
+      contacts: {},
       stats: { raids: 0, kills: 0, extracts: 0, deaths: 0 },
       equipped: { gun: 'pm_pistol', gun2: null, armor: null, bag: 'pouch', pouch: null, safe: null },
       activeGun: 'gun',
@@ -186,6 +328,29 @@ const Save = {
       if (d.equipped[k] === undefined) d.equipped[k] = null;
     }
     if (typeof d.money !== 'number' || !isFinite(d.money)) d.money = 12000;
+    if (typeof d.level !== 'number' || !isFinite(d.level)) d.level = 1;
+    d.level = clamp(Math.floor(d.level), 1, MAX_LEVEL);
+    if (typeof d.exp !== 'number' || !isFinite(d.exp) || d.exp < 0) d.exp = 0;
+    if (d.level >= MAX_LEVEL) d.exp = 0;
+    if (!d.contacts || typeof d.contacts !== 'object' || Array.isArray(d.contacts)) d.contacts = {};
+    for (const c of ContactDefs) {
+      let st = d.contacts[c.id];
+      if (!st || typeof st !== 'object') st = { favor: 0, tasks: {} };
+      if (typeof st.favor !== 'number' || !isFinite(st.favor) || st.favor < 0) st.favor = 0;
+      if (!st.tasks || typeof st.tasks !== 'object' || Array.isArray(st.tasks)) st.tasks = {};
+      for (const t of (c.任务 || [])) {
+        let ts = st.tasks[t.id];
+        if (!ts || typeof ts !== 'object') ts = { progress: 0, done: false, claimed: false };
+        const target = Math.max(1, t.目标 || 1);
+        if (typeof ts.progress !== 'number' || !isFinite(ts.progress)) ts.progress = 0;
+        ts.progress = clamp(Math.floor(ts.progress), 0, target);
+        if (typeof ts.claimed !== 'boolean') ts.claimed = false;
+        if (typeof ts.done !== 'boolean') ts.done = ts.claimed || ts.progress >= target;
+        if (ts.claimed) ts.done = true;
+        st.tasks[t.id] = ts;
+      }
+      d.contacts[c.id] = st;
+    }
     if (!d.activeGun) d.activeGun = 'gun';
     if (!d.mags || typeof d.mags !== 'object') d.mags = {};
     if (!d.gunMods || typeof d.gunMods !== 'object') d.gunMods = {};

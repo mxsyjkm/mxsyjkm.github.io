@@ -2,13 +2,13 @@
    12-guns.js — 武器配件计算
    =========================================================== */
 
-/* 弹种：伤害 / 弹速 为倍率，散布 为弧度加数；燃烧弹命中后持续灼烧 */
+/* 弹种：伤害 / 弹速 为倍率，散布 为弧度加数，穿甲 0~1 为忽略敌人护甲的比例；燃烧弹命中后持续灼烧 */
 const BULLET_TYPES = {
-  普通: { 伤害: 1, 弹速: 1, 散布: 0, 颜色: '#ffe9a8' },
-  锈蚀: { 伤害: 0.82, 弹速: 0.95, 散布: 0.012, 颜色: '#d8b48a' },
-  精致: { 伤害: 1.15, 弹速: 1.03, 散布: -0.004, 颜色: '#bfe9ff' },
-  完美: { 伤害: 1.35, 弹速: 1.08, 散布: -0.006, 颜色: '#e6c8ff' },
-  燃烧: { 伤害: 0.88, 弹速: 1, 散布: 0.004, 颜色: '#ff9a5a', 灼烧: 7, 灼烧时间: 3 }
+  普通: { 伤害: 1, 弹速: 1, 散布: 0, 穿甲: 0, 颜色: '#ffe9a8' },
+  锈蚀: { 伤害: 0.82, 弹速: 0.95, 散布: 0.012, 穿甲: 0, 颜色: '#d8b48a' },
+  精致: { 伤害: 1.15, 弹速: 1.03, 散布: -0.004, 穿甲: 0.25, 颜色: '#bfe9ff' },
+  完美: { 伤害: 1.35, 弹速: 1.08, 散布: -0.006, 穿甲: 0.85, 颜色: '#e6c8ff' },
+  燃烧: { 伤害: 0.88, 弹速: 1, 散布: 0.004, 穿甲: 0.1, 颜色: '#ff9a5a', 灼烧: 7, 灼烧时间: 3 }
 };
 function bulletType(name) {
   return BULLET_TYPES[name] || BULLET_TYPES['普通'];
@@ -38,7 +38,7 @@ function gunModsOfItem(it) {
 function gunWithMods(def, mods) {
   def = def || {};
   const out = Object.assign({}, def || {});
-  let spread = 1, rate = 1, dmg = 1, speed = 1, reload = 1, bolt = 1;
+  let spread = 1, rate = 1, dmg = 1, speed = 1, reload = 1, bolt = 1, rec = 1;
   let cap = def && typeof def.弹匣容量 === 'number' ? def.弹匣容量 : 0;
   const list = Array.isArray(mods) ? mods : [];
   for (const id of list) {
@@ -51,6 +51,7 @@ function gunWithMods(def, mods) {
     if (typeof p.弹速 === 'number') speed *= p.弹速;
     if (typeof p.换弹 === 'number') reload *= p.换弹;
     if (typeof p.拉栓 === 'number') bolt *= p.拉栓;
+    if (typeof p.后坐力 === 'number') rec *= p.后坐力;
     if (typeof p.弹匣容量 === 'number') cap += p.弹匣容量;
   }
   if (typeof def.散布 === 'number') out.散布 = def.散布 * spread;
@@ -60,6 +61,7 @@ function gunWithMods(def, mods) {
   if (typeof def.弹匣容量 === 'number') out.弹匣容量 = Math.max(1, Math.round(cap));
   out.换弹时间 = (typeof def.换弹时间 === 'number' ? def.换弹时间 : RELOAD_TIME) * reload;
   if (typeof def.拉栓 === 'number') out.拉栓 = def.拉栓 * bolt;
+  out.后坐力 = Math.max(0, (typeof def.后坐力 === 'number' ? def.后坐力 : 1) * rec);
   out._mods = list.slice();
   return out;
 }

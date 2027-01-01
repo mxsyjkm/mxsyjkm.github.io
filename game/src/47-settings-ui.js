@@ -143,9 +143,9 @@ function renderSettingsPanel() {
   box.appendChild(el('div', 'savebar')).appendChild(def);
 
   box.appendChild(el('h2', 'sec', '存档'));
-  const reset = el('button', 'btn sell small', '重置存档（清空资金 / 仓库 / 战绩）');
+  const reset = el('button', 'btn sell small', '重置存档（清空资金 / 等级 / 联络人 / 仓库 / 战绩）');
   reset.onclick = () => {
-    if (!confirm('重置存档会清空资金、仓库和战绩，确定吗？')) return;
+    if (!confirm('重置存档会清空资金、等级、联络人好感、仓库和战绩，确定吗？')) return;
     Save.reset();
     initGrids();
     App.selected = null;

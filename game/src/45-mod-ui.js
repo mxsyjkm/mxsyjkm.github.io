@@ -63,7 +63,8 @@ function renderModPanel(target) {
 
   box.appendChild(el('div', 'hintline',
     `伤害 ${st.伤害} · 射速 ${Math.round(st.射速)} · 弹匣 ${st.弹匣容量} · ` +
-    `散布 ${(+st.散布).toFixed(3)} · 弹速 ${Math.round(st.弹速)}`));
+    `散布 ${(+st.散布).toFixed(3)} · 弹速 ${Math.round(st.弹速)} · ` +
+    `后坐力 ${(+st.后坐力).toFixed(1)}`));
 
   const types = ['瞄具', '枪口', '握把', '弹匣', '枪托', '枪机'];
   for (const type of types) {

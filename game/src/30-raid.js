@@ -16,6 +16,10 @@ const EXTRACT_TIME = 3.0;
 const RELOAD_TIME = 1.6;
 const PICKUP_RANGE = 42;
 const MINI_W = 104;
+/* 后坐力：每发累积的角度（度），连射时转成额外散布，停火后自动恢复 */
+const RECOIL_MAX = 8;
+const RECOIL_SPREAD = 0.5;
+const RECOIL_DECAY = 7;
 
 function shade(hex, k) {
   let h = (hex || '#222222').replace('#', '');
@@ -51,6 +55,7 @@ function buildWorld(def) {
     grenades: [], blasts: [],
     locks: [],
     time: def.时长 || 240, kills: 0, prog: 0, hurt: 0, cd: 0, muzzle: 0, over: false,
+    recoil: 0, shake: 0,
     gun: {}, mag: 0, magCap: 1, cal: '', reloading: 0, noAmmo: 0,
     magQ: [], magQByGun: {}, healing: null,
     player: {
@@ -167,7 +172,9 @@ function spawnEnemies(w) {
       w.enemies.push({
         def: def, x: pos.x, y: pos.y, r: def.体型 || 12, hp: def.血量, maxhp: def.血量,
         ang: 0, cd: rand(0, 0.8), t: rand(0, 1.5), dir: rand(0, 6.28),
-        moving: false, alert: false, hurt: 0, walk: 0, aiming: 0, burn: 0, burnDps: 0
+        moving: false, alert: false, hurt: 0, walk: 0, aiming: 0, burn: 0, burnDps: 0,
+        armor: (typeof def.护甲 === 'number' ? def.护甲 : 0),
+        maxArmor: (typeof def.护甲 === 'number' ? def.护甲 : 0)
       });
     }
   }
@@ -177,6 +184,8 @@ function spawnEnemies(w) {
 function startRaid(mapId) {
   const base = Maps[mapId];
   if (!base) return toast('地图不存在');
+  const need = mapRequireLevel(base);
+  if (levelNumber() < need) return toast('等级不足，Lv.' + need + ' 解锁 ' + base.名称);
   /* 随机地图：每局现场生成一张新的（房间 / 箱子 / 敌人 / 撤离点都随机） */
   const def = base.随机生成 ? genRandomMapDef(base) : base;
   if (!activeGunId()) return toast('先装备一把武器再出发');
@@ -238,6 +247,12 @@ function raidLoop(ts) {
   if (Raid.on) Raid.raf = requestAnimationFrame(raidLoop);
 }
 
+function raidExpGain(w, kind, value) {
+  let xp = 10 + Math.max(0, w.kills || 0) * 5;
+  if (kind === 'extract') xp += 25 + Math.min(150, Math.floor((value || 0) / 400));
+  return xp;
+}
+
 function endRaid(kind) {
   const w = Raid.world;
   if (!w || w.over) return;
@@ -254,25 +269,29 @@ function endRaid(kind) {
   }
   const lines = [];
   const elapsed = Math.max(0, Math.round((w.def.时长 || 240) - Math.max(0, w.time)));
+  let title = '', sub = '', worth = 0;
 
   if (kind === 'extract') {
     s.extracts++;
     const v = Grids.bag.items.reduce((a, it) => a + itemPrice(it), 0);
     const pv = Grids.pouch ? Grids.pouch.items.reduce((a, it) => a + itemPrice(it), 0) : 0;
+    worth = v + pv;
     pushHistory({
       时间: Date.now(), 地图: w.def.名称 || '未知区域', 结果: '撤离成功',
-      击杀: w.kills, 用时: elapsed, 价值: v + pv,
+      击杀: w.kills, 用时: elapsed, 价值: worth,
       件数: Grids.bag.items.length + (Grids.pouch ? Grids.pouch.items.length : 0)
     });
     lines.push(`<div class="up">撤离成功，击杀 ${w.kills} 人，带回 ${Grids.bag.items.length} 件物资</div>`);
-    lines.push(`<div>本次物资估值 ${money(v + pv)}</div>`);
-    showResult('撤离成功', '安全回到避难所，东西都在背包里。', lines);
+    lines.push(`<div>本次物资估值 ${money(worth)}</div>`);
+    title = '撤离成功';
+    sub = '安全回到避难所，东西都在背包里。';
   } else {
     s.deaths++;
     const lost = Grids.bag.items.slice();
     if (Grids.pouch) lost.push.apply(lost, Grids.pouch.items);
     Grids.bag.items = [];
     if (Grids.pouch) Grids.pouch.items = [];
+    worth = lost.reduce((a, it) => a + itemPrice(it), 0);
     if (lost.length) {
       lines.push(`<div class="down">丢失了 ${lost.length} 件物品：</div>`);
       for (const it of lost.slice(0, 14)) lines.push(`<div>· ${itemDef(it.id).图标} ${itemDef(it.id).名称}</div>`);
@@ -286,11 +305,38 @@ function endRaid(kind) {
       时间: Date.now(), 地图: w.def.名称 || '未知区域',
       结果: kind === 'timeout' ? '超时' : (kind === 'abandon' ? '主动放弃' : '阵亡'),
       击杀: w.kills, 用时: elapsed,
-      价值: lost.reduce((a, it) => a + itemPrice(it), 0), 件数: lost.length
+      价值: worth, 件数: lost.length
     });
-    showResult(kind === 'timeout' ? '撤离超时' : (kind === 'abandon' ? '放弃行动' : '阵亡'),
-      '人栽在这里了，背包里的东西全没了。仓库里的资产是安全的。', lines);
+    title = kind === 'timeout' ? '撤离超时' : (kind === 'abandon' ? '放弃行动' : '阵亡');
+    sub = '人栽在这里了，背包里的东西全没了。仓库里的资产是安全的。';
   }
+
+  /* 等级经验：出勤 + 击杀 + 撤离带回 */
+  const xp = raidExpGain(w, kind, worth);
+  const lv = addLevelExp(xp);
+  if (lv.before >= MAX_LEVEL) {
+    lines.push('<div class="up">已满级 Lv.' + MAX_LEVEL + '，经验不再累积</div>');
+  } else {
+    lines.push('<div class="up">经验 +' + xp + ' · Lv.' + lv.after +
+      (lv.after > lv.before ? '（升级！）' : '') + '</div>');
+    for (const u of lv.unlocked) {
+      lines.push(`<div class="up">🎉 新解锁：${u.类型}「${u.名称}」（Lv.${u.等级}）</div>`);
+    }
+    if (lv.maxed) lines.push('<div class="up">已达到当前满级 Lv.' + MAX_LEVEL + '</div>');
+  }
+
+  /* 联络人任务：一局结算一次 */
+  const finished = advanceContacts({
+    出勤: 1,
+    击杀: w.kills || 0,
+    撤离: kind === 'extract' ? 1 : 0,
+    带出价值: kind === 'extract' ? worth : 0
+  });
+  for (const f of finished) {
+    lines.push(`<div class="up">联络人任务可领取：${f.联系} · ${f.名称}（去「联络人」页领取好感）</div>`);
+  }
+
+  showResult(title, sub, lines);
   syncAndSave();
 }
 
@@ -344,6 +390,8 @@ function updRaid(dt) {
   if (w.time <= 0) return endRaid('timeout');
   if (w.hurt > 0) w.hurt = Math.max(0, w.hurt - dt * 1.6);
   if (w.muzzle > 0) w.muzzle -= dt;
+  if (w.shake > 0) w.shake = Math.max(0, w.shake - dt * 3.5);
+  if (w.recoil > 0) w.recoil = Math.max(0, w.recoil - dt * RECOIL_DECAY);
 
   /* 移动：摇杆优先，其次 WASD */
   const st = Raid.input.move;
@@ -392,7 +440,8 @@ function updRaid(dt) {
       w.cd = gun.拉栓 ? gun.拉栓 : 60 / (gun.射速 || 300);
       w.mag--;
       const pellets = Math.max(1, Math.round(gun.弹丸 || 1));
-      const spread = Math.max(0, (gun.散布 || 0.05) + (bt.散布 || 0));
+      const bloom = (w.recoil * RECOIL_SPREAD) * Math.PI / 180;
+      const spread = Math.max(0, (gun.散布 || 0.05) + (bt.散布 || 0) + bloom);
       const dmg = (gun.伤害 || 10) * (bt.伤害 || 1);
       const spd = (gun.弹速 || 700) * (bt.弹速 || 1);
       /* 霰弹枪一次打出多颗弹丸，每颗各自算散布 */
@@ -402,6 +451,10 @@ function updRaid(dt) {
           { 寿命: gun.子弹寿命, 爆炸半径: gun.爆炸半径, 爆炸伤害: gun.爆炸伤害, 品质: qName, 弹丸: pellets > 1 });
       }
       w.muzzle = 0.07;
+      /* 这一发打完后累加后坐力：连射越来越飘，停火慢慢恢复 */
+      const kick = Math.max(0, typeof gun.后坐力 === 'number' ? gun.后坐力 : 1);
+      w.recoil = Math.min(RECOIL_MAX, w.recoil + kick);
+      w.shake = Math.min(1, w.shake + kick * 0.07);
       playGunSound(gun);
       addFx(w, p.x + Math.cos(p.ang) * 20, p.y + Math.sin(p.ang) * 20, '#ffe6a0', 3);
       if (w.mag <= 0 && ammoLeft(w) > 0) tryReload(w);
@@ -553,11 +606,20 @@ function fireBullet(w, x, y, ang, speed, dmg, own, opts) {
   if (extra.品质) {
     b.q = extra.品质;
     const bt = bulletType(extra.品质);
+    b.pen = bt.穿甲 || 0;
     if (bt.灼烧) { b.burn = bt.灼烧; b.burnT = bt.灼烧时间 || 2; }
   }
   if (extra.弹丸) b.pellet = true;
   if (extra.狙击) b.sniper = true;
   w.bullets.push(b);
+}
+
+/* 护甲减伤：护甲 0~1，穿甲 0~1 抵消部分护甲 */
+function enemyArmorFactor(e, pen) {
+  const armor = e ? (typeof e.armor === 'number' ? e.armor
+    : (e.def && typeof e.def.护甲 === 'number' ? e.def.护甲 : 0)) : 0;
+  const p = clamp(typeof pen === 'number' ? pen : 0, 0, 1);
+  return Math.max(0.05, 1 - armor * (1 - p));
 }
 
 function updBullets(w, dt) {
@@ -593,7 +655,8 @@ function updBullets(w, dt) {
         for (const e of w.enemies) {
           if (e._dead) continue;
           if (distXY(b.x, b.y, e.x, e.y) < e.r + 3) {
-            e.hp -= b.dmg;
+            const real = b.dmg * enemyArmorFactor(e, b.pen || 0);
+            e.hp -= real;
             e.hurt = 0.18;
             e.alert = true;
             if (b.burn) {
@@ -601,7 +664,7 @@ function updBullets(w, dt) {
               e.burnDps = Math.max(e.burnDps || 0, b.burn);
             }
             addFx(w, b.x, b.y, '#e06a5a', 5);
-            w.floaters.push({ x: e.x + rand(-6, 6), y: e.y - 16, txt: '-' + Math.round(b.dmg), life: 0.7, color: '#ffe08a' });
+            w.floaters.push({ x: e.x + rand(-6, 6), y: e.y - 16, txt: '-' + Math.round(real), life: 0.7, color: '#ffe08a' });
             if (e.hp <= 0) killEnemy(w, e);
             if (b.boomR) explodeAt(w, b.x, b.y, b.boomR, b.boom, b.own);
             dead = true;
@@ -634,7 +697,7 @@ function explodeAt(w, x, y, radius, dmg, own) {
     const d = distXY(x, y, e.x, e.y);
     if (d > radius + e.r) continue;
     const fall = clamp(1 - d / (radius + e.r), 0.4, 1);
-    const real = dmg * fall;
+    const real = dmg * fall * enemyArmorFactor(e, 0.35);
     e.hp -= real;
     e.hurt = 0.25;
     e.alert = true;
@@ -1376,7 +1439,10 @@ function drawRaid() {
   const T = w.T;
 
   ctx.save();
-  ctx.translate(cw / 2 - p.x * z, ch / 2 - p.y * z);
+  const sh = w.shake > 0 ? w.shake : 0;
+  const shx = sh ? (Math.random() - 0.5) * 9 * sh : 0;
+  const shy = sh ? (Math.random() - 0.5) * 9 * sh : 0;
+  ctx.translate(cw / 2 - p.x * z + shx, ch / 2 - p.y * z + shy);
   ctx.scale(z, z);
 
   const vx0 = p.x - cw / 2 / z, vx1 = p.x + cw / 2 / z;
@@ -1644,6 +1710,16 @@ function drawEnemy(ctx, e, w) {
   ctx.lineWidth = 2;
   ctx.strokeStyle = 'rgba(0,0,0,.45)';
   ctx.stroke();
+  /* 护甲：钢蓝色外圈 */
+  const ea = typeof e.armor === 'number' ? e.armor
+    : (e.def && typeof e.def.护甲 === 'number' ? e.def.护甲 : 0);
+  if (ea > 0) {
+    ctx.beginPath();
+    ctx.arc(0, 0, e.r + 3, 0, 6.2832);
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = 'rgba(140,180,255,.6)';
+    ctx.stroke();
+  }
   /* 肩/头盔 */
   ctx.beginPath();
   ctx.arc(e.r * 0.15, 0, e.r * 0.62, -1.2, 1.2);

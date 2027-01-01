@@ -55,10 +55,20 @@ let market = { 出售: [], 回收系数: 0.6 };
 try {
   market = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'market.json'), 'utf8'));
 } catch (e) { warns.push('没有可用的 data/market.json，黑市为空'); }
+let contacts = { 联络人: [] };
+try {
+  contacts = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'contacts.json'), 'utf8'));
+} catch (e) { errors.push('data/contacts.json 读取失败：' + e.message); }
+let changelog = { 当前版本: '1.6.0', 日志: [] };
+try {
+  changelog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'changelog.json'), 'utf8'));
+} catch (e) { errors.push('data/changelog.json 读取失败：' + e.message); }
 
 /* ---------- 校验 ---------- */
 const itemIds = new Set();
 const BULLET_QUALITIES = new Set(['锈蚀', '普通', '精致', '完美', '燃烧']);
+const MAX_LEVEL = 30;
+const CONTACT_TASK_TYPES = new Set(['击杀', '撤离', '出勤', '带出价值']);
 for (const it of items) {
   if (!it.id) { errors.push(`items 里有一个没有 id 的条目：${it.名称}`); continue; }
   if (itemIds.has(it.id)) errors.push(`物品 id 重复：${it.id}`);
@@ -80,6 +90,15 @@ for (const it of items) {
   if (it.类别 === '医疗' && it.使用时间 != null &&
       !(typeof it.使用时间 === 'number' && it.使用时间 > 0)) {
     warns.push(`医疗 ${it.id} 的 使用时间 应是正数（秒）`);
+  }
+  if (it.类别 === '武器' && it.后坐力 == null) {
+    warns.push(`武器 ${it.id} 没有 后坐力（会按 1 处理）`);
+  } else if (it.后坐力 != null && !(typeof it.后坐力 === 'number' && it.后坐力 >= 0)) {
+    warns.push(`物品 ${it.id} 的 后坐力 应是非负数`);
+  }
+  if (it.需求等级 != null &&
+      (!Number.isInteger(it.需求等级) || it.需求等级 < 1 || it.需求等级 > MAX_LEVEL)) {
+    warns.push(`物品 ${it.id} 的 需求等级 应是 1~${MAX_LEVEL} 的整数`);
   }
 }
 
@@ -117,12 +136,55 @@ for (const e of enemies) {
   if (e.瞄准时间 != null && !(typeof e.瞄准时间 === 'number' && e.瞄准时间 > 0)) {
     warns.push(`敌人 ${e.id} 的 瞄准时间 应是正数（秒）`);
   }
+  if (e.护甲 == null) {
+    warns.push(`敌人 ${e.id} 没有 护甲（会按 0 处理）`);
+  } else if (!(typeof e.护甲 === 'number' && e.护甲 >= 0 && e.护甲 <= 1)) {
+    warns.push(`敌人 ${e.id} 的 护甲 应是 0~1 的减伤比例`);
+  }
 }
 for (const o of (market.出售 || [])) {
   if (!itemIds.has(o.物品)) errors.push(`黑市引用了不存在的物品：${o.物品}`);
 }
+if (market.类别回收系数 && typeof market.类别回收系数 === 'object') {
+  for (const k in market.类别回收系数) {
+    const v = market.类别回收系数[k];
+    if (!(typeof v === 'number' && v > 0 && v <= 1)) {
+      warns.push(`黑市 类别回收系数.${k} 应是 0~1 之间的小数`);
+    }
+  }
+}
+/* 联络人 / 更新日志 */
+const contactIds = new Set();
+for (const c of (contacts.联络人 || [])) {
+  if (!c.id) { errors.push('联络人缺少 id'); continue; }
+  if (contactIds.has(c.id)) errors.push(`联络人 id 重复：${c.id}`);
+  contactIds.add(c.id);
+  const taskIds = new Set();
+  for (const t of (c.任务 || [])) {
+    if (!t.id) { errors.push(`联络人 ${c.id} 有任务缺少 id`); continue; }
+    if (taskIds.has(t.id)) errors.push(`联络人 ${c.id} 的任务 id 重复：${t.id}`);
+    taskIds.add(t.id);
+    if (!CONTACT_TASK_TYPES.has(t.类型)) {
+      errors.push(`联络人 ${c.id} 的任务 ${t.id} 类型无效：${t.类型}`);
+    }
+    if (!(Number.isInteger(t.目标) && t.目标 > 0)) {
+      warns.push(`联络人 ${c.id} 的任务 ${t.id} 目标 应是正整数`);
+    }
+  }
+  for (const o of (c.商品 || [])) {
+    if (!itemIds.has(o.物品)) errors.push(`联络人 ${c.id} 的商品引用了不存在的物品：${o.物品}`);
+    if (typeof o.价格 !== 'number') warns.push(`联络人 ${c.id} 的商品 ${o.物品} 没有数字价格`);
+  }
+}
+if (!changelog || typeof changelog.当前版本 !== 'string' || !changelog.当前版本) {
+  warns.push('data/changelog.json 缺少 当前版本');
+}
 
 for (const m of maps) {
+  if (m.需求等级 != null &&
+      (!Number.isInteger(m.需求等级) || m.需求等级 < 1 || m.需求等级 > MAX_LEVEL)) {
+    warns.push(`地图 ${m.id} 的 需求等级 应是 1~${MAX_LEVEL} 的整数`);
+  }
   if (m.随机生成) {
     if (!Array.isArray(m.尺寸) || m.尺寸.length !== 2) {
       errors.push(`随机地图 ${m.id} 的 尺寸 必须是 [宽,高]`);
@@ -262,6 +324,7 @@ function loadKey() {
 }
 const dataJSON = JSON.stringify({
   items: items, enemies: enemies, loot: loot, maps: maps, market: market,
+  contacts: contacts, changelog: changelog,
   audio: audioAssets, textures: textureAssets
 });
 
@@ -281,7 +344,7 @@ const outPath = process.argv[2] || path.join(ROOT, 'game.html');
 fs.writeFileSync(outPath, out);
 
 console.log(`\n✅ 打包完成：${outPath}`);
-console.log(`   物品 ${items.length} · 敌人 ${enemies.length} · 掉落表 ${loot.length} · 地图 ${maps.length} · 商品 ${(market.出售 || []).length}`);
+console.log(`   物品 ${items.length} · 敌人 ${enemies.length} · 掉落表 ${loot.length} · 地图 ${maps.length} · 商品 ${(market.出售 || []).length} · 联络人 ${(contacts.联络人 || []).length}`);
 console.log(`   音效 ${Object.keys(audioAssets).length} · 贴图 ${Object.keys(textureAssets).length}`);
 console.log(`   存档密码：${keyInfo.from}${keyInfo.generated ? '（新生成）' : ''}`);
 console.log(`   文件大小 ${(out.length / 1024).toFixed(1)} KB`);

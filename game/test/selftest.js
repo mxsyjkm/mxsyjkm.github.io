@@ -122,7 +122,13 @@ vm.runInContext(`
     throwGrenadeFromItem, tryDoubleMove, countGrenades, preloadTextures,
     Settings, keyToAction, actionKey, genRandomMapDef, startHeal, findBestMed,
     finishHeal, cancelHeal, bulletType, lineClear, updEnemies, renderHistory,
-    openSettingsPanel, closeSettingsPanel, DEFAULT_SETTINGS
+    openSettingsPanel, closeSettingsPanel, DEFAULT_SETTINGS,
+    MAX_LEVEL, GAME_VERSION, Changelog, ContactDefs, Contacts,
+    expNeed, levelNumber, levelProgress, addLevelExp, levelUnlockEntries,
+    mapRequireLevel, itemRequireLevel, contactState, contactMaxFavor,
+    advanceContacts, claimContactTask, sellPrice, categorySellRate,
+    enemyArmorFactor, openChangelogPanel, openLevelPanel, closeInfoPanel,
+    renderContacts, buyContactOffer, raidExpGain
   };
 `, ctx);
 const T = ctx.T;
@@ -670,6 +676,10 @@ ok(reloaded.equipped.gun2 === 'ak74', '双枪位存下来了', reloaded.equipped
     '本局撤离点是候选之一');
   const fw = T.buildWorld(T.Maps.factory);
   ok(fw.extractCandidates.length >= 2, '固定地图也有多个撤离候选');
+  T.Save.data.level = 1; T.Save.data.exp = 0;
+  T.startRaid('random');
+  ok(T.Raid.world === null || !T.Raid.on, '随机区域 6 级前不能进入');
+  T.Save.data.level = 6; T.Save.data.exp = 0;
   T.startRaid('random');
   ok(T.Raid.on && !!T.Raid.world && T.Raid.world.extractCandidates.length >= 2, '能直接开始随机地图');
   ok(T.Raid.world.crates.length > 0 && T.Raid.world.enemies.length > 0, '随机地图有箱子和敌人');
@@ -705,6 +715,176 @@ ok(reloaded.equipped.gun2 === 'ak74', '双枪位存下来了', reloaded.equipped
   ok(!!allSet.find(e => (e.className || '') === 'keylist'), '设置面板渲染键位列表');
   ok(!!allSet.find(e => (e.className || '') === 'set-row'), '设置面板有设置项');
   T.closeSettingsPanel();
+
+  step('1.6.0 版本 / 更新日志');
+  ok(T.GAME_VERSION === '1.6.0', '当前版本为 1.6.0', T.GAME_VERSION);
+  ok(T.Changelog && T.Changelog.日志 && T.Changelog.日志[0].版本 === '1.6.0',
+    '更新日志里有 1.6.0 条目');
+  ok(T.Changelog.日志[0].内容.length >= 5, '更新日志内容完整', T.Changelog.日志[0].内容.length);
+  T.App.page = 'home';
+  T.renderShelter();
+  const allHome = walk(doc.querySelector('#shelter'), []);
+  const logBanner = allHome.find(e => e.className === 'logbanner');
+  ok(!!logBanner && typeof logBanner.onclick === 'function', '避难所有可点击的更新日志入口');
+  const topbarEl = allHome.find(e => e.className === 'topbar');
+  ok(!!topbarEl && topbarEl.innerHTML.indexOf('btncontacts') >= 0 &&
+    topbarEl.innerHTML.indexOf('btnlevel') >= 0, '顶栏有联络人和等级按钮');
+  if (logBanner) logBanner.onclick();
+  const logModal = walk(doc.querySelector('#modal'), []);
+  ok(!!logModal.find(e => e.className === 'log-item'), '点击更新日志会显示 1.6.0 内容');
+  T.closeInfoPanel();
+
+  step('联络人 / 完美弹');
+  ok(T.ContactDefs.length === 2, '有两位联络人', T.ContactDefs.length);
+  const perfectIds = ['ammo_9mm_perfect', 'ammo_545_perfect', 'ammo_556_perfect',
+    'ammo_762_perfect', 'ammo_12_perfect'];
+  const marketIds = (T.Market.出售 || []).map(o => o.物品);
+  ok(perfectIds.every(id => marketIds.indexOf(id) < 0), '完美弹不在黑市出售');
+  const contactOffers = [];
+  for (const c of T.ContactDefs) for (const o of (c.商品 || [])) contactOffers.push(o);
+  ok(perfectIds.every(id => contactOffers.some(o => o.物品 === id)),
+    '五种完美弹都能从联络人处买到');
+  const oldPerfectPrice = {
+    ammo_9mm_perfect: 862, ammo_545_perfect: 1601, ammo_556_perfect: 1949,
+    ammo_762_perfect: 2873, ammo_12_perfect: 2257
+  };
+  ok(contactOffers.filter(o => perfectIds.indexOf(o.物品) >= 0)
+    .every(o => o.价格 > oldPerfectPrice[o.物品]), '完美弹售价相比旧黑市值略有提高');
+  T.App.page = 'contacts';
+  T.renderShelter();
+  const allContacts = walk(doc.querySelector('#shelter'), []);
+  ok(!!allContacts.find(e => (e.className || '').indexOf('contact-card') === 0), '联络人页面能渲染');
+  ok(!!allContacts.find(e => (e.className || '').indexOf('task-row') === 0), '联络人页面有委托任务');
+  ok(!!allContacts.find(e => (e.className || '').indexOf('contact-offer') === 0), '联络人页面有专属商品');
+  T.App.page = 'home';
+  const stL = T.contactState('laok');
+  stL.favor = 0;
+  for (const k in stL.tasks) { stL.tasks[k].progress = 0; stL.tasks[k].done = false; stL.tasks[k].claimed = false; }
+  T.Save.data.money = 50000;
+  const laokOffer = T.ContactDefs[0].商品[0];
+  const moneyBeforeFavor = T.Save.data.money;
+  T.buyContactOffer('laok', laokOffer);
+  ok(T.Save.data.money === moneyBeforeFavor, '好感不足时不能买完美弹');
+  const laokTask = T.ContactDefs[0].任务[0];
+  stL.tasks[laokTask.id].progress = laokTask.目标;
+  stL.tasks[laokTask.id].done = true;
+  const favorBefore = stL.favor;
+  const moneyBeforeClaim = T.Save.data.money;
+  ok(T.claimContactTask('laok', laokTask.id) === true, '可以领取已完成的任务');
+  ok(stL.favor === favorBefore + (laokTask.好感 || 0), '任务提升好感度', stL.favor);
+  ok(T.Save.data.money === moneyBeforeClaim + (laokTask.奖励 || 0), '任务赏金到账', T.Save.data.money);
+  ok(T.claimContactTask('laok', laokTask.id) === false, '同一个任务不能重复领取');
+  T.Grids.stash.items.slice().forEach(x => T.Grids.stash.remove(x));
+  T.Save.data.money = 50000;
+  const moneyBeforeOffer = T.Save.data.money;
+  T.buyContactOffer('laok', laokOffer);
+  ok(T.Save.data.money === moneyBeforeOffer - laokOffer.价格 &&
+    T.Grids.stash.items.some(x => x.id === laokOffer.物品), '好感足够后能买完美弹');
+  const stA = T.contactState('azhen');
+  const azhenTask = T.ContactDefs[1].任务[0];
+  stA.tasks[azhenTask.id].progress = 0;
+  stA.tasks[azhenTask.id].done = false;
+  stA.tasks[azhenTask.id].claimed = false;
+  T.advanceContacts({ 出勤: 1 });
+  ok(stA.tasks[azhenTask.id].progress === 1, '联络人任务会按行动结算推进',
+    stA.tasks[azhenTask.id].progress);
+
+  step('武器回收价');
+  ok(T.categorySellRate('武器') < T.categorySellRate('医疗'), '武器回收系数低于其他物品',
+    [T.categorySellRate('武器'), T.categorySellRate('医疗')]);
+  const akSellItem = T.mkItem('ak74');
+  ok(T.sellPrice(akSellItem) < Math.round(T.itemPrice(akSellItem) * 0.62),
+    '卖武器比旧回收价低');
+
+  step('等级系统 / Boss 与保险箱门槛');
+  ok(T.MAX_LEVEL === 30, '等级上限 30');
+  ok(T.expNeed(1) === 80 && T.expNeed(30) === 0, '等级经验曲线', [T.expNeed(1), T.expNeed(30)]);
+  T.Save.data.level = 1; T.Save.data.exp = 0;
+  const lvRes = T.addLevelExp(500);
+  ok(T.levelNumber() === 5 && lvRes.after === 5, '500 经验升到 Lv.5', T.levelNumber());
+  ok(lvRes.unlocked.some(u => u.等级 === 5 && u.类型 === '地图'), '升级会提示 Lv.5 解锁项');
+  ok(T.raidExpGain({ kills: 4 }, 'extract', 8000) > T.raidExpGain({ kills: 4 }, 'dead', 0),
+    '成功撤离比阵亡经验多');
+  if (T.Raid.world) T.leaveRaid();
+  T.Save.data.level = 1; T.Save.data.exp = 0;
+  T.startRaid('factory_boss');
+  ok(T.Raid.world === null || !T.Raid.on, 'Lv.5 前不能进入 Boss 战');
+  T.Save.data.level = 5; T.Save.data.exp = 0;
+  T.startRaid('factory_boss');
+  ok(T.Raid.on && !!T.Raid.world, 'Lv.5 解锁 Boss 战');
+  T.leaveRaid();
+  T.openLevelPanel();
+  const lvlModal = walk(doc.querySelector('#modal'), []);
+  ok(!!lvlModal.find(e => (e.className || '').indexOf('lvl-unlock') === 0), '等级面板显示解锁列表');
+  T.closeInfoPanel();
+  T.Save.data.money = 100000;
+  T.Grids.stash.items.slice().forEach(x => T.Grids.stash.remove(x));
+  T.Save.data.level = 5; T.Save.data.exp = 0;
+  T.buyItem('safe_large', 60000);
+  ok(T.Grids.stash.items.filter(x => x.id === 'safe_large').length === 0, 'Lv.5 不能买大型保险箱');
+  T.Save.data.level = 6;
+  T.buyItem('safe_large', 60000);
+  ok(T.Grids.stash.items.filter(x => x.id === 'safe_large').length === 1, 'Lv.6 解锁大型保险箱');
+  T.Save.data.level = 30; T.Save.data.exp = 99;
+  T.Save.normalize(T.Save.data);
+  ok(T.levelNumber() === 30 && T.Save.data.exp === 0, '满级 30 不再累积经验');
+
+  step('武器后坐力');
+  let allRecoil = true;
+  for (const id in T.Items) {
+    if (T.Items[id].类别 === '武器' && !(T.Items[id].后坐力 > 0)) allRecoil = false;
+  }
+  ok(allRecoil, '所有武器都有后坐力数值');
+  const akRec = T.gunWithMods(T.Items.ak74, []).后坐力;
+  const akRecMod = T.gunWithMods(T.Items.ak74, ['att_compensator']).后坐力;
+  ok(akRec > 0 && akRecMod < akRec, '制退器能降低后坐力', [akRec, akRecMod]);
+  T.startRaid('factory');
+  const Wrec = T.Raid.world;
+  Wrec.enemies.length = 0;
+  Wrec.bullets.length = 0;
+  Wrec.gun = T.gunWithMods(T.Items.ak74, []);
+  Wrec.magCap = 30; Wrec.mag = 30; Wrec.cal = '5.45';
+  Wrec.magQ = new Array(30).fill('普通');
+  Wrec.cd = 0; Wrec.healing = null; Wrec.reloading = 0;
+  T.Raid.input.aim = { x: 1, y: 0 }; T.Raid.input.firing = true;
+  for (let i = 0; i < 30; i++) T.updRaid(1 / 60);
+  T.Raid.input.firing = false;
+  ok(Wrec.recoil > 0, '连续射击会累积后坐力', Wrec.recoil);
+  const recNow = Wrec.recoil;
+  for (let i = 0; i < 60; i++) T.updRaid(1 / 60);
+  ok(Wrec.recoil < recNow, '停火后后坐力会恢复', [recNow, Wrec.recoil]);
+  T.leaveRaid();
+
+  step('敌人护甲 / 完美弹穿甲');
+  ok(T.Enemies.heavy.护甲 > T.Enemies.scav.护甲, '重装兵护甲高于拾荒者',
+    [T.Enemies.heavy.护甲, T.Enemies.scav.护甲]);
+  ok(T.bulletType('完美').穿甲 > T.bulletType('普通').穿甲, '完美弹有高穿甲');
+  ok(T.enemyArmorFactor({ armor: 0.5 }, 0) < T.enemyArmorFactor({ armor: 0.5 }, 0.85),
+    '穿甲能抵消护甲减伤');
+  T.startRaid('factory');
+  const Warm = T.Raid.world;
+  Warm.enemies.length = 0;
+  Warm.bullets.length = 0;
+  const mkArmorT = hp => ({
+    def: { 名称: '靶子', 掉落: 'loot_scav', 奖励箱尺寸: [5, 4], 护甲: 0.5 },
+    x: Warm.player.x + 80, y: Warm.player.y, r: 12, hp: hp, maxhp: hp,
+    ang: 0, cd: 9, t: 9, dir: 0, walk: 0, alert: false, hurt: 0, aiming: 0,
+    armor: 0.5, maxArmor: 0.5
+  });
+  const na = mkArmorT(1000);
+  Warm.enemies.push(na);
+  T.fireBullet(Warm, na.x - 10, na.y, 0, 500, 100, 'p', { 品质: '普通' });
+  T.updBullets(Warm, 1 / 60);
+  const normalDmg = 1000 - na.hp;
+  Warm.enemies.length = 0; Warm.bullets.length = 0;
+  const pa = mkArmorT(1000);
+  Warm.enemies.push(pa);
+  T.fireBullet(Warm, pa.x - 10, pa.y, 0, 500, 100, 'p', { 品质: '完美' });
+  T.updBullets(Warm, 1 / 60);
+  const perfectDmg = 1000 - pa.hp;
+  ok(perfectDmg > normalDmg + 20, '打有护甲敌人时完美弹伤害明显更高',
+    [normalDmg, perfectDmg]);
+  T.leaveRaid();
 
   step('存档导出 / 导入');
   const sample = new TextEncoder().encode(JSON.stringify({ hello: '世界', n: 42 }));

@@ -287,6 +287,9 @@ function sellSelected() {
 }
 
 function buyItem(id, price) {
+  const d = itemDef(id);
+  const need = itemRequireLevel(d);
+  if (need > levelNumber()) return toast('等级不足，Lv.' + need + ' 解锁 ' + d.名称);
   if (Save.data.money < price) return toast('资金不足');
   const it = mkItem(id);
   if (!Grids.stash.addAuto(it)) return toast('仓库放不下了，先整理一下');
@@ -368,6 +371,8 @@ function switchGun(slot) {
 
 function equipItem(g, it) {
   const d = itemDef(it.id);
+  const need = itemRequireLevel(d);
+  if (need > levelNumber()) return toast('等级不足，Lv.' + need + ' 解锁 ' + d.名称);
   const slots = slotOfItem(d);
   if (!slots) return toast('这个不能装备');
   const eq = Save.data.equipped;

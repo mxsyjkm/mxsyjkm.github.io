@@ -95,20 +95,33 @@ function renderShelter() {
   root.innerHTML = '';
   if (App.page === 'market') { renderMarket(root); return; }
   if (App.page === 'history') { renderHistory(root); return; }
+  if (App.page === 'contacts') { renderContacts(root); return; }
 
   const s = Save.data.stats;
+  const lvInfo = levelProgress();
+  const lvPct = lvInfo.need ? Math.round(100 * lvInfo.exp / lvInfo.need) : 100;
+  const lvText = lvInfo.need ? (lvInfo.exp + '/' + lvInfo.need) : '满级';
   const top = el('div', 'topbar');
   top.innerHTML =
     `<div class="tb-left">` +
     `<div class="money">${money(Save.data.money)}<small>可用资金</small></div>` +
-    `<div class="stats">撤离 ${s.extracts} · 阵亡 ${s.deaths} · 击杀 ${s.kills} · 出勤 ${s.raids}</div>` +
+    `<div class="stats">撤离 ${s.extracts} · 阵亡 ${s.deaths} · 击杀 ${s.kills} · 出勤 ${s.raids} · v${GAME_VERSION}</div>` +
+    `<button class="lvlchip" id="btnlevel" title="查看等级与解锁">` +
+    `<span>Lv.${lvInfo.level}</span><i class="lvlbar"><b style="width:${lvPct}%"></b></i><em>${lvText}</em>` +
+    `</button>` +
     `</div>` +
     `<div class="tb-right">` +
+    `<button class="btn" id="btncontacts">联络人</button>` +
     `<button class="btn buy" id="btnmarket">黑市</button>` +
     `<button class="btn" id="btnhistory">历史</button>` +
     `<button class="btn" id="btnsettings">设置</button>` +
     `</div>`;
   root.appendChild(top);
+
+  const logbanner = el('button', 'logbanner',
+    `<b>📜 v${GAME_VERSION} 更新日志</b><span>联络人 · 等级 · 后坐力 · 护甲 → 点这里看改了什么</span>`);
+  logbanner.onclick = () => openChangelogPanel();
+  root.appendChild(logbanner);
 
   /* 存档导入 / 导出 */
   const savebar = el('div', 'savebar');
@@ -143,17 +156,25 @@ function renderShelter() {
   if (!mapIds.length) maps.appendChild(el('div', 'hintline', '还没有地图数据，去 data/maps/ 里加一个。'));
   for (const id of mapIds) {
     const m = Maps[id];
+    const needLv = mapRequireLevel(m);
+    const locked = levelNumber() < needLv;
     /* 随机地图：卡片里给一张示例布局，真正开始时会重新生成 */
-    const mv = m.随机生成 ? genRandomMapDef(m) : m;
-    const expanded = App.mapSel === id;
-    const card = el('div', 'mapcard' + (expanded ? ' open' : ''));
+    const mv = locked ? m : (m.随机生成 ? genRandomMapDef(m) : m);
+    const expanded = !locked && App.mapSel === id;
+    const card = el('div', 'mapcard' + (expanded ? ' open' : '') + (locked ? ' locked' : ''));
     const head = el('button', 'mapbtn');
     head.innerHTML =
-      `<div class="mp-ic">${m.随机生成 ? '🎲' : (m.尺寸[0] > 80 ? '🗺️' : '🧭')}</div>` +
+      `<div class="mp-ic">${locked ? '🔒' : (m.随机生成 ? '🎲' : (m.尺寸[0] > 80 ? '🗺️' : '🧭'))}</div>` +
       `<div class="mp-main"><div class="mn">${m.名称}</div>` +
-      `<div class="md">${m.难度 || ''} · ${m.提示 || ''}</div></div>` +
-      `<div class="go">${expanded ? '收起' : '详情 ▸'}</div>`;
-    head.onclick = () => { App.mapSel = expanded ? null : id; App.selected = null; renderShelter(); };
+      `<div class="md">${m.难度 || ''} · ${m.提示 || ''}` +
+      (locked ? ` · <span class="locktx">Lv.${needLv} 解锁</span>` : '') + `</div></div>` +
+      `<div class="go${locked ? ' locked' : ''}">${locked ? 'Lv.' + needLv + ' 解锁' : (expanded ? '收起' : '详情 ▸')}</div>`;
+    head.onclick = () => {
+      if (locked) return toast('等级不足，Lv.' + needLv + ' 解锁 ' + m.名称);
+      App.mapSel = expanded ? null : id;
+      App.selected = null;
+      renderShelter();
+    };
     card.appendChild(head);
 
     if (expanded) {
@@ -212,6 +233,10 @@ function renderShelter() {
     '点仓库或背包里的物品 → 底部出现操作按钮（装备 / 卖出 / 移动）。<br>' +
     '加内容：往 data/ 里丢新的 json，再跑一次 node build.js。'));
 
+  const ct = $('#btncontacts');
+  if (ct) ct.onclick = () => { App.page = 'contacts'; App.selected = null; renderShelter(); renderActions(); };
+  const lvb = $('#btnlevel');
+  if (lvb) lvb.onclick = () => openLevelPanel();
   const mk = $('#btnmarket');
   if (mk) mk.onclick = () => { App.page = 'market'; App.selected = null; renderShelter(); renderActions(); };
   const hb = $('#btnhistory');
@@ -224,7 +249,8 @@ function renderMarket(root) {
   const top = el('div', 'topbar');
   top.innerHTML =
     `<div class="tb-left"><div class="money">${money(Save.data.money)}<small>可用资金</small></div>` +
-    `<div class="stats">黑市 · 买入价 / 卖出回收 ${Math.round((Market.回收系数 || 0.6) * 100)}%</div></div>` +
+    `<div class="stats">黑市 · 卖出回收 ${Math.round((Market.回收系数 || 0.62) * 100)}%` +
+    `（武器 ${Math.round(categorySellRate('武器') * 100)}%）</div></div>` +
     `<div class="tb-right"><button class="btn" id="btnback">← 返回</button></div>`;
   root.appendChild(top);
 
@@ -261,19 +287,25 @@ function renderMarket(root) {
   for (const o of shown) {
     const d = Items[o.物品];
     const tex = itemTexture(d);
-    const row = el('div', 'mk-row');
+    const needLv = itemRequireLevel(d);
+    const locked = needLv > levelNumber();
+    const row = el('div', 'mk-row' + (locked ? ' locked' : ''));
     row.innerHTML =
       `<div class="mk-ic">${tex ? `<img class="mk-tex" src="${tex}" alt="">` : (d.图标 || '📦')}</div>` +
-      `<div class="mk-nm">${d.名称}<span>${d.类别} · ${d.尺寸[0]}×${d.尺寸[1]} · 回收 ${money(Math.round(o.价格 * (Market.回收系数 || 0.6)))}</span></div>` +
+      `<div class="mk-nm">${d.名称}<span>${d.类别} · ${d.尺寸[0]}×${d.尺寸[1]} · 回收 ${money(sellPrice(mkItem(o.物品)))}` +
+      (locked ? ` · Lv.${needLv} 解锁` : '') + `</span></div>` +
       `<div class="mk-pr">${money(o.价格)}</div>`;
-    const btn = el('button', 'btn buy ' + (Save.data.money < o.价格 ? 'off' : ''), '买入');
+    const btn = el('button', 'btn buy ' + (Save.data.money < o.价格 ? 'off' : '') + (locked ? ' off' : ''),
+      locked ? 'Lv.' + needLv + ' 解锁' : '买入');
+    btn.disabled = locked;
     btn.onclick = () => buyItem(o.物品, o.价格);
     row.appendChild(btn);
     list.appendChild(row);
   }
   if (!shown.length) list.appendChild(el('div', 'hintline', '这个分类暂时没有货。'));
   root.appendChild(list);
-  root.appendChild(el('div', 'hintline', '卖出请回主界面：点仓库或背包里的物品，底部有「卖出」。'));
+  root.appendChild(el('div', 'hintline',
+    '卖出请回主界面：点仓库或背包里的物品，底部有「卖出」。完美弹只在「联络人」页出售。'));
 
   const back = $('#btnback');
   if (back) back.onclick = () => { App.page = 'home'; App.selected = null; renderShelter(); renderActions(); };
