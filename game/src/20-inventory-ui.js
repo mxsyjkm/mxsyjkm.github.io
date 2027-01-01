@@ -242,6 +242,37 @@ function quickMove(src, it, dst) {
   else toast(gridLabel(dst.id) + ' 放不下了');
 }
 
+/* 快捷键：仓库 ↔ 背包，把当前选中的物品挪到另一边 */
+function quickMoveSelectedToOpposite() {
+  const cur = selectedItem();
+  if (!cur) return toast('先点选仓库或背包里的一件物品');
+  if (Raid.world) return toast('行动中请用面板里的按钮');
+  let dst = null;
+  if (cur.gridId === 'stash') dst = Grids.bag;
+  else if (cur.gridId === 'bag') dst = Grids.stash;
+  if (!dst) return toast('这件物品不在仓库或背包里');
+  quickMove(cur.grid, cur.it, dst);
+}
+
+/* 避难所键盘快捷键（行动中的按键在 30-raid.js 的 setupKeyboard） */
+function setupInventoryKeys() {
+  if (App.kbBound) return;
+  App.kbBound = true;
+  window.addEventListener('keydown', e => {
+    if (e.defaultPrevented) return;
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    if (Raid.on || Raid.world) return;
+    if (App.page !== 'home') return;
+    const modal = $('#modal');
+    if (modal && !modal.classList.contains('hidden')) return;
+    if (keyToAction(e.key) !== '转移') return;
+    e.preventDefault();
+    quickMoveSelectedToOpposite();
+  });
+}
+
 /* 容器打开时双击物品：箱子 ↔ 背包 直接移动 */
 function tryDoubleMove(gridId, it) {
   if (!Raid.world || !Raid.panel || !Grids.loot) return false;

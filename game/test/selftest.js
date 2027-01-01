@@ -124,6 +124,7 @@ vm.runInContext(`
     finishHeal, cancelHeal, bulletType, lineClear, updEnemies, renderHistory,
     openSettingsPanel, closeSettingsPanel, DEFAULT_SETTINGS,
     MAX_LEVEL, GAME_VERSION, Changelog, ContactDefs, Contacts,
+    quickMoveSelectedToOpposite, setupInventoryKeys,
     expNeed, levelNumber, levelProgress, addLevelExp, levelUnlockEntries,
     mapRequireLevel, itemRequireLevel, contactState, contactMaxFavor,
     advanceContacts, claimContactTask, sellPrice, categorySellRate,
@@ -350,6 +351,16 @@ const bi = T.Grids.stash.items.find(x => x.id === 'bandage');
 T.App.selected = { gridId: 'stash', uid: bi.uid };
 T.sellSelected();
 ok(T.Save.data.money > m0 - 900, '卖出回收', T.Save.data.money);
+ok(T.keyToAction('c') === '转移' && T.actionKey('转移') === 'c', '仓库/背包转移默认键位 C');
+const mvIt = T.mkItem('bandage');
+ok(T.Grids.stash.addAuto(mvIt), '测试物品放进仓库');
+T.App.selected = { gridId: 'stash', uid: mvIt.uid };
+T.quickMoveSelectedToOpposite();
+ok(T.Grids.bag.items.includes(mvIt) && !T.Grids.stash.items.includes(mvIt), 'C 键把仓库物品挪进背包');
+T.App.selected = { gridId: 'bag', uid: mvIt.uid };
+T.quickMoveSelectedToOpposite();
+ok(T.Grids.stash.items.includes(mvIt) && !T.Grids.bag.items.includes(mvIt), 'C 键把背包物品存回仓库');
+T.Grids.bag.remove(mvIt); T.Grids.stash.remove(mvIt);
 
 step('阵亡 / 超时');
 T.startRaid('factory');

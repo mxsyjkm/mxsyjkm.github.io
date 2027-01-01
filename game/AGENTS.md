@@ -125,7 +125,7 @@
 ## 3. 关键机制与不变量（改前先确认）
 
 - **存档结构**（`Save.data`，`00-core.js` 的 `fresh()`）：
-  `v, money(12000), level(1), exp(0), contacts{联络人id:{favor, tasks{任务id:{progress,done,claimed}}}}, stats{raids,kills,extracts,deaths}, equipped{gun,gun2,armor,bag,pouch,safe}, activeGun, mags{枪id:弹匣余量}, gunMods{gun:[配件id], gun2:[...]}, stashLevel, stash[], bag[], pouch[], safe[], history[{时间,地图,结果,击杀,用时,价值,件数}], settings{音量,画质,粒子,暗角,小地图,摇杆半径,摇杆死区,震动,键位{上,下,左,右,换弹,背包,交互,开门,手雷,治疗,主武器,副武器,关闭}}`。
+  `v, money(12000), level(1), exp(0), contacts{联络人id:{favor, tasks{任务id:{progress,done,claimed}}}}, stats{raids,kills,extracts,deaths}, equipped{gun,gun2,armor,bag,pouch,safe}, activeGun, mags{枪id:弹匣余量}, gunMods{gun:[配件id], gun2:[...]}, stashLevel, stash[], bag[], pouch[], safe[], history[{时间,地图,结果,击杀,用时,价值,件数}], settings{音量,画质,粒子,暗角,小地图,摇杆半径,摇杆死区,震动,键位{上,下,左,右,换弹,背包,交互,开门,手雷,治疗,主武器,副武器,转移,关闭}}`。
   加/改字段要同时改 `fresh()` 和 `normalize()`（旧存档/导入存档靠它补默认值）。`contacts` 在 `normalize()` 里会按 `ContactDefs` 补齐任务状态。
 - **格子物品实例**：`{uid,id,rot,x,y,n?,u?,mods?}`；尺寸始终来自数据文件；**序列化只存 `id/rot/x/y/n/u/mods`**。要新增持久化状态，需同步改 `mkItem/cloneItem/serGrid/deserInto`（必要时 `itemPrice`）。
 - **装备槽**：`gun/gun2`（双枪位）、`armor/bag/pouch/safe`。`装备` 时若旧装备没地方放会**回滚**（`equipItem/unequip`），改这块要保持先校验再改、物品不凭空消失。
@@ -152,7 +152,7 @@
 - **敌人 AI** 目前只有视觉（没有听觉）：视野内 `alert`，直线靠近并带一点侧移，远程停在 `攻击距离*0.55`，近战停在 `*0.75`；超出 `视野*1.7` 脱战；脱战时随机游走。
 - **地面物品**：刚丢下 `armed=false`，需远离超过 `PICKUP_RANGE*2`（84px）才启用自动拾取（防止丢下就捡回）。
 - **手感常量**（`30-raid.js` 顶部）：`PLAYER_SPEED=172`、`PICK_RANGE=82`、`EXTRACT_TIME=3`、`RELOAD_TIME=1.6`、`PICKUP_RANGE=42`、`MINI_W=104`；摇杆半径/开火死区改为读设置 `键位` 同级的 `settings.摇杆半径 / 摇杆死区`（默认 54 / 18）。
-- **输入**：鼠标=指向瞄准、左键开火；触屏=左半屏移动摇杆、右半屏瞄准并自动开火；键盘默认 `WASD/方向`、`R` 换弹、`Tab` 背包、`E` 搜箱/开门、`F` 开门、`G` 手雷、`H` 治疗、`1/2` 切枪、`Esc` 关面板；所有键位可在设置里改（`keyToAction` 统一分发）。
+- **输入**：鼠标=指向瞄准、左键开火；触屏=左半屏移动摇杆、右半屏瞄准并自动开火；键盘默认 `WASD/方向`、`R` 换弹、`Tab` 背包、`E` 搜箱/开门、`F` 开门、`G` 手雷、`H` 治疗、`1/2` 切枪、`Esc` 关面板；避难所里 `C` 把选中的仓库 / 背包物品挪到另一边（`setupInventoryKeys()`，在 `boot` 里挂监听，行动中/非首页/弹窗打开时不触发）；所有键位可在设置里改（`keyToAction` 统一分发）。
 - **HUD**：`buildHud` 底部结构为 `.hud-bottom`（左 `.quickrow`：道具 `#btnnade` / 回血 `#btnheal`；右 `.weaprow`：`#chip1`/`#chip2`/`#btnreload`）+ `.hud-tools`（背包/放弃）；可交互元素都在 `pointer-events:auto` 容器内。
 - **界面状态**：`App`（`screen/page/selected/mapSel`）在 `20-inventory-ui.js` 顶部；任何改动后调 `refresh()`（`50-main.js`，重画当前界面 + `syncAndSave`）；打开箱子/背包装备面板时 `Raid.paused = true`、`#overlay` 显示。
 - **存档导出/导入**只能在避难所（`importBytes` 里检查 `Raid.world`），并且 ZIP 里固定是 `save.json`。
