@@ -132,7 +132,8 @@ h2.sec::after{content:"";flex:1;height:1px;background:#232833}
 .exhint{align-self:flex-start;font-size:11px;color:#9fe6bd;background:#00000077;
   border:1px solid #2e4a3a;border-radius:9px;padding:4px 9px}
 .hud-btns{margin-top:auto;margin-bottom:calc(14px + env(safe-area-inset-bottom));
-  display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;pointer-events:auto}
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;pointer-events:none}
+.hud-btns .raidbtn{pointer-events:auto}
 .raidbtn{background:#000000aa;border:1px solid #39404e;color:#e7ecf4;border-radius:12px;
   padding:14px 16px;font-size:14px;font-family:inherit;min-width:64px}
 .raidbtn.hot{background:#2f5d43;border-color:#7ee2a8;color:#eaffef;box-shadow:0 0 0 2px #7ee2a833}
@@ -203,7 +204,8 @@ h2.sec::after{content:"";flex:1;height:1px;background:#232833}
 .mod-avail{display:flex;flex-wrap:wrap;gap:6px;padding:7px 0 9px 50px}
 
 /* ---------- 局内底部快捷栏：左道具/回血，右双武器 ---------- */
-.hud-ctx{margin-top:auto;display:flex;gap:8px;justify-content:flex-end;pointer-events:auto}
+.hud-ctx{margin-top:auto;display:flex;gap:8px;justify-content:flex-end;pointer-events:none}
+.hud-ctx .raidbtn{pointer-events:auto}
 .hud-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none}
 .quickrow{display:flex;gap:8px;pointer-events:auto;flex:0 0 auto}
 .qslot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -220,8 +222,9 @@ h2.sec::after{content:"";flex:1;height:1px;background:#232833}
 .weaprow .gunchip{max-width:150px}
 .qdot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 auto}
 .raidbtn.mini{padding:8px 10px;font-size:12px;min-width:0;border-radius:10px}
-.hud-tools{display:flex;gap:8px;justify-content:flex-end;pointer-events:auto;
+.hud-tools{display:flex;gap:8px;justify-content:flex-end;pointer-events:none;
   margin-bottom:calc(6px + env(safe-area-inset-bottom))}
+.hud-tools .raidbtn{pointer-events:auto}
 
 /* ---------- 历史记录 ---------- */
 .hist-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}

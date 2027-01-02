@@ -105,12 +105,14 @@ const EQUIP_SLOTS = [
   { key: 'gun', label: '主武器' },
   { key: 'gun2', label: '副武器' },
   { key: 'armor', label: '护甲' },
+  { key: 'helmet', label: '头盔' },
   { key: 'bag', label: '背包' },
   { key: 'pouch', label: '弹药袋' },
   { key: 'safe', label: '保险箱' }
 ];
 const CAT_TO_SLOTS = {
-  武器: ['gun', 'gun2'], 护甲: ['armor'], 背包: ['bag'], 弹药袋: ['pouch'], 保险箱: ['safe']
+  武器: ['gun', 'gun2'], 护甲: ['armor'], 头盔: ['helmet'],
+  背包: ['bag'], 弹药袋: ['pouch'], 保险箱: ['safe']
 };
 function slotOfItem(def) { return CAT_TO_SLOTS[def.类别] || null; }
 function equippedId(key) { return Save.data.equipped[key] || null; }

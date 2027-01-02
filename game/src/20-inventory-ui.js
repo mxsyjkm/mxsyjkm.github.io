@@ -162,6 +162,43 @@ function selectedItem() {
   return it ? { grid: g, gridId: sel.gridId, it: it } : null;
 }
 
+/* 选中物品后点目标格子：能放就移动；同容器按点击格移动，跨容器也能放 */
+function tryMoveSelectedToCell(grid, cx, cy) {
+  const cur = selectedItem();
+  if (!cur || !grid) return false;
+  const it = cur.it;
+  const same = cur.grid === grid;
+  if (!grid.fits(it, cx, cy, same ? it : null)) return false;
+  if (same) {
+    it.x = cx;
+    it.y = cy;
+  } else {
+    cur.grid.remove(it);
+    it.x = cx;
+    it.y = cy;
+    grid.items.push(it);
+  }
+  App.selected = null;
+  refresh();
+  return true;
+}
+
+/* 空网格点击：把手里的选中物品放到点中的格子（拖拽/滚动时不会触发） */
+function onGridClick(e) {
+  if (e.button !== undefined && e.button > 0) return;
+  const target = e.target;
+  if (!target || !target.closest || target.closest('.it')) return;
+  const body = target.closest('.gp-body');
+  if (!body || !App.selected) return;
+  const grid = getGrid(body.dataset.gridId);
+  if (!grid) return;
+  const r = body.getBoundingClientRect();
+  const cs = +body.dataset.cs || 1;
+  const cx = clamp(Math.floor((e.clientX - r.left) / cs), 0, grid.w - 1);
+  const cy = clamp(Math.floor((e.clientY - r.top) / cs), 0, grid.h - 1);
+  if (tryMoveSelectedToCell(grid, cx, cy)) e.preventDefault();
+}
+
 function renderActions() {
   const bar = $('#actionbar');
   if (!bar) return;
@@ -193,7 +230,7 @@ function renderActions() {
     add('投掷', () => throwGrenadeFromItem(cur.grid, it), 'primary');
   }
 
-  const equipable = ['武器', '护甲', '背包', '弹药袋', '保险箱'].indexOf(d.类别) >= 0;
+  const equipable = ['武器', '护甲', '头盔', '背包', '弹药袋', '保险箱'].indexOf(d.类别) >= 0;
 
   if (Raid.world) {
     if (cur.gridId === 'loot') add('⇄ 收进背包', () => quickMove(cur.grid, it, Grids.bag), 'primary');
@@ -360,17 +397,21 @@ function dropSelected(g, it) {
   refresh();
 }
 
+/* 把当前弹匣余量和每一发品质写回存档（跨局保留） */
+function saveRaidGunMag() {
+  const w = Raid.world;
+  if (!w || !w.gun || !w.gun.id) return;
+  Save.data.mags = Save.data.mags || {};
+  Save.data.mags[w.gun.id] = w.mag;
+  Save.data.magQ = Save.data.magQ || {};
+  Save.data.magQ[w.gun.id] = (w.magQ || []).slice(0, Math.max(0, w.mag));
+}
+
 /* 装备变更后同步手上的枪和弹匣 */
 function syncRaidGun() {
   const w = Raid.world;
   if (!w) return;
-  if (w.gun && w.gun.id) {
-    Save.data.mags = Save.data.mags || {};
-    Save.data.mags[w.gun.id] = w.mag;
-    /* 把当前弹匣里的子弹品质暂存起来，切回来还能接着用 */
-    if (!w.magQByGun) w.magQByGun = {};
-    w.magQByGun[w.gun.id] = (w.magQ || []).slice();
-  }
+  saveRaidGunMag();
   const id = activeGunId();
   const gd = id ? (Items[id] || {}) : {};
   const mods = id ? gunModsOfEquipped(activeGunSlot()) : [];
@@ -381,10 +422,11 @@ function syncRaidGun() {
   Save.data.mags = Save.data.mags || {};
   const sm = Save.data.mags[id];
   w.mag = typeof sm === 'number' ? Math.min(sm, w.magCap) : w.magCap;
-  const savedQ = (w.magQByGun && id) ? w.magQByGun[id] : null;
+  const savedQ = (Save.data.magQ && id && Array.isArray(Save.data.magQ[id])) ? Save.data.magQ[id] : [];
   w.magQ = [];
   for (let i = 0; i < w.mag; i++) {
-    w.magQ.push((Array.isArray(savedQ) && savedQ[i]) ? savedQ[i] : '普通');
+    const q = savedQ[i];
+    w.magQ.push(q && BULLET_TYPES[q] ? q : '普通');
   }
   w.reloading = 0;
 }
@@ -533,3 +575,4 @@ function unequip(kind) {
 }
 
 document.addEventListener('pointerdown', onPointerDown, { passive: false });
+document.addEventListener('click', onGridClick);

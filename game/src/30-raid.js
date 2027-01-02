@@ -21,6 +21,31 @@ const RECOIL_MAX = 8;
 const RECOIL_SPREAD = 0.5;
 const RECOIL_DECAY = 7;
 
+/* 夜战：地图可标 夜间:true，局内强制关小地图；头盔带 夜视 才能看清 */
+function isNightMap(w) {
+  return !!(w && w.def && w.def.夜间);
+}
+function hasNightVision() {
+  const id = Save.data && Save.data.equipped ? Save.data.equipped.helmet : null;
+  const d = id ? Items[id] : null;
+  return !!(d && d.夜视);
+}
+function shouldShowMinimap(w) {
+  return !!Settings().小地图 && !isNightMap(w);
+}
+/* 玩家减伤：护甲和头盔分别按乘法叠加 */
+function playerDamageReduction() {
+  const eq = (Save.data && Save.data.equipped) || {};
+  let keep = 1;
+  for (const key of ['armor', 'helmet']) {
+    const d = eq[key] ? Items[eq[key]] : null;
+    if (d && typeof d.减伤 === 'number' && d.减伤 > 0) {
+      keep *= 1 - clamp(d.减伤, 0, 0.85);
+    }
+  }
+  return clamp(1 - keep, 0, 0.9);
+}
+
 function shade(hex, k) {
   let h = (hex || '#222222').replace('#', '');
   if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
@@ -57,7 +82,7 @@ function buildWorld(def) {
     time: def.时长 || 240, kills: 0, prog: 0, hurt: 0, cd: 0, muzzle: 0, over: false,
     recoil: 0, shake: 0,
     gun: {}, mag: 0, magCap: 1, cal: '', reloading: 0, noAmmo: 0,
-    magQ: [], magQByGun: {}, healing: null,
+    magQ: [], healing: null,
     player: {
       x: (def.出生.x + 0.5) * T, y: (def.出生.y + 0.5) * T, r: 13,
       hp: 100, maxhp: 100, ang: 0, walk: 0
@@ -204,10 +229,6 @@ function startRaid(mapId) {
   Raid.mouse.on = false;
   Save.data.stats.raids++;
   syncRaidGun();
-  w0.mag = (typeof Save.data.mags[activeGunId()] === 'number')
-    ? Math.min(Save.data.mags[activeGunId()], w0.magCap) : w0.magCap;
-  w0.magQ = [];
-  for (let i = 0; i < w0.mag; i++) w0.magQ.push('普通');
   w0.reloading = 0;
 
   $('#shelter').classList.add('hidden');
@@ -222,6 +243,9 @@ function startRaid(mapId) {
   renderActions();
   Raid.last = performance.now();
   Raid.raf = requestAnimationFrame(raidLoop);
+  if (isNightMap(w0) && !hasNightVision()) {
+    toast('夜战：小地图失效，装备夜视仪才能看清');
+  }
 }
 
 function resizeCanvas() {
@@ -262,11 +286,7 @@ function endRaid(kind) {
   Raid.raf = 0;
   const s = Save.data.stats;
   s.kills += w.kills;
-  const gid = activeGunId();
-  if (gid) {
-    Save.data.mags = Save.data.mags || {};
-    Save.data.mags[gid] = w.mag;
-  }
+  saveRaidGunMag();
   const lines = [];
   const elapsed = Math.max(0, Math.round((w.def.时长 || 240) - Math.max(0, w.time)));
   let title = '', sub = '', worth = 0;
@@ -808,9 +828,7 @@ function killEnemy(w, e) {
 
 function damagePlayer(w, dmg) {
   const p = w.player;
-  const armId = Save.data.equipped.armor;
-  const arm = armId ? Items[armId] : null;
-  const red = arm && arm.减伤 ? arm.减伤 : 0;
+  const red = playerDamageReduction();
   const real = Math.max(1, dmg * (1 - red));
   p.hp -= real;
   w.hurt = 1;
@@ -1078,7 +1096,7 @@ function renderPanel() {
     };
     row.appendChild(take);
     ov.appendChild(row);
-    ov.appendChild(el('div', 'hintline', '拖动物品在两格之间移动；双击物品直接在箱子和背包之间移动，点一下也能用下方按钮。'));
+    ov.appendChild(el('div', 'hintline', '拖动物品或先点选物品再点目标格子移动；双击物品直接在箱子和背包之间移动，点一下也能用下方按钮。'));
   } else {
     ov.appendChild(el('h2', 'sec', '装备'));
     const list = el('div', 'equip-list');
@@ -1277,7 +1295,9 @@ function updateHud() {
   const d = distXY(p.x, p.y, w.extract.x, w.extract.y);
   const ang = Math.atan2(w.extract.y - p.y, w.extract.x - p.x) * 180 / Math.PI;
   $('#exarrow').style.transform = 'rotate(' + (ang + 90) + 'deg)';
-  $('#extxt').textContent = '撤离点 ' + Math.round(d / w.T) + ' 格';
+  let exText = '撤离点 ' + Math.round(d / w.T) + ' 格';
+  if (isNightMap(w)) exText += hasNightVision() ? ' · 夜战' : ' · 夜战 · 需夜视仪';
+  $('#extxt').textContent = exText;
 
   const bs = $('#btnsearch');
   if (Raid.nearCrate) {
@@ -1483,8 +1503,9 @@ function drawRaid() {
   drawOverlaysWorld(ctx, w);
   ctx.restore();
 
+  if (isNightMap(w)) drawNightOverlay(ctx, w, cw, ch);
   drawSticks(ctx);
-  if (Settings().小地图) drawMinimap(ctx, w, cw, ch);
+  if (shouldShowMinimap(w)) drawMinimap(ctx, w, cw, ch);
 
   if (w.hurt > 0) {
     ctx.fillStyle = 'rgba(170,32,32,' + (0.32 * w.hurt) + ')';
@@ -1503,6 +1524,28 @@ function drawRaid() {
     ctx.fillStyle = grd;
     ctx.fillRect(0, 0, cw, ch);
   }
+}
+
+/* 夜战遮罩：没有夜视仪只剩角色周围一小圈可见；有夜视仪整屏可辨并带绿色夜视色调 */
+function drawNightOverlay(ctx, w, cw, ch) {
+  const cx = cw / 2, cy = ch / 2;
+  if (hasNightVision()) {
+    const grd = ctx.createRadialGradient(cx, cy, Math.min(cw, ch) * 0.2, cx, cy, Math.max(cw, ch) * 0.7);
+    grd.addColorStop(0, 'rgba(54,150,96,.10)');
+    grd.addColorStop(0.6, 'rgba(24,86,58,.16)');
+    grd.addColorStop(1, 'rgba(4,16,10,.34)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, cw, ch);
+    return;
+  }
+  const radius = Math.max(cw, ch) * 0.42;
+  const grd = ctx.createRadialGradient(cx, cy, Math.min(cw, ch) * 0.06, cx, cy, radius);
+  grd.addColorStop(0, 'rgba(2,4,10,.22)');
+  grd.addColorStop(0.28, 'rgba(2,4,10,.48)');
+  grd.addColorStop(0.58, 'rgba(2,4,10,.82)');
+  grd.addColorStop(1, 'rgba(1,2,4,.97)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, cw, ch);
 }
 
 function drawExtract(ctx, w) {

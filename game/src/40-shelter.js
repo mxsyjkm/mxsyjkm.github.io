@@ -17,7 +17,9 @@ function equipSlot(slot) {
       extra = '弹匣 ' + (typeof m === 'number' ? Math.min(m, st.弹匣容量) : st.弹匣容量) + '/' + st.弹匣容量 +
         ' · ' + st.口径 + (mods.length ? ' · 配件' + mods.length : '');
     }
-    if (slot.key === 'armor') extra = '减伤 ' + Math.round((d.减伤 || 0) * 100) + '%';
+    if (slot.key === 'armor' || slot.key === 'helmet') {
+      extra = '减伤 ' + Math.round((d.减伤 || 0) * 100) + '%' + (d.夜视 ? ' · 夜视' : '');
+    }
     if (slot.key === 'bag') extra = '容量 ' + (d.容量 || []).join('×');
     if (slot.key === 'pouch') extra = '容量 ' + (d.容量 || []).join('×');
     if (slot.key === 'safe') extra = '容量 ' + (d.容量 || []).join('×') + ' · 阵亡不掉';
@@ -119,7 +121,7 @@ function renderShelter() {
   root.appendChild(top);
 
   const logbanner = el('button', 'logbanner',
-    `<b>📜 v${GAME_VERSION} 更新日志</b><span>联络人 · 等级 · 后坐力 · 护甲 → 点这里看改了什么</span>`);
+    `<b>📜 v${GAME_VERSION} 更新日志</b><span>头盔 · 夜战 · 弹匣品质 → 点这里看改了什么</span>`);
   logbanner.onclick = () => openChangelogPanel();
   root.appendChild(logbanner);
 
@@ -164,9 +166,9 @@ function renderShelter() {
     const card = el('div', 'mapcard' + (expanded ? ' open' : '') + (locked ? ' locked' : ''));
     const head = el('button', 'mapbtn');
     head.innerHTML =
-      `<div class="mp-ic">${locked ? '🔒' : (m.随机生成 ? '🎲' : (m.尺寸[0] > 80 ? '🗺️' : '🧭'))}</div>` +
+      `<div class="mp-ic">${locked ? '🔒' : (m.夜间 ? '🌙' : (m.随机生成 ? '🎲' : (m.尺寸[0] > 80 ? '🗺️' : '🧭')))}</div>` +
       `<div class="mp-main"><div class="mn">${m.名称}</div>` +
-      `<div class="md">${m.难度 || ''} · ${m.提示 || ''}` +
+      `<div class="md">${m.难度 || ''}${m.夜间 ? ' · 夜战' : ''} · ${m.提示 || ''}` +
       (locked ? ` · <span class="locktx">Lv.${needLv} 解锁</span>` : '') + `</div></div>` +
       `<div class="go${locked ? ' locked' : ''}">${locked ? 'Lv.' + needLv + ' 解锁' : (expanded ? '收起' : '详情 ▸')}</div>`;
     head.onclick = () => {
@@ -188,7 +190,8 @@ function renderShelter() {
       detail.appendChild(el('div', 'hintline',
         `地图 ${mv.尺寸[0]}×${mv.尺寸[1]} 格 · ${Math.round((mv.时长 || 0) / 60)} 分钟 · ` +
         `${(mv.箱子 || []).length} 个箱子 · 敌人 ${enemies} 个（${kinds}） · ` +
-        `撤离点 ${exN} 个（每局随机启用一个）`));
+        `撤离点 ${exN} 个（每局随机启用一个）` +
+        (mv.夜间 ? ' · 夜战：小地图关闭，需装备夜视仪才能看清' : '')));
       const start = el('button', 'btn primary big', '▶ 开始游戏');
       start.onclick = () => startRaid(id);
       detail.appendChild(start);
@@ -231,6 +234,7 @@ function renderShelter() {
 
   root.appendChild(el('div', 'hintline',
     '点仓库或背包里的物品 → 底部出现操作按钮（装备 / 卖出 / 移动）。<br>' +
+    '选中物品后点目标格子也可以直接移动。<br>' +
     '加内容：往 data/ 里丢新的 json，再跑一次 node build.js。'));
 
   const ct = $('#btncontacts');
@@ -255,7 +259,7 @@ function renderMarket(root) {
   root.appendChild(top);
 
   /* 按类别分栏 */
-  const order = ['武器', '弹药', '道具', '配件', '护甲', '背包', '弹药袋', '保险箱', '医疗', '钥匙', '变卖物', '其他'];
+  const order = ['武器', '弹药', '道具', '配件', '护甲', '头盔', '背包', '弹药袋', '保险箱', '医疗', '钥匙', '变卖物', '其他'];
   const offers = Market.出售 || [];
   const cats = [];
   for (const o of offers) {

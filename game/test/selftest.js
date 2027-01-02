@@ -124,12 +124,14 @@ vm.runInContext(`
     finishHeal, cancelHeal, bulletType, lineClear, updEnemies, renderHistory,
     openSettingsPanel, closeSettingsPanel, DEFAULT_SETTINGS,
     MAX_LEVEL, GAME_VERSION, Changelog, ContactDefs, Contacts,
-    quickMoveSelectedToOpposite, setupInventoryKeys,
+    quickMoveSelectedToOpposite, setupInventoryKeys, tryMoveSelectedToCell,
     expNeed, levelNumber, levelProgress, addLevelExp, levelUnlockEntries,
     mapRequireLevel, itemRequireLevel, contactState, contactMaxFavor,
     advanceContacts, claimContactTask, sellPrice, categorySellRate,
     enemyArmorFactor, openChangelogPanel, openLevelPanel, closeInfoPanel,
-    renderContacts, buyContactOffer, raidExpGain
+    renderContacts, buyContactOffer, raidExpGain,
+    isNightMap, hasNightVision, shouldShowMinimap, playerDamageReduction,
+    slotOfItem
   };
 `, ctx);
 const T = ctx.T;
@@ -143,6 +145,9 @@ function ok(cond, name, extra) {
 function step(n) { console.log('\n[' + n + ']'); }
 
 step('启动 / 存档');
+ok(/\.hud-ctx\{[^}]*pointer-events:none/.test(html) &&
+  /\.hud-ctx \.raidbtn\{pointer-events:auto\}/.test(html),
+  'HUD 按钮行空白区域不拦截左半屏摇杆触摸');
 ok(T.Save.data && T.Save.data.money === 12000, '新档资金 12000', T.Save.data && T.Save.data.money);
 ok(T.Grids.stash && T.Grids.stash.w === 10, '仓库 10×12');
 ok(T.Grids.bag.items.length === 3, '初始背包 2 绷带 + 1 盒子弹', T.Grids.bag.items.length);
@@ -163,7 +168,7 @@ rot.rot = 1;
 ok(T.itemSize(rot).w === 2 && T.itemSize(rot).h === 1, '旋转后 2×1');
 
 step('数据 / 地图');
-ok(Object.keys(T.Maps).length === 6, '6 张地图（含随机地图）', Object.keys(T.Maps));
+ok(Object.keys(T.Maps).length === 7, '7 张地图（含随机地图与夜战图）', Object.keys(T.Maps));
 const mall = T.buildWorld(T.Maps.mall);
 ok(mall.W === 96 && mall.H === 80, '商业中心 96×80', [mall.W, mall.H]);
 ok(mall.crates.length === 20 && mall.enemies.length === 19, '商业中心 20 箱 19 敌（含 1 名狙击手）', [mall.crates.length, mall.enemies.length]);
@@ -727,10 +732,108 @@ ok(reloaded.equipped.gun2 === 'ak74', '双枪位存下来了', reloaded.equipped
   ok(!!allSet.find(e => (e.className || '') === 'set-row'), '设置面板有设置项');
   T.closeSettingsPanel();
 
-  step('1.6.0 版本 / 更新日志');
-  ok(T.GAME_VERSION === '1.6.0', '当前版本为 1.6.0', T.GAME_VERSION);
-  ok(T.Changelog && T.Changelog.日志 && T.Changelog.日志[0].版本 === '1.6.0',
-    '更新日志里有 1.6.0 条目');
+  step('选中物品后点格子移动');
+  const moveSrc = T.Grids.stash;
+  const keepStash = moveSrc.items.slice();
+  moveSrc.items = [];
+  const mv = T.mkItem('bandage');
+  moveSrc.addAuto(mv);
+  T.App.selected = { gridId: 'stash', uid: mv.uid };
+  ok(T.tryMoveSelectedToCell(moveSrc, 3, 2) === true && mv.x === 3 && mv.y === 2,
+    '选中后点击同容器格子直接移动', [mv.x, mv.y]);
+  ok(T.App.selected === null, '移动成功后取消选中');
+  const moveDest = new T.Grid(4, 3);
+  T.App.selected = { gridId: 'stash', uid: mv.uid };
+  ok(T.tryMoveSelectedToCell(moveDest, 1, 1) === true &&
+    moveDest.items.indexOf(mv) >= 0 && moveSrc.items.indexOf(mv) < 0,
+    '选中后点击另一个容器格子也能移动');
+  moveDest.remove(mv);
+  moveSrc.addAuto(mv);
+  const blockedDest = new T.Grid(4, 3);
+  blockedDest.addAuto(T.mkItem('bandage'));
+  T.App.selected = { gridId: 'stash', uid: mv.uid };
+  ok(T.tryMoveSelectedToCell(blockedDest, 0, 0) === false &&
+    T.App.selected && T.App.selected.uid === mv.uid && moveSrc.items.indexOf(mv) >= 0,
+    '目标放不下时保持选中且物品不丢');
+  moveSrc.items = keepStash;
+  T.App.selected = null;
+  T.syncAndSave();
+
+  step('1.7.0 弹匣品质跨局保存');
+  if (T.Raid.world) T.leaveRaid();
+  const prevGunSlot = T.Save.data.equipped.gun;
+  const prevGun2 = T.Save.data.equipped.gun2;
+  const prevMags = T.Save.data.mags.pm_pistol;
+  const prevQ = T.Save.data.magQ.pm_pistol;
+  T.Save.data.equipped.gun = 'pm_pistol';
+  T.Save.data.equipped.gun2 = null;
+  T.Save.data.activeGun = 'gun';
+  T.Save.data.mags.pm_pistol = 2;
+  T.Save.data.magQ.pm_pistol = ['燃烧', '精致'];
+  T.startRaid('factory');
+  ok(T.Raid.world.mag === 2 && T.Raid.world.magQ[0] === '燃烧' &&
+    T.Raid.world.magQ[1] === '精致', '重新进图恢复弹匣内的子弹品质',
+    [T.Raid.world.mag, T.Raid.world.magQ]);
+  T.Raid.world.mag = 1;
+  T.Raid.world.magQ = ['完美'];
+  T.syncRaidGun();
+  T.leaveRaid();
+  T.startRaid('factory');
+  ok(T.Raid.world.mag === 1 && T.Raid.world.magQ[0] === '完美',
+    '离场后再次进图仍保留弹匣品质',
+    [T.Raid.world.mag, T.Raid.world.magQ]);
+  T.leaveRaid();
+  T.Save.data.equipped.gun = prevGunSlot;
+  T.Save.data.equipped.gun2 = prevGun2;
+  if (typeof prevMags === 'number') T.Save.data.mags.pm_pistol = prevMags;
+  else delete T.Save.data.mags.pm_pistol;
+  if (prevQ) T.Save.data.magQ.pm_pistol = prevQ;
+  else delete T.Save.data.magQ.pm_pistol;
+
+  step('1.7.0 头盔 / 夜视 / 夜战');
+  const prevArmor = T.Save.data.equipped.armor;
+  const prevHelmet = T.Save.data.equipped.helmet;
+  T.Save.data.equipped.helmet = null;
+  const hg = new T.Grid(2, 2);
+  const hnv = T.mkItem('nvg');
+  hg.addAuto(hnv);
+  T.equipItem(hg, hnv);
+  ok(T.Save.data.equipped.helmet === 'nvg' && T.hasNightVision() === true,
+    '夜视仪能装进头盔槽并提供夜视', T.Save.data.equipped.helmet);
+  T.Save.data.equipped.armor = 'vest4';
+  T.Save.data.equipped.helmet = 'helmet1';
+  const red = T.playerDamageReduction();
+  const expectRed = 1 - (1 - 0.42) * (1 - 0.12);
+  ok(Math.abs(red - expectRed) < 1e-9, '护甲和头盔减伤按乘法叠加', red);
+  T.startRaid('factory');
+  T.Raid.world.player.hp = 100;
+  vm.runInContext('damagePlayer(Raid.world, 50)', ctx);
+  ok(Math.abs(T.Raid.world.player.hp - (100 - 50 * (1 - expectRed))) < 0.01,
+    'damagePlayer 同时结算护甲与头盔减伤', T.Raid.world.player.hp);
+  T.leaveRaid();
+  T.Save.data.equipped.armor = prevArmor;
+  T.Save.data.equipped.helmet = prevHelmet;
+  T.Save.data.equipped.helmet = 'nvg';
+  const nw = T.buildWorld(T.Maps.night_hospital);
+  ok(T.isNightMap(nw) === true && T.shouldShowMinimap(nw) === false,
+    '夜战地图强制关闭小地图');
+  ok(T.hasNightVision() === true, '装备夜视仪后夜视生效');
+  T.Save.data.equipped.helmet = null;
+  ok(T.hasNightVision() === false, '不戴夜视仪就没有夜视');
+  const fw2 = T.buildWorld(T.Maps.factory);
+  ok(T.shouldShowMinimap(fw2) === !!T.Settings().小地图, '普通地图的小地图仍跟随设置');
+  T.startRaid('night_hospital');
+  ok(T.Raid.on && T.Raid.world.def.夜间 === true, '能进入夜战地图');
+  T.drawRaid();
+  T.Save.data.equipped.helmet = 'nvg';
+  T.drawRaid();
+  T.leaveRaid();
+  T.Save.data.equipped.helmet = prevHelmet;
+
+  step('1.7.0 版本 / 更新日志');
+  ok(T.GAME_VERSION === '1.7.0', '当前版本为 1.7.0', T.GAME_VERSION);
+  ok(T.Changelog && T.Changelog.日志 && T.Changelog.日志[0].版本 === '1.7.0',
+    '更新日志里有 1.7.0 条目');
   ok(T.Changelog.日志[0].内容.length >= 5, '更新日志内容完整', T.Changelog.日志[0].内容.length);
   T.App.page = 'home';
   T.renderShelter();
@@ -742,7 +845,7 @@ ok(reloaded.equipped.gun2 === 'ak74', '双枪位存下来了', reloaded.equipped
     topbarEl.innerHTML.indexOf('btnlevel') >= 0, '顶栏有联络人和等级按钮');
   if (logBanner) logBanner.onclick();
   const logModal = walk(doc.querySelector('#modal'), []);
-  ok(!!logModal.find(e => e.className === 'log-item'), '点击更新日志会显示 1.6.0 内容');
+  ok(!!logModal.find(e => e.className === 'log-item'), '点击更新日志会显示 1.7.0 内容');
   T.closeInfoPanel();
 
   step('联络人 / 完美弹');

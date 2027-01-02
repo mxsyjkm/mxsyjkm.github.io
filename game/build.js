@@ -59,7 +59,7 @@ let contacts = { 联络人: [] };
 try {
   contacts = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'contacts.json'), 'utf8'));
 } catch (e) { errors.push('data/contacts.json 读取失败：' + e.message); }
-let changelog = { 当前版本: '1.6.0', 日志: [] };
+let changelog = { 当前版本: '1.7.0', 日志: [] };
 try {
   changelog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'changelog.json'), 'utf8'));
 } catch (e) { errors.push('data/changelog.json 读取失败：' + e.message); }

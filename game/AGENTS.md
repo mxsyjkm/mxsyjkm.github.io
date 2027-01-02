@@ -44,7 +44,7 @@
 | `10-grid.js` | `Grid` 占格逻辑、`Grids` 全局容器注册表、`rollLoot` 掉落生成、`EQUIP_SLOTS`/`CAT_TO_SLOTS`、仓库等级 `STASH_LEVELS` | 改背包/仓库/掉落/装备槽逻辑时 |
 | `12-guns.js` | `attFits` 配件兼容、`gunWithMods` 配件属性合成（**属性白名单在这**）、`itemTexture/audioSource/preloadTextures` | 改配件系统 / 贴图音效读法时 |
 | `15-random-map.js` | `genRandomMapDef(base, seed)` 随机地图生成（房间 / 走廊 / 箱子 / 敌人 / 撤离候选），`mulberry32` 种子随机 | 改随机地图规则时 |
-| `20-inventory-ui.js` | `App` 全局界面状态、`gridPanel` 格子渲染、拖拽/双击、`renderActions` 选中操作条、`equipItem/unequip/sellSelected/buyItem/switchGun/syncRaidGun`、`placeItemOrDrop` | 改背包/装备/买卖交互时 |
+| `20-inventory-ui.js` | `App` 全局界面状态、`gridPanel` 格子渲染、拖拽/双击/选中后点格子移动、`renderActions` 选中操作条、`equipItem/unequip/sellSelected/buyItem/switchGun/syncRaidGun`、`placeItemOrDrop` | 改背包/装备/买卖交互时 |
 | `30-raid.js` | **最大文件（1600+ 行）**：`buildWorld` 建图、`startRaid/endRaid/leaveRaid`、`updRaid` 主循环、`updEnemies` AI、`fireBullet/updBullets` 子弹、`explodeAt` 爆炸、手雷、锁门、换弹、HUD、键鼠/触屏输入、全部 Canvas 绘制（`draw*`）；手感常量在文件顶部 | 改战斗/地图运行时/输入/绘制时；**用函数名 grep 定位，只读相关段落** |
 | `40-shelter.js` | 避难所界面、地图卡片与缩略图 `mapPreview`、仓库扩建 `upgradeStash`、黑市 `renderMarket` | 改避难所/黑市 UI 时 |
 | `45-mod-ui.js` | 改装面板 `openModPanel/installMod/uninstallMod`；**配件类型固定为 瞄具/枪口/握把/弹匣/枪托/枪机 六种** | 改改装 UI 或配件类型时（新类型要同步这里） |
@@ -57,10 +57,10 @@
 ### `data/`（**改内容只动这里**）
 | 路径 | 内容 | 当前规模（写这份文档时） |
 |---|---|---|
-| `data/items/*.json` | 每个文件一件物品，id 全局唯一 | 82 件（含 4 把霰弹枪、20 个品质弹种） |
+| `data/items/*.json` | 每个文件一件物品，id 全局唯一 | 85 件（含 4 把霰弹枪、20 个品质弹种、3 件头盔 / 夜视装备） |
 | `data/enemies/*.json` | 敌人类型 | 5 种（scav / soldier / heavy / boss / sniper） |
 | `data/loot/*.json` | 箱子的掉落表 | 7 张 |
-| `data/maps/*.json` | 关卡（房间+走廊+墙矩形拼）；含 1 张 `随机生成` 的 random 地图 | 6 张 |
+| `data/maps/*.json` | 关卡（房间+走廊+墙矩形拼）；含 1 张 `随机生成` 的 random 地图 | 7 张（含夜战图 night_hospital） |
 | `data/market.json` | 黑市：`出售` 列表 + `回收系数` + `类别回收系数` | — |
 | `data/contacts.json` | 联络人：任务、好感门槛、专属商品 | 改联络人/任务/完美弹售价时 |
 | `data/changelog.json` | 当前版本 + 更新日志条目 | 发新版本或改更新日志时 |
@@ -84,7 +84,7 @@
 | 医疗 | `治疗`（回复量）；可选 `使用时间`（秒，读条时长，默认 1 秒） |
 | 道具 | `爆炸伤害`、`爆炸半径`、`引信`（秒）、`投掷距离`、`投掷速度`（手雷类，不占武器栏） |
 | 背包 / 弹药袋 / 保险箱 | `容量:[宽,高]` |
-| 护甲 | `减伤`（0~1） |
+| 护甲 / 头盔 | `减伤`（0~1）；头盔可选 `夜视:true`（夜战地图里恢复视野） |
 | 配件 | `配件类型`（六种之一）、`属性`（对象，见下）、`适配:[枪id]`、`适配口径:[口径]`、`通用:true` 三选一 |
 | 其他可选 | `需求等级`（1~30）：低于等级时不能购买/装备（现在 `safe_large` 是 6） |
 | 钥匙 | `开锁`（必须等于某张地图的锁门 `id`）、`耐久`（使用次数；实例的 `u` 是剩余次数） |
@@ -100,7 +100,7 @@
 `id`、`名称`、`尺寸:[宽,高]`（箱子格子）、`掉落:[{物品, 几率(0~1), 数量:[min,max]}]`。
 
 ### 地图（`data/maps/*.json`）
-`id`、`名称`、`难度`、`提示`、`瓦片`（像素/格，默认 40）、`尺寸:[W,H]`、`底色`、`墙色`、`时长`（秒）、`出生:{x,y}`、`撤离:{x,y,半径(格)}`（兼容保留）；`撤离点:[{x,y,半径}]`（多个候选，开局随机启用一个；有这个就用它）、`房间:[{x,y,w,h}]`、`走廊:[...]`、`墙:[...]`、`箱子:[{x,y,表}]`、`敌人:[{类型,数量}]`、`锁门:[{id,名称,门:{x,y,w,h},钥匙:物品id}]`、可选 `需求等级`（1~30；Boss 图 5、随机图 6）。
+`id`、`名称`、`难度`、`提示`、`瓦片`（像素/格，默认 40）、`尺寸:[W,H]`、`底色`、`墙色`、`时长`（秒）、`出生:{x,y}`、`撤离:{x,y,半径(格)}`（兼容保留）；`撤离点:[{x,y,半径}]`（多个候选，开局随机启用一个；有这个就用它）、`房间:[{x,y,w,h}]`、`走廊:[...]`、`墙:[...]`、`箱子:[{x,y,表}]`、`敌人:[{类型,数量}]`、`锁门:[{id,名称,门:{x,y,w,h},钥匙:物品id}]`、可选 `需求等级`（1~30；Boss 图 5、随机图 6）、可选 `夜间:true`（夜战：强制隐藏小地图，无夜视仪只显示角色周围一小圈）。
 `随机生成:true` 的地图（目前是 `random`）不写房间数据，由 `15-random-map.js` 在开局时现场生成完整定义，可带 `生成:{房间数:[min,max],敌人:[min,max]}`；`build.js` 对这类地图只校验 `尺寸`。
 **坐标单位是格**；房间/走廊/墙/门是格矩形，出生/撤离/箱子取所在格的中心；`墙` 在房间/走廊之后覆盖。锁门格先被封死，开门时清空。
 
@@ -125,11 +125,13 @@
 ## 3. 关键机制与不变量（改前先确认）
 
 - **存档结构**（`Save.data`，`00-core.js` 的 `fresh()`）：
-  `v, money(12000), level(1), exp(0), contacts{联络人id:{favor, tasks{任务id:{progress,done,claimed}}}}, stats{raids,kills,extracts,deaths}, equipped{gun,gun2,armor,bag,pouch,safe}, activeGun, mags{枪id:弹匣余量}, gunMods{gun:[配件id], gun2:[...]}, stashLevel, stash[], bag[], pouch[], safe[], history[{时间,地图,结果,击杀,用时,价值,件数}], settings{音量,画质,粒子,暗角,小地图,摇杆半径,摇杆死区,震动,键位{上,下,左,右,换弹,背包,交互,开门,手雷,治疗,主武器,副武器,转移,关闭}}`。
+  `v, money(12000), level(1), exp(0), contacts{联络人id:{favor, tasks{任务id:{progress,done,claimed}}}}, stats{raids,kills,extracts,deaths}, equipped{gun,gun2,armor,helmet,bag,pouch,safe}, activeGun, mags{枪id:弹匣余量}, magQ{枪id:[每发品质]}, gunMods{gun:[配件id], gun2:[...]}, stashLevel, stash[], bag[], pouch[], safe[], history[{时间,地图,结果,击杀,用时,价值,件数}], settings{音量,画质,粒子,暗角,小地图,摇杆半径,摇杆死区,震动,键位{上,下,左,右,换弹,背包,交互,开门,手雷,治疗,主武器,副武器,转移,关闭}}`。
   加/改字段要同时改 `fresh()` 和 `normalize()`（旧存档/导入存档靠它补默认值）。`contacts` 在 `normalize()` 里会按 `ContactDefs` 补齐任务状态。
 - **格子物品实例**：`{uid,id,rot,x,y,n?,u?,mods?}`；尺寸始终来自数据文件；**序列化只存 `id/rot/x/y/n/u/mods`**。要新增持久化状态，需同步改 `mkItem/cloneItem/serGrid/deserInto`（必要时 `itemPrice`）。
-- **装备槽**：`gun/gun2`（双枪位）、`armor/bag/pouch/safe`。`装备` 时若旧装备没地方放会**回滚**（`equipItem/unequip`），改这块要保持先校验再改、物品不凭空消失。
-- **弹药**：换弹按 `弹药袋 → 背包 → 保险箱` 顺序取同口径子弹；盒里 `n` 扣完移除；弹匣余量按**枪 id** 存 `Save.data.mags`；局内武器运行时状态在 `Raid.world.gun/mag/magCap/cal/reloadTime`（含配件，由 `syncRaidGun` 生成）。弹匣里每一发的品质记在 `Raid.world.magQ`（数组，开火 `shift` 取出一发；`finishReload` 按弹药 `品质` 追加）；切枪时由 `syncRaidGun` 暂存到 `Raid.world.magQByGun[枪id]`，切回恢复，跨局不持久化（进图初始弹匣按普通弹算）。
+- **选中点格子移动**：`App.selected` 记录选中物品后，`onGridClick` 把点击坐标换算成 `.gp-body` 的格坐标，交给 `tryMoveSelectedToCell(grid,cx,cy)`；同容器用 `fits(it,x,y,it)` 忽略自己，跨容器先确认目标能放下再移除并放入，成功后清空选中。拖拽、双击和底部按钮逻辑保持不变。
+- **装备槽**：`gun/gun2`（双枪位）、`armor/helmet/bag/pouch/safe`。`装备` 时若旧装备没地方放会**回滚**（`equipItem/unequip`），改这块要保持先校验再改、物品不凭空消失。
+- **弹药**：换弹按 `弹药袋 → 背包 → 保险箱` 顺序取同口径子弹；盒里 `n` 扣完移除；弹匣余量按**枪 id** 存 `Save.data.mags`，每一发品质按**枪 id** 存 `Save.data.magQ`；局内武器运行时状态在 `Raid.world.gun/mag/magCap/cal/reloadTime`（含配件，由 `syncRaidGun` 生成）。弹匣里每一发的品质记在 `Raid.world.magQ`（数组，开火 `shift` 取出一发；`finishReload` 按弹药 `品质` 追加）；切枪、结束行动与装备变更由 `saveRaidGunMag()` / `syncRaidGun()` 写回存档，重新进图从 `Save.data.magQ` 恢复，跨局保留。
+- **头盔 / 夜视**：头盔是独立装备槽，`playerDamageReduction()` 把护甲和头盔的 `减伤` 按乘法叠加（总减伤上限 0.9），`damagePlayer` 统一用它。头盔 `夜视:true` 时 `hasNightVision()` 为真；地图 `夜间:true` 时 `shouldShowMinimap(w)` 强制为假，`drawNightOverlay` 在没有夜视仪时只留角色周围一小圈可见，有夜视仪则整屏可见并带绿色夜视色调。夜战图不显示小地图与设置无关。
 - **弹种**：`12-guns.js` 的 `BULLET_TYPES` 定义 锈蚀/普通/精致/完美/燃烧 的 `伤害/弹速/散布/穿甲` 倍率，燃烧弹有 `灼烧/灼烧时间`；`fireBullet` 的 `opts.品质` 写入 `b.q/b.pen/b.burn`，`updBullets` 命中时按 `enemyArmorFactor(e, b.pen)` 减伤并给敌人挂 `e.burn/e.burnDps`，`updEnemies` 每帧扣血（灼烧不吃护甲）。新增弹种要同步 `BULLET_TYPES` 与 `build.js` 的 `BULLET_QUALITIES`。
 - **霰弹枪**：武器 `弹丸` 是每次开火的弹丸数（默认 1）；`updRaid` 开火时按 `弹丸` 循环 `fireBullet`，每颗单独算散布；`伤害` 是**单颗**弹丸伤害。
 - **随机撤离**：`buildWorld` 从 `def.撤离点` 里随机取一个作为 `w.extract`（没有就回退 `def.撤离`），全部候选存 `w.extractCandidates`；HUD 方向 / 小地图跟 `w.extract`。
@@ -153,7 +155,7 @@
 - **地面物品**：刚丢下 `armed=false`，需远离超过 `PICKUP_RANGE*2`（84px）才启用自动拾取（防止丢下就捡回）。
 - **手感常量**（`30-raid.js` 顶部）：`PLAYER_SPEED=172`、`PICK_RANGE=82`、`EXTRACT_TIME=3`、`RELOAD_TIME=1.6`、`PICKUP_RANGE=42`、`MINI_W=104`；摇杆半径/开火死区改为读设置 `键位` 同级的 `settings.摇杆半径 / 摇杆死区`（默认 54 / 18）。
 - **输入**：鼠标=指向瞄准、左键开火；触屏=左半屏移动摇杆、右半屏瞄准并自动开火；键盘默认 `WASD/方向`、`R` 换弹、`Tab` 背包、`E` 搜箱/开门、`F` 开门、`G` 手雷、`H` 治疗、`1/2` 切枪、`Esc` 关面板；避难所里 `C` 把选中的仓库 / 背包物品挪到另一边（`setupInventoryKeys()`，在 `boot` 里挂监听，行动中/非首页/弹窗打开时不触发）；所有键位可在设置里改（`keyToAction` 统一分发）。
-- **HUD**：`buildHud` 底部结构为 `.hud-bottom`（左 `.quickrow`：道具 `#btnnade` / 回血 `#btnheal`；右 `.weaprow`：`#chip1`/`#chip2`/`#btnreload`）+ `.hud-tools`（背包/放弃）；可交互元素都在 `pointer-events:auto` 容器内。
+- **HUD**：`buildHud` 底部结构为 `.hud-bottom`（左 `.quickrow`：道具 `#btnnade` / 回血 `#btnheal`；右 `.weaprow`：`#chip1`/`#chip2`/`#btnreload`）+ `.hud-tools`（背包/放弃）；只有按钮本身 `pointer-events:auto`，`.hud-ctx` / `.hud-tools` / `.hud-bottom` 等整行容器必须 `pointer-events:none`，否则会拦截同水平线的左半屏摇杆触摸。
 - **界面状态**：`App`（`screen/page/selected/mapSel`）在 `20-inventory-ui.js` 顶部；任何改动后调 `refresh()`（`50-main.js`，重画当前界面 + `syncAndSave`）；打开箱子/背包装备面板时 `Raid.paused = true`、`#overlay` 显示。
 - **存档导出/导入**只能在避难所（`importBytes` 里检查 `Raid.world`），并且 ZIP 里固定是 `save.json`。
 - **校验时机**：`build.js` 在错误（errors）时退出、只警告（warns）时继续。校验项见第 5 节。
@@ -190,7 +192,7 @@ python3 -m http.server 8099   # 然后浏览器打开 http://127.0.0.1:8099/game
 ```
 
 **`build.js` 会校验**：JSON 合法性；物品 id 不重复、`尺寸` 是 `[宽,高]`、价格/图标的警告；弹药 `口径/数量`、`品质` 是否在白名单，武器 `弹丸` 是否 1~40 整数，医疗 `使用时间`、敌人 `瞄准时间` 是否正数（这些是警告）；配件 `适配` 引用的物品存在；掉落表引用的物品存在且数量区间合法；敌人 `掉落` 表存在；黑市引用的物品存在；地图的出生点/撤离点/箱子不在墙里、引用的掉落表/敌人存在、从出生点洪水填充能走到**每个**撤离候选点和每个箱子（锁门算可通行）、孤立地面警告、锁门矩形有效且不压墙、钥匙 `开锁` 与锁门 `id` 双向对得上；`随机生成` 的地图只校验 `尺寸`；源码不得含 `</script`。
-**`test/selftest.js`**：断言启动/存档、格子、搜刮、装备、弹药与换弹、锁门、手雷/RPG 爆炸、存档导出导入、黑市、音效播放路径、霰弹枪多弹丸、弹种品质/灼烧、医疗读条、狙击手瞄准、随机地图/随机撤离、历史记录、设置与键位，以及 1.6.0 新增的更新日志、联络人/好感/完美弹价格、等级与 Boss/大型保险箱门槛、武器回收价、后坐力、敌人护甲/穿甲。写这份文档时 211 条全部通过；每次改完必须重新跑一次。
+**`test/selftest.js`**：断言启动/存档、格子、搜刮、装备、弹药与换弹、锁门、手雷/RPG 爆炸、存档导出导入、黑市、音效播放路径、霰弹枪多弹丸、弹种品质/灼烧、医疗读条、狙击手瞄准、随机地图/随机撤离、历史记录、设置与键位，以及 1.6.0 新增的更新日志、联络人/好感/完美弹价格、等级与 Boss/大型保险箱门槛、武器回收价、后坐力、敌人护甲/穿甲；1.7.0 又补了弹匣品质跨局保存、头盔 / 夜视仪、夜战隐藏小地图与夜视遮罩、移动端按钮行不拦截摇杆触摸、选中物品点格子移动的断言。写这份文档时全部断言通过；每次改完必须重新跑一次。
 
 ---
 
@@ -207,11 +209,11 @@ python3 -m http.server 8099   # 然后浏览器打开 http://127.0.0.1:8099/game
 
 ## 7. 现状速记 / 已知缺口
 
-- 当前版本 **1.6.0**，版本号/更新日志唯一入口是 `data/changelog.json`。
+- 当前版本 **1.7.0**，版本号/更新日志唯一入口是 `data/changelog.json`。
 - 音效：只接了 `glock17.mp3`（格洛克开火声），其它枪/脚步/搜箱/撤离提示尚未接入（敌人开火目前也无声）。
 - 贴图：`data/textures/` 还没有图片，全部走 emoji 回退。
-- 敌人没有听觉，枪声不会吸引敌人；无天气/时段；黑市价格浮动、技能树、交物类委托未做（都在 `ROADMAP.md`）。
-- 现有 6 张地图：factory（普通）、factory_boss（Boss 挑战，Lv.5）、mall（困难）、bunker（困难）、port（极难）、random（随机区域，每局生成，Lv.6）。
-- 1.6.0 已完成：联络人/好感/完美弹专属商品、等级（上限 30、Lv.5 Boss、Lv.6 随机地图和大型保险箱）、武器后坐力、敌人护甲与完美弹穿甲、武器分类回收系数 0.38、更新日志入口；随机地图仍**没有锁门和钥匙房**。
+- 敌人没有听觉，枪声不会吸引敌人；除夜战地图外无天气/时段；黑市价格浮动、技能树、交物类委托未做（都在 `ROADMAP.md`）。
+- 现有 7 张地图：factory（普通）、factory_boss（Boss 挑战，Lv.5）、mall（困难）、bunker（困难）、port（极难）、random（随机区域，每局生成，Lv.6）、night_hospital（午夜医院，夜战：强制关闭小地图，需夜视仪看清）。
+- 1.7.0 已完成：头盔槽（战术头盔 / 重型头盔 / 夜视仪）、夜战地图「午夜医院」、弹匣品质按枪跨局保存、移动端 HUD 空白行不再拦截摇杆、资源加载重构方案写进 ROADMAP；资源本身仍是 build 内嵌，暂未改动加载方式。
 - `ROADMAP.md` 的「已知的手感问题」等玩家反馈，别擅自改相关数值当"修复"。
 - 当前 `node build.js` 与 `node test/selftest.js` 应全部通过。`game2.html` 如果保留，也要在 build 后用 `node build.js game2.html` 同步一份。

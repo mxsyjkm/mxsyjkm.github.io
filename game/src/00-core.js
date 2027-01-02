@@ -14,8 +14,8 @@ for (const d of DATA.enemies) Enemies[d.id] = d;
 for (const d of DATA.loot) Loot[d.id] = d;
 for (const d of DATA.maps) Maps[d.id] = d;
 const Market = DATA.market || { 出售: [], 回收系数: 0.6 };
-const Changelog = DATA.changelog || { 当前版本: '1.6.0', 日志: [] };
-const GAME_VERSION = Changelog.当前版本 || '1.6.0';
+const Changelog = DATA.changelog || { 当前版本: '1.7.0', 日志: [] };
+const GAME_VERSION = Changelog.当前版本 || '1.7.0';
 const MAX_LEVEL = 30;
 const LEVEL_BASE_XP = 80;
 const LEVEL_STEP_XP = 30;
@@ -292,9 +292,10 @@ const Save = {
       exp: 0,
       contacts: {},
       stats: { raids: 0, kills: 0, extracts: 0, deaths: 0 },
-      equipped: { gun: 'pm_pistol', gun2: null, armor: null, bag: 'pouch', pouch: null, safe: null },
+      equipped: { gun: 'pm_pistol', gun2: null, armor: null, helmet: null, bag: 'pouch', pouch: null, safe: null },
       activeGun: 'gun',
       mags: {},
+      magQ: {},
       gunMods: { gun: [], gun2: [] },
       stashLevel: 0,
       stash: [],
@@ -325,7 +326,7 @@ const Save = {
       if (typeof d.stats[k] !== 'number' || !isFinite(d.stats[k])) d.stats[k] = 0;
     }
     if (!d.equipped || typeof d.equipped !== 'object') d.equipped = {};
-    for (const k of ['gun', 'gun2', 'armor', 'bag', 'pouch', 'safe']) {
+    for (const k of ['gun', 'gun2', 'armor', 'helmet', 'bag', 'pouch', 'safe']) {
       if (d.equipped[k] === undefined) d.equipped[k] = null;
     }
     if (typeof d.money !== 'number' || !isFinite(d.money)) d.money = 12000;
@@ -354,6 +355,14 @@ const Save = {
     }
     if (!d.activeGun) d.activeGun = 'gun';
     if (!d.mags || typeof d.mags !== 'object') d.mags = {};
+    if (!d.magQ || typeof d.magQ !== 'object' || Array.isArray(d.magQ)) d.magQ = {};
+    for (const id in d.magQ) {
+      if (!Array.isArray(d.magQ[id])) {
+        delete d.magQ[id];
+        continue;
+      }
+      d.magQ[id] = d.magQ[id].filter(q => typeof q === 'string').slice(0, 200);
+    }
     if (!d.gunMods || typeof d.gunMods !== 'object') d.gunMods = {};
     for (const k of ['gun', 'gun2']) {
       if (!Array.isArray(d.gunMods[k])) d.gunMods[k] = [];
